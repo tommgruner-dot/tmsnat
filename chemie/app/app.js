@@ -1,0 +1,746 @@
+{
+'use strict';
+const C = window.Chem;
+const $ = (s, el = document) => el.querySelector(s);
+const view = $('#view');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sub = n => String(n).replace(/\d/g, d => SUBD[d]);
+const sup = n => String(n).replace(/\d/g, d => SUPD[d]).replace('-', '⁻').replace('+', '⁺');
+const lg = Math.log10;
+function fmt(x, digits = 3) {
+  if (!isFinite(x)) return '–';
+  if (x !== 0 && (Math.abs(x) < 0.001 || Math.abs(x) >= 1e6)) {
+    const e = Math.floor(lg(Math.abs(x))); const m = x / 10 ** e;
+    return (Math.abs(m - 1) < 1e-9 ? '' : fmt(m, 2) + ' · ') + '10' + sup(e);
+  }
+  return x.toLocaleString('de-DE', { maximumFractionDigits: digits });
+}
+function parseNum(s) {
+  s = String(s).trim().replace(/\s/g, '').replace(/,/g, '.').replace(/−/g, '-');
+  s = s.replace(/^\+/, '');
+  s = s.replace(/[·x*]10\^?\(?(-?\d+)\)?$/i, 'e$1').replace(/^10\^\(?(-?\d+)\)?$/, '1e$1');
+  const v = Number(s);
+  return s === '' ? NaN : v;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } }
+};
+let stats = store.get('stats', {});
+function addStat(ch, ok) { const s = stats[ch] || (stats[ch] = { r: 0, n: 0 }); s.n++; if (ok) s.r++; store.set('stats', stats); }
+
+// ================= Molekül-Zeichnung =================
+const empty = n => ({ n, bonds: Array(Math.max(n - 1, 0)).fill(1), subs: Array.from({ length: n }, () => []) });
+function P(n, b, s) { const st = empty(n); (b || []).forEach(([i, o]) => st.bonds[i] = o); Object.entries(s || {}).forEach(([i, g]) => st.subs[i] = g.slice()); return st; }
+const clone = st => JSON.parse(JSON.stringify(st));
+const elClass = g => (g === 'OH' || g === 'O' || g === 'OCH3' || g === 'OC2H5') ? 'O' : g === 'NH2' ? 'N' : C.HALS.includes(g) ? 'X' : '';
+function slotList(i, n) { return n === 1 ? ['up', 'down', 'left', 'right'] : i === 0 ? ['up', 'down', 'left'] : i === n - 1 ? ['up', 'down', 'right'] : ['up', 'down']; }
+
+function molSVG(st, R, o = {}) {
+  const n = st.n, sp = 66, x0 = 78, y0 = 112;
+  const W = Math.max(220, x0 * 2 + (n - 1) * sp), H = 226;
+  const X = i => x0 + i * sp;
+  const hcount = i => R.atoms[i].h;
+  const clab = i => 'C' + (hcount(i) ? 'H' + (hcount(i) > 1 ? sub(hcount(i)) : '') : '');
+  let bg = '', fg = '', hit = '';
+  // Locants von Seitenketten-Atomen in der Hauptkette
+  const subLoc = {};
+  if (o.showMain !== false) R.chain.forEach(a => { const r = R.atoms[a].ref; if (r && r.s >= 0) { const k = r.c + ',' + r.s; (subLoc[k] = subLoc[k] || []).push(R.locOf[a]); } });
+  for (let i = 0; i < n - 1; i++) {
+    const a = X(i) + 22, b = X(i + 1) - 22, ord = st.bonds[i];
+    const offs = ord === 1 ? [0] : ord === 2 ? [-3.5, 3.5] : [-5, 0, 5];
+    offs.forEach(d => fg += `<line class="bd" x1="${a}" y1="${y0 + d}" x2="${b}" y2="${y0 + d}"/>`);
+    if (o.interactive) hit += `<rect class="hit" data-b="${i}" x="${a - 2}" y="${y0 - 20}" width="${b - a + 4}" height="40" rx="6"><title>Bindung ändern</title></rect>`;
+  }
+  for (let i = 0; i < n; i++) {
+    const x = X(i), inMain = o.showMain !== false && R.chainSet.has(i);
+    if (inMain) bg += `<rect class="hl" x="${x - 24}" y="${y0 - 17}" width="48" height="34" rx="8"/>`;
+    if (o.sel === i) bg += `<rect class="sel" x="${x - 26}" y="${y0 - 19}" width="52" height="38" rx="9"/>`;
+    fg += `<text class="lab" x="${x}" y="${y0 + 6}" text-anchor="middle">${clab(i)}</text>`;
+    if (inMain && o.locants !== false) fg += `<text class="loc" x="${x + 20}" y="${y0 + 29}" text-anchor="middle">${R.locOf[i]}</text>`;
+    const slots = slotList(i, n);
+    st.subs[i].forEach((g, s) => {
+      const sl = slots[s], G = C.GROUPS[g], cls = elClass(g), dbl = G.val === 2;
+      const k = i + ',' + s, hl = subLoc[k];
+      let lx, ly, anchor = 'middle', b1, b2;
+      if (sl === 'up' || sl === 'down') {
+        const d = sl === 'up' ? -1 : 1; lx = x; ly = y0 + d * 64 + 6;
+        b1 = [x, y0 + d * 15]; b2 = [x, y0 + d * 46];
+      } else {
+        const d = sl === 'left' ? -1 : 1; lx = x + d * 50; ly = y0 + 6; anchor = d < 0 ? 'end' : 'start';
+        b1 = [x + d * 22, y0]; b2 = [x + d * 46, y0];
+      }
+      const vert = b1[0] === b2[0];
+      (dbl ? [-3.5, 3.5] : [0]).forEach(dd => fg += `<line class="bd" x1="${b1[0] + (vert ? dd : 0)}" y1="${b1[1] + (vert ? 0 : dd)}" x2="${b2[0] + (vert ? dd : 0)}" y2="${b2[1] + (vert ? 0 : dd)}"/>`);
+      const tw = G.label.length * 10 + 10;
+      const rx = anchor === 'middle' ? lx - tw / 2 : anchor === 'end' ? lx - tw + 4 : lx - 4;
+      if (hl) bg += `<rect class="hl" x="${rx}" y="${ly - 22}" width="${tw}" height="30" rx="7"/>`;
+      fg += `<text class="lab ${cls}" x="${lx}" y="${ly}" text-anchor="${anchor}">${G.label}</text>`;
+      if (hl && o.locants !== false) fg += `<text class="loc" x="${rx + tw + 2}" y="${ly + 12}">${hl.join(',')}</text>`;
+      if (o.interactive) hit += `<rect class="hit" data-s="${i},${s}" x="${rx - 4}" y="${ly - 26}" width="${tw + 8}" height="38" rx="6"><title>Gruppe entfernen</title></rect>`;
+    });
+    if (o.interactive) hit += `<circle class="hit" data-c="${i}" cx="${x}" cy="${y0}" r="24"><title>C-Atom auswählen</title></circle>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Strukturformel ${esc(R.name)}">${bg}${fg}${hit}</svg>`;
+}
+
+// ================= Zufallsmoleküle =================
+function tryAdd(st, i, g) { if (!C.canAdd(st, i, g)) { st.subs[i].push(g); return true; } return false; }
+function randomMol(level = 2) {
+  for (let t = 0; t < 50; t++) {
+    const n = rnd(2, level > 1 ? 6 : 5), st = empty(n);
+    if (n > 1 && Math.random() < .35) { const i = rnd(0, n - 2); st.bonds[i] = Math.random() < .25 ? 3 : 2; }
+    const kinds = Math.random() < .55 ? 1 : rnd(0, 2);
+    const pool = ['CH3', 'CH3', 'CH3', 'C2H5', 'Cl', 'Br', 'OH', 'OH', 'O', 'NH2', 'acid', 'acid', 'F'].concat(level > 1 ? ['ester', 'OCH3', 'iPr'] : []);
+    let k = 0;
+    for (let tries = 0; tries < 12 && k < kinds + 1; tries++) {
+      const g = pick(pool);
+      if (g === 'acid' || g === 'ester') {
+        const i = Math.random() < .5 ? 0 : n - 1;
+        if (st.subs[i].length || st.bonds[i ? i - 1 : 0] > 1) continue;
+        if (!C.canAdd(st, i, 'O')) { st.subs[i].push('O'); if (!tryAdd(st, i, g === 'acid' ? 'OH' : 'OCH3')) st.subs[i].pop(); else k++; }
+      } else if (tryAdd(st, rnd(0, n - 1), g)) k++;
+    }
+    const R = C.nameMolecule(st);
+    if (R.L >= 2 && (k || R.dbl.length || R.tpl.length)) return st;
+  }
+  return P(4, [], { 1: ['CH3'] });
+}
+function mutate(st0) {
+  const st = clone(st0), n = st.n, op = rnd(0, 4);
+  const withSub = st.subs.map((s, i) => s.length ? i : -1).filter(i => i >= 0);
+  if (op === 0 && withSub.length) { // Gruppe verschieben
+    const i = pick(withSub), s = st.subs[i].length - 1, g = st.subs[i][s];
+    st.subs[i].splice(s, 1); const j = rnd(0, n - 1); if (j === i || C.canAdd(st, j, g)) return null; st.subs[j].push(g);
+  } else if (op === 1) { // Kette länger/kürzer
+    if (Math.random() < .5 && n > 2 && !st.subs[n - 1].length) { st.n--; st.subs.pop(); st.bonds.pop(); }
+    else { st.n++; st.subs.push([]); st.bonds.push(1); }
+  } else if (op === 2 && n > 2) { // Mehrfachbindung verschieben / hinzufügen
+    const i = st.bonds.findIndex(b => b > 1), j = rnd(0, n - 2);
+    const o = i >= 0 ? st.bonds[i] : 2; if (i >= 0) st.bonds[i] = 1; st.bonds[j] = o;
+    for (let c = 0; c < n; c++) if (C.usedValence(st, c) > 4) return null;
+  } else if (op === 3 && withSub.length) { // Gruppe austauschen
+    const swap = { CH3: 'C2H5', C2H5: 'CH3', Cl: 'Br', Br: 'Cl', F: 'Cl', OH: 'NH2', NH2: 'OH', OCH3: 'OC2H5', iPr: 'C3H7', C3H7: 'iPr' };
+    const i = pick(withSub), s = rnd(0, st.subs[i].length - 1), g = st.subs[i][s];
+    if (!swap[g]) return null; st.subs[i][s] = swap[g];
+  } else if (op === 4 && withSub.length) { // zusätzliche gleiche Gruppe
+    const i = pick(withSub), g = st.subs[i][0]; if (!['CH3', 'Cl', 'Br', 'OH'].includes(g)) return null;
+    const j = rnd(0, n - 1); if (C.canAdd(st, j, g)) return null; st.subs[j].push(g);
+  } else return null;
+  return st;
+}
+function nameOptions(st, correct) {
+  const set = new Set([correct]);
+  for (let t = 0; t < 80 && set.size < 4; t++) { const m = mutate(st); if (m) set.add(C.nameMolecule(m).name); }
+  while (set.size < 4) set.add(C.nameMolecule(randomMol()).name);
+  return shuffle([...set]);
+}
+
+// ================= Üben (Aufgaben-Engine) =================
+// Aufgabe: {type:'mc'|'num'|'coef', q, o, a, ans, tol, abs, unit, sol, svg}
+function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); return { type: 'mc', q: it.q, o: order.map(i => it.o[i]), a: order.indexOf(it.a), sol: it.e }; }; }
+function mc(q, right, wrongs, sol, extra) { const o = shuffle([right].concat(wrongs.filter((w, i, a) => w !== right && a.indexOf(w) === i)).slice(0, 4)); return Object.assign({ type: 'mc', q, o: o.slice(), a: o.indexOf(right), sol }, extra || {}); }
+// mc() mischt, aber nimmt die richtige Antwort sicher mit:
+function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3); const o = shuffle([right].concat(w)); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
+
+function practice(el, sources, chap) {
+  let cur = null, srcIdx = -1, done = false, streak = 0;
+  el.innerHTML = `<div class="chips"></div><div class="qwrap"></div>`;
+  const chips = $('.chips', el), wrap = $('.qwrap', el);
+  chips.innerHTML = [['Alles gemischt', -1]].concat(sources.map((s, i) => [s.label, i])).map(([l, i]) => `<button class="chip${i === -1 ? ' on' : ''}" data-i="${i}">${esc(l)}</button>`).join('');
+  chips.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; srcIdx = +b.dataset.i; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); next(); });
+  function next() {
+    const s = srcIdx < 0 ? pick(sources) : sources[srcIdx];
+    cur = s.gen(); cur.ch = s.ch || chap; done = false; draw();
+  }
+  function draw() {
+    const q = cur; const st = stats[cur.ch] || { r: 0, n: 0 };
+    let body = '';
+    if (q.type === 'mc') body = `<div class="opts">${q.o.map((t, i) => `<button data-o="${i}">${t}</button>`).join('')}</div>`;
+    else if (q.type === 'num') body = `<form class="numin"><input type="text" inputmode="decimal" id="ans-${chap}" autocomplete="off" aria-label="Antwort" placeholder="Zahl"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form><p class="muted">Komma oder Punkt; Zehnerpotenz als 1e-3 oder 10^-3.</p>`;
+    else if (q.type === 'coef') body = `<form><div class="coef">${q.sp.map((s, i) => (i === q.left ? '<span>→</span>' : i ? '<span>+</span>' : '') + `<input type="text" inputmode="numeric" data-k="${i}" aria-label="Koeffizient ${i + 1}" value=""><span>${s}</span>`).join('')}</div><p class="muted">Leeres Feld zählt als 1.</p><button class="btn p">Prüfen</button></form>`;
+    wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span></div>
+      ${q.svg ? `<div class="molwrap" style="margin:8px 0">${q.svg}</div>` : ''}<div class="q">${q.q}</div>${body}<div class="fbw"></div></div>`;
+    const card = $('.qcard', wrap);
+    card.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
+    const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!done) answer(); });
+  }
+  function answer(o) {
+    const q = cur; let ok;
+    if (q.type === 'mc') { ok = o === q.a; wrap.querySelectorAll('[data-o]').forEach((b, i) => { if (i === q.a) b.classList.add('right'); else if (i === o) b.classList.add('wrong'); }); }
+    else if (q.type === 'num') { const v = parseNum($('input', wrap).value); if (isNaN(v)) { toast('Bitte eine Zahl eingeben.'); return; } ok = q.abs != null ? Math.abs(v - q.ans) <= q.abs : Math.abs(v - q.ans) <= Math.abs(q.ans) * (q.tol || 0.02) + 1e-12; }
+    else if (q.type === 'coef') {
+      const v = [...wrap.querySelectorAll('[data-k]')].map(i => i.value.trim() === '' ? 1 : parseInt(i.value, 10));
+      if (v.some(x => !(x > 0))) { toast('Nur positive ganze Zahlen.'); return; }
+      const r = v[0] / q.c[0]; ok = v.every((x, i) => Math.abs(x / q.c[i] - r) < 1e-9);
+      const g = v.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; });
+      if (ok && g > 1) q.sol = 'Stimmt – aber kürze noch durch ' + g + '. ' + q.sol;
+    }
+    done = true; addStat(q.ch, ok); streak = ok ? streak + 1 : 0;
+    $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
+    $('.nx', wrap).addEventListener('click', next);
+    $('.nx', wrap).focus({ preventScroll: true });
+  }
+  next();
+}
+
+// ================= Aufgaben-Generatoren =================
+const SYMS = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu'.split(' ');
+const Zof = s => SYMS.indexOf(s) + 1;
+const nuc = (A, s) => `<span class="f">${sup(A)}${s}</span>`;
+const G = {};
+G.isotope = () => {
+  const list = [['C', 12], ['C', 14], ['O', 16], ['O', 18], ['Na', 23], ['Cl', 35], ['Cl', 37], ['K', 40], ['Fe', 56], ['I', 131], ['U', 235], ['U', 238], ['H', 3], ['N', 15], ['Co', 60], ['Sr', 90]];
+  const [s, A] = pick(list), Z = Zof(s), t = rnd(0, 2);
+  if (t === 0) return { type: 'num', q: `Wie viele <b>Neutronen</b> hat ${nuc(A, s)}? (Ordnungszahl ${Z})`, ans: A - Z, abs: 0, sol: `Neutronen = A − Z = ${A} − ${Z} = ${A - Z}.` };
+  if (t === 1) return { type: 'num', q: `Wie viele <b>Protonen</b> hat ${nuc(A, s)}? (Ordnungszahl ${Z})`, ans: Z, abs: 0, sol: `Protonen = Ordnungszahl = ${Z}. Die Massenzahl ${A} ist für die Protonen egal.` };
+  const ions = [['Na', 23, 1], ['Mg', 24, 2], ['Cl', 35, -1], ['O', 16, -2], ['Ca', 40, 2], ['Al', 27, 3], ['S', 32, -2], ['K', 39, 1], ['F', 19, -1]];
+  const [s2, A2, q2] = pick(ions), Z2 = Zof(s2), ch = q2 > 0 ? (q2 > 1 ? q2 : '') + '+' : (q2 < -1 ? -q2 : '') + '-';
+  return { type: 'num', q: `Wie viele <b>Elektronen</b> hat das Ion <span class="f">${s2}${sup(ch)}</span>? (Ordnungszahl ${Z2})`, ans: Z2 - q2, abs: 0, sol: `Neutral: ${Z2} e⁻. Ladung ${q2 > 0 ? '+' : '−'}${Math.abs(q2)} heißt ${Math.abs(q2)} Elektron(en) ${q2 > 0 ? 'weniger' : 'mehr'} → ${Z2 - q2}.` };
+};
+G.half = () => {
+  const iso = pick([['¹³¹I', 8, 'Tage'], ['⁹⁹ᵐTc', 6, 'Stunden'], ['¹⁴C', 5730, 'Jahre'], ['¹⁸F', 110, 'Minuten'], ['³²P', 14, 'Tage'], ['⁶⁰Co', 5, 'Jahre']]);
+  const k = rnd(1, 5), N0 = pick([800, 640, 1600, 320, 1000, 512]);
+  if (Math.random() < .5) return { type: 'num', q: `${iso[0]} hat eine Halbwertszeit von ${fmt(iso[1])} ${iso[2]}. Von ${N0} mg sind nach ${fmt(iso[1] * k)} ${iso[2]} noch wie viele mg übrig?`, ans: N0 / 2 ** k, unit: 'mg', sol: `${fmt(iso[1] * k)} ÷ ${fmt(iso[1])} = ${k} Halbwertszeiten → ${N0} · (½)${sup(k)} = ${N0} ÷ ${2 ** k} = ${fmt(N0 / 2 ** k)} mg.` };
+  return { type: 'num', q: `Nach wie vielen ${iso[2]} ist von ${iso[0]} (T½ = ${fmt(iso[1])} ${iso[2]}) nur noch 1/${2 ** k} der Anfangsmenge vorhanden?`, ans: iso[1] * k, unit: iso[2], sol: `1/${2 ** k} = (½)${sup(k)} → ${k} Halbwertszeiten · ${fmt(iso[1])} = ${fmt(iso[1] * k)} ${iso[2]}.` };
+};
+G.decay = () => {
+  const d = pick([['U', 238, 'α'], ['Ra', 226, 'α'], ['Rn', 222, 'α'], ['Po', 210, 'α'], ['Th', 232, 'α'], ['Pu', 239, 'α'], ['C', 14, 'β⁻'], ['I', 131, 'β⁻'], ['Co', 60, 'β⁻'], ['Sr', 90, 'β⁻'], ['K', 40, 'β⁻'], ['Cs', 137, 'β⁻'], ['H', 3, 'β⁻'], ['P', 32, 'β⁻'], ['F', 18, 'β⁺'], ['Na', 22, 'β⁺']]);
+  const [s, A, t] = d, Z = Zof(s);
+  const res = (dz, da) => nuc(A + da, SYMS[Z + dz - 1]);
+  const right = t === 'α' ? res(-2, -4) : t === 'β⁻' ? res(1, 0) : res(-1, 0);
+  const wr = [res(-2, -4), res(1, 0), res(-1, 0), res(2, 4), res(0, -1), res(-1, -4)];
+  return mc4(`Welcher Kern entsteht beim ${t}-Zerfall von ${nuc(A, s)} (Z = ${Z})?`, right, wr, t === 'α' ? 'α: Z − 2, A − 4 (He-Kern geht weg).' : t === 'β⁻' ? 'β⁻: n → p + e⁻, also Z + 1, A bleibt.' : 'β⁺: p → n + e⁺, also Z − 1, A bleibt.');
+};
+
+// PSE-Daten: Z, Symbol, Name, Masse, EN (Schulwerte), Hauptgruppe, Periode, Typ m/h/n/e
+const PSE = [
+  [1, 'H', 'Wasserstoff', 1, 2.1, 1, 1, 'n'], [2, 'He', 'Helium', 4, null, 8, 1, 'e'],
+  [3, 'Li', 'Lithium', 7, 1.0, 1, 2, 'm'], [4, 'Be', 'Beryllium', 9, 1.5, 2, 2, 'm'], [5, 'B', 'Bor', 11, 2.0, 3, 2, 'h'], [6, 'C', 'Kohlenstoff', 12, 2.5, 4, 2, 'n'], [7, 'N', 'Stickstoff', 14, 3.0, 5, 2, 'n'], [8, 'O', 'Sauerstoff', 16, 3.5, 6, 2, 'n'], [9, 'F', 'Fluor', 19, 4.0, 7, 2, 'n'], [10, 'Ne', 'Neon', 20, null, 8, 2, 'e'],
+  [11, 'Na', 'Natrium', 23, 0.9, 1, 3, 'm'], [12, 'Mg', 'Magnesium', 24, 1.2, 2, 3, 'm'], [13, 'Al', 'Aluminium', 27, 1.5, 3, 3, 'm'], [14, 'Si', 'Silicium', 28, 1.8, 4, 3, 'h'], [15, 'P', 'Phosphor', 31, 2.1, 5, 3, 'n'], [16, 'S', 'Schwefel', 32, 2.5, 6, 3, 'n'], [17, 'Cl', 'Chlor', 35.5, 3.0, 7, 3, 'n'], [18, 'Ar', 'Argon', 40, null, 8, 3, 'e'],
+  [19, 'K', 'Kalium', 39, 0.8, 1, 4, 'm'], [20, 'Ca', 'Calcium', 40, 1.0, 2, 4, 'm'], [31, 'Ga', 'Gallium', 70, 1.6, 3, 4, 'm'], [32, 'Ge', 'Germanium', 73, 1.8, 4, 4, 'h'], [33, 'As', 'Arsen', 75, 2.0, 5, 4, 'h'], [34, 'Se', 'Selen', 79, 2.4, 6, 4, 'n'], [35, 'Br', 'Brom', 80, 2.8, 7, 4, 'n'], [36, 'Kr', 'Krypton', 84, null, 8, 4, 'e'],
+  [37, 'Rb', 'Rubidium', 85, 0.8, 1, 5, 'm'], [38, 'Sr', 'Strontium', 88, 1.0, 2, 5, 'm'], [49, 'In', 'Indium', 115, 1.7, 3, 5, 'm'], [50, 'Sn', 'Zinn', 119, 1.8, 4, 5, 'm'], [51, 'Sb', 'Antimon', 122, 1.9, 5, 5, 'h'], [52, 'Te', 'Tellur', 128, 2.1, 6, 5, 'h'], [53, 'I', 'Iod', 127, 2.5, 7, 5, 'n'], [54, 'Xe', 'Xenon', 131, null, 8, 5, 'e']
+].map(([z, s, nm, m, en, g, p, t]) => ({ z, s, nm, m, en, g, p, t }));
+const el = s => PSE.find(e => e.s === s);
+function bondType(a, b) {
+  if (a.t === 'e' || b.t === 'e') return { t: 'keine Bindung', why: 'Edelgase gehen praktisch keine Bindungen ein (volle Außenschale).' };
+  const d = Math.round(Math.abs(a.en - b.en) * 10) / 10;
+  const metal = x => x.t === 'm';
+  if (metal(a) && metal(b)) return { d, t: 'Metallbindung', why: 'Zwei Metalle: Metallkationen in einem „Elektronengas“.' };
+  if (metal(a) !== metal(b)) return { d, t: 'Ionenbindung', why: `Metall + Nichtmetall, ΔEN = ${fmt(d)}${d > 1.7 ? ' > 1,7' : ''}: Das Metall gibt Elektronen ab, es entstehen Ionen.` };
+  if (d < 0.5) return { d, t: 'unpolare kovalente Bindung', why: `Zwei Nichtmetalle, ΔEN = ${fmt(d)} < 0,5: Elektronenpaare werden fast gleichmäßig geteilt.` };
+  return { d, t: 'polare kovalente Bindung', why: `Zwei Nichtmetalle, ΔEN = ${fmt(d)}: Das Elektronenpaar ist zum ${a.en > b.en ? a.nm : b.nm} (δ⁻) verschoben.` + (d > 1.7 ? ' (Trotz ΔEN > 1,7 kovalent, weil kein Metall beteiligt ist, z. B. H–F.)' : '') };
+}
+G.bond = () => {
+  const pairs = [['H', 'H'], ['Cl', 'Cl'], ['C', 'H'], ['H', 'Cl'], ['O', 'H'], ['N', 'H'], ['C', 'O'], ['Na', 'Cl'], ['K', 'F'], ['Mg', 'O'], ['Ca', 'Cl'], ['Li', 'F'], ['S', 'O'], ['C', 'Cl'], ['Na', 'Na'], ['K', 'Br'], ['O', 'O'], ['H', 'F'], ['C', 'N'], ['Al', 'O']];
+  const [a, b] = pick(pairs), r = bondType(el(a), el(b));
+  return mc4(`Welche Bindung liegt zwischen <b>${el(a).nm}</b> (EN ${fmt(el(a).en)}) und <b>${el(b).nm}</b> (EN ${fmt(el(b).en)}) vor?`, r.t, ['Ionenbindung', 'polare kovalente Bindung', 'unpolare kovalente Bindung', 'Metallbindung'], r.why);
+};
+G.imf = () => {
+  const list = [['Methan (CH₄)', 'Van-der-Waals-Kräfte'], ['Octan (C₈H₁₈)', 'Van-der-Waals-Kräfte'], ['Kohlendioxid (CO₂)', 'Van-der-Waals-Kräfte'], ['Iod (I₂)', 'Van-der-Waals-Kräfte'], ['Wasser (H₂O)', 'Wasserstoffbrücken'], ['Ammoniak (NH₃)', 'Wasserstoffbrücken'], ['Methanol (CH₃OH)', 'Wasserstoffbrücken'], ['Fluorwasserstoff (HF)', 'Wasserstoffbrücken'], ['Chlorwasserstoff (HCl)', 'Dipol-Dipol-Kräfte'], ['Aceton (Propanon)', 'Dipol-Dipol-Kräfte'], ['Chlormethan (CH₃Cl)', 'Dipol-Dipol-Kräfte'], ['Natriumchlorid (NaCl)', 'Ionenbindung (Gitter)'], ['Kaliumbromid (KBr)', 'Ionenbindung (Gitter)']];
+  const [s, a] = pick(list);
+  const why = { 'Van-der-Waals-Kräfte': 'Unpolares Molekül (auch CO₂: symmetrisch) → nur Van-der-Waals-Kräfte.', 'Wasserstoffbrücken': 'H sitzt an N, O oder F → H-Brücken.', 'Dipol-Dipol-Kräfte': 'Polares Molekül ohne O–H/N–H/F–H → Dipol-Dipol.', 'Ionenbindung (Gitter)': 'Salz: Ionen werden im Gitter durch elektrostatische Anziehung gehalten.' }[a];
+  return mc4(`Welche Kraft hält die Teilchen von <b>${s}</b> hauptsächlich zusammen?`, a, ['Van-der-Waals-Kräfte', 'Wasserstoffbrücken', 'Dipol-Dipol-Kräfte', 'Ionenbindung (Gitter)'], why);
+};
+const RX = [
+  [['H₂', 'O₂'], ['H₂O'], [2, 1, 2]], [['CH₄', 'O₂'], ['CO₂', 'H₂O'], [1, 2, 1, 2]], [['C₃H₈', 'O₂'], ['CO₂', 'H₂O'], [1, 5, 3, 4]],
+  [['C₆H₁₂O₆', 'O₂'], ['CO₂', 'H₂O'], [1, 6, 6, 6]], [['N₂', 'H₂'], ['NH₃'], [1, 3, 2]], [['Fe', 'O₂'], ['Fe₂O₃'], [4, 3, 2]],
+  [['Al', 'O₂'], ['Al₂O₃'], [4, 3, 2]], [['Na', 'Cl₂'], ['NaCl'], [2, 1, 2]], [['Na', 'H₂O'], ['NaOH', 'H₂'], [2, 2, 2, 1]],
+  [['C₂H₅OH', 'O₂'], ['CO₂', 'H₂O'], [1, 3, 2, 3]], [['H₂SO₄', 'NaOH'], ['Na₂SO₄', 'H₂O'], [1, 2, 1, 2]], [['CaCO₃', 'HCl'], ['CaCl₂', 'H₂O', 'CO₂'], [1, 2, 1, 1, 1]],
+  [['H₃PO₄', 'NaOH'], ['Na₃PO₄', 'H₂O'], [1, 3, 1, 3]], [['Mg', 'HCl'], ['MgCl₂', 'H₂'], [1, 2, 1, 1]], [['C₂H₆', 'O₂'], ['CO₂', 'H₂O'], [2, 7, 4, 6]],
+  [['KClO₃'], ['KCl', 'O₂'], [2, 2, 3]], [['Fe₂O₃', 'CO'], ['Fe', 'CO₂'], [1, 3, 2, 3]], [['Zn', 'HCl'], ['ZnCl₂', 'H₂'], [1, 2, 1, 1]]
+];
+G.balance = () => { const [l, r, c] = pick(RX); return { type: 'coef', q: 'Gleiche die Reaktionsgleichung aus (kleinste ganze Zahlen):', sp: l.concat(r), left: l.length, c, sol: 'Zähle jede Atomsorte links und rechts. Tipp: O und H zuletzt ausgleichen, mit dem kompliziertesten Molekül anfangen.' }; };
+G.chatelier = () => {
+  const eq = pick([['N₂ + 3 H₂ ⇌ 2 NH₃', -1, 4, 2], ['2 SO₂ + O₂ ⇌ 2 SO₃', -1, 3, 2], ['N₂O₄ ⇌ 2 NO₂', 1, 1, 2], ['CaCO₃(s) ⇌ CaO(s) + CO₂(g)', 1, 0, 1], ['H₂ + I₂ ⇌ 2 HI (alle gasförmig)', -1, 2, 2]]);
+  const [f, dH, gl, gr] = eq;
+  const ch = pick(['T↑', 'T↓', 'p↑', 'p↓', 'cat', 'prod', 'ed']);
+  let ans, why;
+  if (ch === 'T↑' || ch === 'T↓') { const endoRight = dH > 0; const up = ch === 'T↑'; ans = (up === endoRight) ? 'nach rechts' : 'nach links'; why = `Hinreaktion ist ${dH > 0 ? 'endotherm' : 'exotherm'}. Temperatur ${up ? 'erhöhen' : 'senken'} begünstigt die ${up ? 'endotherme' : 'exotherme'} Richtung.`; }
+  else if (ch === 'p↑' || ch === 'p↓') { if (gl === gr) { ans = 'keine Verschiebung'; why = 'Links und rechts gleich viele Gasteilchen → Druck ändert nichts.'; } else { const fewerRight = gr < gl; const up = ch === 'p↑'; ans = (up === fewerRight) ? 'nach rechts' : 'nach links'; why = `Gasteilchen: links ${gl}, rechts ${gr}. Druck ${up ? 'erhöhen → Seite mit weniger' : 'senken → Seite mit mehr'} Gasteilchen.`; } }
+  else if (ch === 'cat') { ans = 'keine Verschiebung'; why = 'Ein Katalysator beschleunigt Hin- und Rückreaktion gleich, die Lage bleibt.'; }
+  else if (ch === 'prod') { ans = 'nach rechts'; why = 'Produkt wird entfernt → System bildet nach.'; }
+  else { ans = 'nach rechts'; why = 'Mehr Edukt → wird verbraucht → nach rechts.'; }
+  const txt = { 'T↑': 'die Temperatur erhöht', 'T↓': 'die Temperatur gesenkt', 'p↑': 'der Druck erhöht', 'p↓': 'der Druck gesenkt', cat: 'ein Katalysator zugegeben', prod: 'das Produkt laufend entfernt', ed: 'mehr vom ersten Edukt zugegeben' }[ch];
+  return mc4(`<span class="f">${f}</span>, ΔH ${dH < 0 ? '< 0' : '> 0'}. Wohin verschiebt sich das Gleichgewicht, wenn ${txt} wird?`, ans, ['nach rechts', 'nach links', 'keine Verschiebung'], why);
+};
+G.rgt = () => { const k = rnd(1, 4), f = pick([2, 3]); return { type: 'num', q: `Die Temperatur steigt um ${k * 10} K. Um welchen Faktor wird die Reaktion schneller, wenn sie sich pro 10 K ${f === 2 ? 'verdoppelt' : 'verdreifacht'}?`, ans: f ** k, abs: 0, sol: `${k} · 10 K → ${f}${sup(k)} = ${f ** k}.` }; };
+G.mwg = () => {
+  const v = [0.1, 0.2, 0.5, 1, 2, 4]; const a = pick(v), b = pick(v), c = pick(v);
+  return { type: 'num', q: `A + B ⇌ 2 C. Im Gleichgewicht: [A] = ${fmt(a)} mol/l, [B] = ${fmt(b)} mol/l, [C] = ${fmt(c)} mol/l. Wie groß ist K?`, ans: c * c / (a * b), tol: 0.02, sol: `K = [C]² / ([A]·[B]) = ${fmt(c)}² / (${fmt(a)} · ${fmt(b)}) = ${fmt(c * c)} / ${fmt(a * b)} = ${fmt(c * c / (a * b))}.` };
+};
+G.gibbs = () => {
+  if (Math.random() < .5) {
+    const h = pick([-120, -80, -50, 40, 60, 100]), s = pick([-200, -100, 100, 150, 200, 300]), T = pick([200, 300, 400, 500]);
+    const g = h - T * s / 1000;
+    return { type: 'num', q: `ΔH = ${h} kJ/mol, ΔS = ${s} J/(mol·K), T = ${T} K. Berechne ΔG in kJ/mol.`, ans: g, abs: 0.5, unit: 'kJ/mol', sol: `ΔG = ΔH − T·ΔS = ${h} − ${T} · ${fmt(s / 1000)} = ${h} − ${fmt(T * s / 1000)} = ${fmt(g)} kJ/mol (J in kJ umrechnen!). ${g < 0 ? 'Exergon.' : 'Endergon.'}` };
+  }
+  const c = pick([[-1, 1, 'immer exergon'], [1, -1, 'nie exergon'], [-1, -1, 'nur bei tiefer Temperatur exergon'], [1, 1, 'nur bei hoher Temperatur exergon']]);
+  return mc4(`ΔH ${c[0] < 0 ? '< 0' : '> 0'} und ΔS ${c[1] < 0 ? '< 0' : '> 0'}. Die Reaktion ist …`, c[2], ['immer exergon', 'nie exergon', 'nur bei tiefer Temperatur exergon', 'nur bei hoher Temperatur exergon'], 'ΔG = ΔH − T·ΔS. Haben ΔH und −T·ΔS verschiedene Vorzeichen, entscheidet die Temperatur.');
+};
+const SUBST = [['Wasser', 'H₂O', 18, 1], ['Natriumchlorid', 'NaCl', 58, 2], ['Glucose', 'C₆H₁₂O₆', 180, 1], ['Natriumhydroxid', 'NaOH', 40, 2], ['Kaliumchlorid', 'KCl', 74, 2], ['Calciumchlorid', 'CaCl₂', 110, 3], ['Kohlendioxid', 'CO₂', 44, 1], ['Ammoniak', 'NH₃', 17, 1], ['Schwefelsäure', 'H₂SO₄', 98, 3], ['Calciumcarbonat', 'CaCO₃', 100, 2], ['Ethanol', 'C₂H₅OH', 46, 1], ['Harnstoff', 'CH₄N₂O', 60, 1], ['Natriumsulfat', 'Na₂SO₄', 142, 3], ['Saccharose', 'C₁₂H₂₂O₁₁', 342, 1]];
+const NN = [0.1, 0.2, 0.25, 0.5, 2, 3, 4, 5, 1.5];
+G.molar = () => {
+  const [nm, f, M] = pick(SUBST), n = pick(NN), m = n * M, t = rnd(0, 1);
+  if (t === 0) return { type: 'num', q: `Wie viel mol sind ${fmt(m)} g ${nm} (${f}, M = ${M} g/mol)?`, ans: n, unit: 'mol', sol: `n = m / M = ${fmt(m)} g ÷ ${M} g/mol = ${fmt(n)} mol.` };
+  return { type: 'num', q: `Wie viel Gramm wiegen ${fmt(n)} mol ${nm} (${f}, M = ${M} g/mol)?`, ans: m, unit: 'g', sol: `m = n · M = ${fmt(n)} · ${M} = ${fmt(m)} g.` };
+};
+G.conc = () => {
+  const [nm, f, M] = pick(SUBST), n = pick([0.05, 0.1, 0.2, 0.5, 1]), V = pick([0.1, 0.25, 0.5, 2]), m = n * M;
+  if (Math.random() < .5) return { type: 'num', q: `${fmt(m)} g ${nm} (M = ${M} g/mol) werden zu ${fmt(V * 1000)} ml Lösung gelöst. Konzentration in mol/l?`, ans: n / V, unit: 'mol/l', sol: `n = ${fmt(m)} ÷ ${M} = ${fmt(n)} mol; c = n / V = ${fmt(n)} ÷ ${fmt(V)} l = ${fmt(n / V)} mol/l.` };
+  const c = n / V;
+  return { type: 'num', q: `Wie viel Gramm ${nm} (M = ${M} g/mol) brauchst du für ${fmt(V * 1000)} ml einer ${fmt(c)}-molaren Lösung?`, ans: m, unit: 'g', sol: `n = c · V = ${fmt(c)} · ${fmt(V)} = ${fmt(n)} mol; m = n · M = ${fmt(m)} g.` };
+};
+G.dilute = () => {
+  const c1 = pick([0.5, 1, 2, 5, 10]), V1 = pick([10, 20, 25, 50, 100]), V2 = pick([100, 200, 250, 500, 1000]);
+  if (V2 <= V1) return G.dilute();
+  if (Math.random() < .5) return { type: 'num', q: `${V1} ml einer ${fmt(c1)} mol/l Lösung werden auf ${V2} ml aufgefüllt. Neue Konzentration?`, ans: c1 * V1 / V2, unit: 'mol/l', sol: `c₂ = c₁ · V₁ / V₂ = ${fmt(c1)} · ${V1} / ${V2} = ${fmt(c1 * V1 / V2)} mol/l.` };
+  const c2 = c1 * V1 / V2;
+  return { type: 'num', q: `Du brauchst ${V2} ml einer ${fmt(c2)} mol/l Lösung und hast eine ${fmt(c1)} mol/l Stammlösung. Wie viel ml Stammlösung nimmst du?`, ans: V1, unit: 'ml', sol: `V₁ = c₂ · V₂ / c₁ = ${fmt(c2)} · ${V2} / ${fmt(c1)} = ${V1} ml.` };
+};
+G.osmo = () => {
+  const s = pick(SUBST.filter(x => ['NaCl', 'C₆H₁₂O₆', 'KCl', 'CaCl₂', 'CH₄N₂O', 'Na₂SO₄', 'C₁₂H₂₂O₁₁'].includes(x[1]))), c = pick([50, 100, 150, 200, 300]);
+  return { type: 'num', q: `Osmolarität einer Lösung mit ${c} mmol/l ${s[0]} (${s[1]}), vollständig dissoziiert?`, ans: c * s[3], unit: 'mosmol/l', sol: `${s[1]} zerfällt in ${s[3]} Teilchen → ${c} · ${s[3]} = ${c * s[3]} mosmol/l.` };
+};
+G.particles = () => { const n = pick([0.5, 2, 3, 0.25, 0.1, 5]); return { type: 'num', q: `Wie viele Moleküle sind in ${fmt(n)} mol? Gib die Zahl in Einheiten von 10²³ an.`, ans: n * 6, unit: '· 10²³', sol: `N = n · Nₐ = ${fmt(n)} · 6 · 10²³ = ${fmt(n * 6)} · 10²³.` }; };
+G.gas = () => { const g = pick([['CO₂', 44], ['O₂', 32], ['N₂', 28], ['NH₃', 17], ['CH₄', 16], ['H₂', 2]]), n = pick([0.5, 1, 2, 0.25, 3]); return { type: 'num', q: `Welches Volumen nehmen ${fmt(n * g[1])} g ${g[0]} bei 0 °C und Normaldruck ein?`, ans: n * 22.4, unit: 'l', sol: `n = ${fmt(n * g[1])} ÷ ${g[1]} = ${fmt(n)} mol; V = n · 22,4 l/mol = ${fmt(n * 22.4)} l.` }; };
+G.stoich = () => {
+  const r = pick([['Glucose', 180, 'CO₂', 44, 6, 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O'], ['Glucose', 180, 'H₂O', 18, 6, 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O'], ['Methan', 16, 'CO₂', 44, 1, 'CH₄ + 2 O₂ → CO₂ + 2 H₂O'], ['Methan', 16, 'H₂O', 18, 2, 'CH₄ + 2 O₂ → CO₂ + 2 H₂O'], ['Wasserstoff', 2, 'H₂O', 18, 1, '2 H₂ + O₂ → 2 H₂O'], ['Calciumcarbonat', 100, 'CO₂', 44, 1, 'CaCO₃ → CaO + CO₂'], ['Natrium', 23, 'H₂', 2, 0.5, '2 Na + 2 H₂O → 2 NaOH + H₂'], ['Propan', 44, 'CO₂', 44, 3, 'C₃H₈ + 5 O₂ → 3 CO₂ + 4 H₂O']]);
+  const n = pick([0.5, 1, 2, 0.25, 0.1]), m = n * r[1], mp = n * r[4] * r[3];
+  return { type: 'num', q: `<span class="f">${r[5]}</span><br>Wie viel Gramm ${r[2]} entstehen aus ${fmt(m)} g ${r[0]}? (M: ${r[0]} ${r[1]}, ${r[2]} ${r[3]} g/mol)`, ans: mp, unit: 'g', sol: `n(${r[0]}) = ${fmt(m)} ÷ ${r[1]} = ${fmt(n)} mol → Verhältnis 1 : ${fmt(r[4])} → ${fmt(n * r[4])} mol ${r[2]} · ${r[3]} g/mol = ${fmt(mp)} g.` };
+};
+G.percent = () => {
+  if (Math.random() < .5) { const p = pick([0.9, 5, 10, 2, 20]); return { type: 'num', q: `Wie viel Gramm Stoff enthält 1 l einer ${fmt(p)} %igen wässrigen Lösung (Dichte ≈ 1 g/ml)?`, ans: p * 10, unit: 'g', sol: `${fmt(p)} % = ${fmt(p)} g pro 100 ml = ${fmt(p * 10)} g pro Liter.` }; }
+  const m = pick([5, 10, 20, 25]), tot = pick([100, 200, 250, 500]); return { type: 'num', q: `${m} g Zucker werden in Wasser gelöst, die Lösung wiegt ${tot} g. Massenanteil in %?`, ans: m / tot * 100, unit: '%', sol: `w = ${m} ÷ ${tot} · 100 % = ${fmt(m / tot * 100)} %.` };
+};
+// Säure-Base
+G.phStrong = () => {
+  const k = rnd(1, 5), t = rnd(0, 3);
+  if (t === 0) return { type: 'num', q: `pH-Wert einer Salzsäure mit c = ${fmt(10 ** -k, 6)} mol/l?`, ans: k, abs: 0.05, sol: `Starke Säure: pH = −lg c = −lg 10${sup(-k)} = ${k}.` };
+  if (t === 1) return { type: 'num', q: `pH-Wert einer Natronlauge mit c = ${fmt(10 ** -k, 6)} mol/l?`, ans: 14 - k, abs: 0.05, sol: `Starke Base: pOH = −lg c = ${k} → pH = 14 − ${k} = ${14 - k}.` };
+  if (t === 2) { const kk = Math.min(k, 4); return { type: 'num', q: `pH-Wert einer Schwefelsäure mit c = ${fmt(5 * 10 ** -(kk + 1), 6)} mol/l (beide Protonen vollständig abgegeben)?`, ans: kk, abs: 0.05, sol: `[H⁺] = 2 · c = ${fmt(10 ** -kk, 6)} mol/l → pH = ${kk}.` }; }
+  return { type: 'num', q: `In einer Lösung ist [OH⁻] = 10${sup(-k)} mol/l. pH-Wert?`, ans: 14 - k, abs: 0.05, sol: `pOH = ${k}, pH = 14 − pOH = ${14 - k}.` };
+};
+G.phWeak = () => {
+  if (Math.random() < .35) return { type: 'num', q: 'pH-Wert einer Essigsäure mit c = 0,1 mol/l (pKs = 4,75)?', ans: 2.875, abs: 0.06, sol: 'Schwache Säure: pH = ½ · (pKs − lg c) = ½ · (4,75 + 1) = 2,875 ≈ 2,9.' };
+  const p = rnd(3, 8), m = rnd(0, 3);
+  return { type: 'num', q: `Eine schwache Säure HA (pKs = ${p}) hat c = ${fmt(10 ** -m, 4)} mol/l. pH-Wert?`, ans: (p + m) / 2, abs: 0.05, sol: `pH = ½ · (pKs − lg c) = ½ · (${p} + ${m}) = ${fmt((p + m) / 2)}.` };
+};
+G.buffer = () => {
+  const p = pick([4.75, 6.4, 7.2, 9.25, 4, 5]), r = pick([10, 1, 0.1, 100, 0.01]);
+  if (Math.random() < .6) return { type: 'num', q: `Puffer mit pKs = ${fmt(p)}, [A⁻] : [HA] = ${fmt(r)} : 1. pH-Wert?`, ans: p + lg(r), abs: 0.05, sol: `Henderson-Hasselbalch: pH = pKs + lg([A⁻]/[HA]) = ${fmt(p)} + lg ${fmt(r)} = ${fmt(p + lg(r))}.` };
+  return { type: 'num', q: `Puffer (pKs = ${fmt(p)}) soll pH ${fmt(p + lg(r))} haben. Welches Verhältnis [A⁻] : [HA] brauchst du? (Zahl x für x : 1)`, ans: r, tol: 0.03, sol: `lg([A⁻]/[HA]) = pH − pKs = ${fmt(lg(r))} → Verhältnis = 10${sup(Math.round(lg(r)))} = ${fmt(r)}.` };
+};
+G.neutral = () => {
+  const acid = pick([['HCl', 1], ['HNO₃', 1], ['H₂SO₄', 2]]), c1 = pick([0.1, 0.2, 0.5, 1]), V1 = pick([10, 20, 25, 50]), c2 = pick([0.1, 0.2, 0.5, 1]);
+  const V2 = c1 * V1 * acid[1] / c2;
+  return { type: 'num', q: `Wie viel ml Natronlauge (c = ${fmt(c2)} mol/l) neutralisieren ${V1} ml ${acid[0]} (c = ${fmt(c1)} mol/l)?`, ans: V2, unit: 'ml', sol: `n(H⁺) = ${fmt(c1)} · ${V1} ml${acid[1] > 1 ? ' · 2 (zweiprotonig)' : ''} = ${fmt(c1 * V1 * acid[1])} mmol = n(OH⁻) → V = ${fmt(c1 * V1 * acid[1])} ÷ ${fmt(c2)} = ${fmt(V2)} ml.` };
+};
+G.phDil = () => {
+  const a = rnd(1, 3), k = rnd(1, 3);
+  if (Math.random() < .5) return { type: 'num', q: `Salzsäure mit pH ${a} wird 1 : ${fmt(10 ** k)} mit Wasser verdünnt. Neuer pH?`, ans: a + k, abs: 0.05, sol: `[H⁺] sinkt um Faktor 10${sup(k)} → pH steigt um ${k}: ${a + k}.` };
+  const b = a + k; return { type: 'num', q: `Um welchen Faktor ist [H₃O⁺] bei pH ${a} größer als bei pH ${b}?`, ans: 10 ** k, tol: 0.001, sol: `Jede pH-Stufe = Faktor 10 → 10${sup(k)} = ${fmt(10 ** k)}.` };
+};
+const PAIRS = [['HCl', 'Cl⁻'], ['H₂SO₄', 'HSO₄⁻'], ['HSO₄⁻', 'SO₄²⁻'], ['HNO₃', 'NO₃⁻'], ['H₃PO₄', 'H₂PO₄⁻'], ['H₂PO₄⁻', 'HPO₄²⁻'], ['HPO₄²⁻', 'PO₄³⁻'], ['H₂CO₃', 'HCO₃⁻'], ['HCO₃⁻', 'CO₃²⁻'], ['NH₄⁺', 'NH₃'], ['H₂O', 'OH⁻'], ['H₃O⁺', 'H₂O'], ['CH₃COOH', 'CH₃COO⁻'], ['HF', 'F⁻'], ['H₂S', 'HS⁻']];
+G.conj = () => {
+  const [a, b] = pick(PAIRS), askBase = Math.random() < .5;
+  const all = [...new Set(PAIRS.flat())];
+  return askBase ? mc4(`Was ist die konjugierte <b>Base</b> von <span class="f">${a}</span>?`, b, all.filter(x => x !== a), `Konjugierte Base = Säure minus ein H⁺: ${a} → ${b}.`) : mc4(`Was ist die konjugierte <b>Säure</b> von <span class="f">${b}</span>?`, a, all.filter(x => x !== b), `Konjugierte Säure = Base plus ein H⁺: ${b} → ${a}.`);
+};
+// Redox
+const OXZ = [['H₂SO₄', 'S', 6, '2·(+1) + S + 4·(−2) = 0'], ['SO₂', 'S', 4, 'S + 2·(−2) = 0'], ['H₂S', 'S', -2, '2·(+1) + S = 0'], ['SO₄²⁻', 'S', 6, 'S + 4·(−2) = −2'], ['KMnO₄', 'Mn', 7, '+1 + Mn + 4·(−2) = 0'], ['MnO₂', 'Mn', 4, 'Mn + 2·(−2) = 0'], ['K₂Cr₂O₇', 'Cr', 6, '2·(+1) + 2·Cr + 7·(−2) = 0'], ['Fe₂O₃', 'Fe', 3, '2·Fe + 3·(−2) = 0'], ['FeO', 'Fe', 2, 'Fe + (−2) = 0'], ['HNO₃', 'N', 5, '+1 + N + 3·(−2) = 0'], ['NH₃', 'N', -3, 'N + 3·(+1) = 0'], ['NO₂', 'N', 4, 'N + 2·(−2) = 0'], ['N₂O', 'N', 1, '2·N + (−2) = 0'], ['NH₄⁺', 'N', -3, 'N + 4·(+1) = +1'], ['NO₂⁻', 'N', 3, 'N + 2·(−2) = −1'], ['H₃PO₄', 'P', 5, '3·(+1) + P + 4·(−2) = 0'], ['HClO₄', 'Cl', 7, '+1 + Cl + 4·(−2) = 0'], ['ClO⁻', 'Cl', 1, 'Cl + (−2) = −1'], ['Cl₂', 'Cl', 0, 'Element → 0'], ['H₂O₂', 'O', -1, 'Peroxid: 2·(+1) + 2·O = 0'], ['CH₄', 'C', -4, 'C + 4·(+1) = 0'], ['CH₃OH', 'C', -2, 'C + 4·(+1) + (−2) = 0'], ['HCHO (Methanal)', 'C', 0, 'C + 2·(+1) + (−2) = 0'], ['HCOOH', 'C', 2, 'C + 2·(+1) + 2·(−2) = 0'], ['CO₂', 'C', 4, 'C + 2·(−2) = 0'], ['CO', 'C', 2, 'C + (−2) = 0'], ['CO₃²⁻', 'C', 4, 'C + 3·(−2) = −2'], ['NaH', 'H', -1, 'Metallhydrid: Na +1 → H −1'], ['O₂', 'O', 0, 'Element → 0']];
+G.oxz = () => { const [f, e, v, s] = pick(OXZ); return { type: 'num', q: `Oxidationszahl von <b>${e}</b> in <span class="f">${f}</span>?`, ans: v, abs: 0, sol: `${s} → ${e} = ${v > 0 ? '+' : ''}${v}.` }; };
+const SR = [['Li', 'Li⁺', 1, -3.04], ['K', 'K⁺', 1, -2.93], ['Ca', 'Ca²⁺', 2, -2.87], ['Na', 'Na⁺', 1, -2.71], ['Mg', 'Mg²⁺', 2, -2.37], ['Al', 'Al³⁺', 3, -1.66], ['Zn', 'Zn²⁺', 2, -0.76], ['Fe', 'Fe²⁺', 2, -0.44], ['Ni', 'Ni²⁺', 2, -0.25], ['Pb', 'Pb²⁺', 2, -0.13], ['H₂', '2 H⁺', 2, 0], ['Cu', 'Cu²⁺', 2, 0.34], ['Ag', 'Ag⁺', 1, 0.80], ['Au', 'Au³⁺', 3, 1.50]];
+G.galv = () => {
+  const ms = SR.filter(x => x[0] !== 'H₂'); let a = pick(ms), b = pick(ms); while (a === b) b = pick(ms);
+  const [an, ka] = a[3] < b[3] ? [a, b] : [b, a];
+  if (Math.random() < .5) return mc4(`Galvanisches Element aus ${a[0]} und ${b[0]}. Welches Metall wird oxidiert (Minuspol)?`, an[0], [a[0], b[0]], `${an[0]} ist unedler (E° = ${fmt(an[3])} V < ${fmt(ka[3])} V) → gibt Elektronen ab.`);
+  return { type: 'num', q: `Zellspannung des galvanischen Elements ${a[0]}/${a[1]} ‖ ${b[0]}/${b[1]}? (E°: ${a[0]} ${fmt(a[3])} V, ${b[0]} ${fmt(b[3])} V)`, ans: ka[3] - an[3], abs: 0.011, unit: 'V', sol: `U = E°(Kathode) − E°(Anode) = ${fmt(ka[3])} − (${fmt(an[3])}) = ${fmt(ka[3] - an[3])} V.` };
+};
+G.redoxWho = () => {
+  const r = pick([['Zn + Cu²⁺ → Zn²⁺ + Cu', 'Zn', 'Cu²⁺'], ['2 Na + Cl₂ → 2 NaCl', 'Na', 'Cl₂'], ['Fe₂O₃ + 3 CO → 2 Fe + 3 CO₂', 'CO', 'Fe₂O₃'], ['CH₄ + 2 O₂ → CO₂ + 2 H₂O', 'CH₄', 'O₂'], ['Mg + 2 H⁺ → Mg²⁺ + H₂', 'Mg', 'H⁺'], ['Cu + 2 Ag⁺ → Cu²⁺ + 2 Ag', 'Cu', 'Ag⁺']]);
+  return mc4(`<span class="f">${r[0]}</span><br>Welcher Stoff wird <b>oxidiert</b> (ist das Reduktionsmittel)?`, r[1], [r[1], r[2]].concat(r[0].split(/[+→]/).map(s => s.trim().replace(/^\d+\s*/, '')).filter(s => s !== r[1] && s !== r[2])), `${r[1]} gibt Elektronen ab (Oxidationszahl steigt), ${r[2]} nimmt sie auf und wird reduziert.`);
+};
+// Organik mit Molekül-Engine
+G.nameMol = () => { const st = randomMol(), R = C.nameMolecule(st); return { type: 'mc', ...(() => { const o = nameOptions(st, R.name); return { o, a: o.indexOf(R.name) }; })(), q: 'Wie heißt dieses Molekül nach IUPAC?', svg: molSVG(st, R, { showMain: false }), sol: C.steps(R).join('<br>') }; };
+G.classMol = () => {
+  let st, R; do { st = randomMol(); R = C.nameMolecule(st); } while (!R.ptype && Math.random() < .7);
+  const cls = C.classify(R).filter(c => !/Löslichkeit|Ungesättigt/.test(c.title));
+  const right = cls.length ? cls[0].title.replace(/ \(.*/, '') : 'Alkan';
+  const all = ['Alkan', 'Alken', 'Alkin', 'Alkohol', 'Aldehyd', 'Keton', 'Carbonsäure', 'Ester', 'Amin', 'Amid', 'Ether', 'Halogenalkan'];
+  const main = { acid: 'Carbonsäure', ester: 'Ester', amide: 'Amid', aldehyde: 'Aldehyd', ketone: 'Keton', alcohol: 'Alkohol', amine: 'Amin' }[R.ptype] || right;
+  return mc4(`Zu welcher Stoffklasse gehört <b>${R.name}</b> (wichtigste Gruppe)?`, main, all, C.classify(R).filter(c => c.title.startsWith(main.slice(0, 5)))[0]?.text || '', { svg: molSVG(st, R, { showMain: false }) });
+};
+// Biomoleküle
+const AA = [
+  ['Gly', 'G', 'Glycin', 'H', 'unpolar', 75], ['Ala', 'A', 'Alanin', 'CH₃', 'unpolar', 89], ['Val', 'V', 'Valin', 'CH(CH₃)₂', 'unpolar', 117], ['Leu', 'L', 'Leucin', 'CH₂CH(CH₃)₂', 'unpolar', 131],
+  ['Ile', 'I', 'Isoleucin', 'CH(CH₃)CH₂CH₃', 'unpolar', 131], ['Pro', 'P', 'Prolin', 'Ring (C₃H₆) zum N', 'unpolar', 115], ['Phe', 'F', 'Phenylalanin', 'CH₂–C₆H₅', 'unpolar, aromatisch', 165], ['Trp', 'W', 'Tryptophan', 'CH₂–Indol', 'unpolar, aromatisch', 204],
+  ['Met', 'M', 'Methionin', 'CH₂CH₂–S–CH₃', 'unpolar, S-haltig', 149], ['Ser', 'S', 'Serin', 'CH₂OH', 'polar', 105], ['Thr', 'T', 'Threonin', 'CH(OH)CH₃', 'polar', 119], ['Cys', 'C', 'Cystein', 'CH₂SH', 'polar, S-haltig', 121],
+  ['Tyr', 'Y', 'Tyrosin', 'CH₂–C₆H₄–OH', 'polar, aromatisch', 181], ['Asn', 'N', 'Asparagin', 'CH₂CONH₂', 'polar', 132], ['Gln', 'Q', 'Glutamin', 'CH₂CH₂CONH₂', 'polar', 146],
+  ['Asp', 'D', 'Asparaginsäure', 'CH₂COOH', 'sauer', 133], ['Glu', 'E', 'Glutaminsäure', 'CH₂CH₂COOH', 'sauer', 147], ['Lys', 'K', 'Lysin', '(CH₂)₄NH₂', 'basisch', 146],
+  ['Arg', 'R', 'Arginin', '(CH₂)₃–NH–C(NH)NH₂', 'basisch', 174], ['His', 'H', 'Histidin', 'CH₂–Imidazol', 'basisch', 155]
+].map(([k3, k1, nm, R, cls, M]) => ({ k3, k1, nm, R, cls, M }));
+const YL = { Glycin: 'Glycyl', Alanin: 'Alanyl', Valin: 'Valyl', Leucin: 'Leucyl', Isoleucin: 'Isoleucyl', Prolin: 'Prolyl', Phenylalanin: 'Phenylalanyl', Tryptophan: 'Tryptophyl', Methionin: 'Methionyl', Serin: 'Seryl', Threonin: 'Threonyl', Cystein: 'Cysteinyl', Tyrosin: 'Tyrosyl', Asparagin: 'Asparaginyl', Glutamin: 'Glutaminyl', Asparaginsäure: 'Aspartyl', Glutaminsäure: 'Glutamyl', Lysin: 'Lysyl', Arginin: 'Arginyl', Histidin: 'Histidyl' };
+const mainCls = c => c.split(',')[0];
+G.aaClass = () => { const a = pick(AA); return mc4(`Zu welcher Gruppe gehört <b>${a.nm}</b> (${a.k3}, Seitenkette –${a.R})?`, mainCls(a.cls), ['unpolar', 'polar', 'sauer', 'basisch'], `${a.nm}: ${a.cls}. Sauer = zusätzliche COOH (Asp, Glu); basisch = zusätzliche N-Gruppe (Lys, Arg, His).`); };
+G.peptide = () => {
+  const t = rnd(0, 1);
+  if (t === 0) { const n = rnd(3, 12); return { type: 'num', q: `Ein Peptid aus ${n} Aminosäuren entsteht durch Kondensation. Wie viele Wassermoleküle werden dabei frei?`, ans: n - 1, abs: 0, sol: `n Aminosäuren → n − 1 Peptidbindungen → ${n - 1} H₂O.` }; }
+  const a = pick(AA), b = pick(AA); return { type: 'num', q: `Molare Masse des Dipeptids ${a.k3}-${b.k3}? (${a.nm} ${a.M} g/mol, ${b.nm} ${b.M} g/mol)`, ans: a.M + b.M - 18, abs: 0.5, unit: 'g/mol', sol: `${a.M} + ${b.M} − 18 (Wasser) = ${a.M + b.M - 18} g/mol.` };
+};
+const FA = [['Buttersäure', 4, []], ['Palmitinsäure', 16, []], ['Stearinsäure', 18, []], ['Ölsäure', 18, [9]], ['Linolsäure', 18, [9, 12]], ['α-Linolensäure', 18, [9, 12, 15]], ['Arachidonsäure', 20, [5, 8, 11, 14]], ['Palmitoleinsäure', 16, [9]]];
+const faM = f => 12 * f[1] + (2 * f[1] - 2 * f[2].length) + 32;
+G.fatty = () => {
+  const f = pick(FA.filter(x => x[2].length)), om = f[1] - Math.max(...f[2]);
+  if (Math.random() < .5) return { type: 'num', q: `${f[0]} ist C${f[1]}:${f[2].length} mit Doppelbindungen bei Δ${f[2].join(',')}. Zu welcher ω-Familie gehört sie? (Zahl)`, ans: om, abs: 0, sol: `ω = Kettenlänge − Position der letzten Doppelbindung (vom COOH-Ende) = ${f[1]} − ${Math.max(...f[2])} = ${om} → ω-${om}.` };
+  return { type: 'num', q: `Wie viele H-Atome hat ${f[0]} (C${f[1]}:${f[2].length}, eine Carbonsäure)?`, ans: 2 * f[1] - 2 * f[2].length, abs: 0, sol: `Gesättigte Fettsäure CₙH₂ₙO₂ → ${2 * f[1]} H; jede Doppelbindung −2 H → ${2 * f[1] - 2 * f[2].length}.` };
+};
+
+const SOURCES = {
+  atombau: [{ label: 'Teilchen zählen', gen: G.isotope }, { label: 'Halbwertszeit', gen: G.half }, { label: 'Zerfälle', gen: G.decay }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.atombau) }],
+  bindung: [{ label: 'Bindungsart', gen: G.bond }, { label: 'Kräfte zwischen Teilchen', gen: G.imf }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bindung) }],
+  reaktion: [{ label: 'Ausgleichen', gen: G.balance }, { label: 'Le Chatelier', gen: G.chatelier }, { label: 'MWG', gen: G.mwg }, { label: 'ΔG', gen: G.gibbs }, { label: 'RGT-Regel', gen: G.rgt }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.reaktion) }],
+  rechnen: [{ label: 'n = m/M', gen: G.molar }, { label: 'Konzentration', gen: G.conc }, { label: 'Verdünnen', gen: G.dilute }, { label: 'Osmolarität', gen: G.osmo }, { label: 'Stöchiometrie', gen: G.stoich }, { label: 'Gasvolumen', gen: G.gas }, { label: 'Teilchenzahl', gen: G.particles }, { label: 'Prozent', gen: G.percent }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.rechnen) }],
+  saeure: [{ label: 'pH stark', gen: G.phStrong }, { label: 'pH schwach', gen: G.phWeak }, { label: 'Puffer', gen: G.buffer }, { label: 'Neutralisation', gen: G.neutral }, { label: 'Verdünnung & Faktor', gen: G.phDil }, { label: 'Konjugierte Paare', gen: G.conj }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.saeure) }],
+  redox: [{ label: 'Oxidationszahlen', gen: G.oxz }, { label: 'Galvanisches Element', gen: G.galv }, { label: 'Wer wird oxidiert?', gen: G.redoxWho }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.redox) }],
+  organik: [{ label: 'Moleküle benennen', gen: G.nameMol }, { label: 'Stoffklasse erkennen', gen: G.classMol }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.organik) }],
+  bio: [{ label: 'Aminosäure-Gruppen', gen: G.aaClass }, { label: 'Peptide', gen: G.peptide }, { label: 'Fettsäuren', gen: G.fatty }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bio) }]
+};
+
+// ================= Werkzeuge =================
+function toolPSE(box, pairMode) {
+  let A = null, B = null;
+  const colors = { m: 'light-dark(#dfe8ff,#1d2a4a)', h: 'light-dark(#fff0c2,#3a3112)', n: 'light-dark(#ffe1e2,#3d1a1c)', e: 'light-dark(#ece6fb,#2a2240)' };
+  const cell = (g, p) => PSE.find(e => e.g === g && e.p === p);
+  function draw() {
+    let grid = '';
+    for (let p = 1; p <= 5; p++) for (let g = 1; g <= 8; g++) {
+      const e = cell(g, p);
+      grid += e ? `<button data-s="${e.s}" class="${e === A || e === B ? 'on' : ''}" style="--pc:${colors[e.t]}" aria-label="${e.nm}"><span>${e.z}</span><b>${e.s}</b><span>${e.en ?? '–'}</span></button>` : '<span class="gap"></span>';
+    }
+    let info = '<p class="muted">Tippe auf ein Element' + (pairMode ? ', dann auf ein zweites: Du siehst, welche Bindung die beiden bilden.' : '.') + ' Unten links: Ordnungszahl, unten rechts: Elektronegativität.</p>';
+    if (A) {
+      const ion = A.t === 'e' ? 'keins (Edelgas)' : A.g <= 3 ? A.s + sup((A.g > 1 ? A.g : '') + '+') : A.g >= 5 ? A.s + sup((8 - A.g > 1 ? 8 - A.g : '') + '-') : 'bildet eher kovalente Bindungen';
+      info = `<dl class="kv"><dt>Element</dt><dd>${A.nm} (${A.s})</dd><dt>Ordnungszahl</dt><dd>${A.z} → ${A.z} Protonen, ${A.z} Elektronen</dd><dt>Atommasse</dt><dd>${fmt(A.m)} u</dd><dt>Hauptgruppe / Periode</dt><dd>${A.g} / ${A.p} → ${A.t === 'e' && A.z === 2 ? 2 : A.g} Valenzelektronen, ${A.p} Schale(n)</dd><dt>Elektronegativität</dt><dd>${A.en ?? '–'}</dd><dt>Typisches Ion</dt><dd>${ion}</dd><dt>Art</dt><dd>${{ m: 'Metall', h: 'Halbmetall', n: 'Nichtmetall', e: 'Edelgas' }[A.t]}</dd></dl>`;
+      if (B) { const r = bondType(A, B); info += `<div class="box" style="background:var(--bg)"><b>${A.s} + ${B.s}: ${r.t}</b><br>${r.why}</div>`; }
+    }
+    box.innerHTML = `<div class="pse">${grid}</div><div style="margin-top:12px">${info}</div><p class="muted">Farben: blau Metall, gelb Halbmetall, rot Nichtmetall, violett Edelgas. EN-Werte nach der in deutschen Schulbüchern üblichen Skala.</p>`;
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const x = el(b.dataset.s); if (!pairMode || !A || B) { A = x; B = null; } else B = x; draw(); });
+  draw();
+}
+function toolMolmass(box) {
+  const M = Object.assign({ He: 4, Li: 7, Be: 9, B: 11, Ne: 20, Mg: 24, Al: 27, Si: 28, P: 31, Ar: 40, Mn: 55, Fe: 56, Co: 59, Ni: 59, Cu: 64, Zn: 65, Ag: 108, Ba: 137, Pb: 207, Hg: 201, Au: 197, Cr: 52, Pt: 195, K: 39, Ca: 40, Na: 23, Br: 80, I: 127 }, C.MASS);
+  box.innerHTML = `<label for="mm">Summenformel eingeben (z. B. C6H12O6, Ca(OH)2, CuSO4·5H2O)</label><div class="row" style="margin-top:6px"><input type="text" id="mm" value="C6H12O6" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div id="mmo" style="margin-top:10px"></div><p class="muted">Massen wie im Testheft (Cl = 35).</p>`;
+  const inp = $('#mm', box), out = $('#mmo', box);
+  function parse(s) {
+    s = s.replace(/\s/g, '').replace(/[₀-₉]/g, d => SUBD.indexOf(d));
+    const parts = s.split(/[·*.]/); const tot = {};
+    for (let p of parts) {
+      let mult = 1; const m0 = p.match(/^(\d+)(.*)$/); if (m0) { mult = +m0[1]; p = m0[2]; }
+      const stack = [{}]; let i = 0;
+      while (i < p.length) {
+        const ch = p[i];
+        if (ch === '(') { stack.push({}); i++; }
+        else if (ch === ')') { i++; let num = ''; while (/\d/.test(p[i] || '')) num += p[i++]; const t = stack.pop(), k = +(num || 1); for (const e in t) stack[stack.length - 1][e] = (stack[stack.length - 1][e] || 0) + t[e] * k; }
+        else { const m = p.slice(i).match(/^([A-Z][a-z]?)(\d*)/); if (!m) throw new Error('Unbekanntes Zeichen bei „' + p.slice(i) + '“'); if (!M[m[1]]) throw new Error('Element „' + m[1] + '“ nicht in der Tabelle'); const t = stack[stack.length - 1]; t[m[1]] = (t[m[1]] || 0) + +(m[2] || 1); i += m[0].length; }
+      }
+      if (stack.length !== 1) throw new Error('Klammern passen nicht');
+      for (const e in stack[0]) tot[e] = (tot[e] || 0) + stack[0][e] * mult;
+    }
+    return tot;
+  }
+  function run() {
+    try {
+      const t = parse(inp.value); const keys = Object.keys(t); if (!keys.length) { out.innerHTML = ''; return; }
+      const sum = keys.reduce((s, e) => s + t[e] * M[e], 0);
+      out.innerHTML = `<div class="res"><div class="name">${fmt(sum)} g/mol</div></div><table class="scroll"><tbody>${keys.map(e => `<tr><td>${e}</td><td>${t[e]} · ${M[e]}</td><td>= ${fmt(t[e] * M[e])}</td></tr>`).join('')}</tbody></table>`;
+    } catch (err) { out.innerHTML = `<p class="bad">${esc(err.message)}</p>`; }
+  }
+  inp.addEventListener('input', run); run();
+}
+const ACIDS = [['Salzsäure', 'HCl', 'Cl⁻', -6], ['Schwefelsäure', 'H₂SO₄', 'HSO₄⁻', -3], ['Salpetersäure', 'HNO₃', 'NO₃⁻', -1.3], ['Oxonium-Ion', 'H₃O⁺', 'H₂O', -1.7], ['Phosphorsäure', 'H₃PO₄', 'H₂PO₄⁻', 2.1], ['Flusssäure', 'HF', 'F⁻', 3.2], ['Essigsäure', 'CH₃COOH', 'CH₃COO⁻', 4.75], ['Kohlensäure', 'H₂CO₃', 'HCO₃⁻', 6.4], ['Dihydrogenphosphat', 'H₂PO₄⁻', 'HPO₄²⁻', 7.2], ['Ammonium', 'NH₄⁺', 'NH₃', 9.25], ['Hydrogencarbonat', 'HCO₃⁻', 'CO₃²⁻', 10.3], ['Wasser', 'H₂O', 'OH⁻', 15.7]];
+function toolAcidBase(box) {
+  const bases = ACIDS.map(a => [a[2], a[1], a[3]]); // Base, konjugierte Säure, pKs der konj. Säure
+  const opt = (list, f) => list.map((x, i) => `<option value="${i}">${f(x)}</option>`).join('');
+  box.innerHTML = `<div class="row"><label>Säure <select id="ab-a">${opt(ACIDS, a => a[1] + ' – ' + a[0])}</select></label><label>Base <select id="ab-b">${opt(bases, b => b[0])}</select></label></div><div id="ab-o"></div>`;
+  $('#ab-a', box).value = 6; $('#ab-b', box).value = 9;
+  function run() {
+    const a = ACIDS[$('#ab-a', box).value], b = bases[$('#ab-b', box).value];
+    let html;
+    if (a[1] === b[1] || a[2] === b[0]) html = '<p>Säure und Base sind dasselbe Paar – da passiert netto nichts. Wähle eine andere Base.</p>';
+    else {
+      const d = b[2] - a[3], right = d > 0;
+      html = `<div class="eq"><span class="p1">${a[1]}</span> + <span class="p2">${b[0]}</span> ${right ? '⇌' : '⇌'} <span class="p1">${a[2]}</span> + <span class="p2">${b[1]}</span></div>
+      <dl class="kv"><dt class="p1">Paar 1</dt><dd>${a[1]} / ${a[2]} (pKs ${fmt(a[3])})</dd><dt class="p2">Paar 2</dt><dd>${b[1]} / ${b[0]} (pKs ${fmt(b[2])})</dd></dl>
+      <p><b>${right ? 'Gleichgewicht liegt rechts' : 'Gleichgewicht liegt links'}.</b> ${a[1]} gibt ein H⁺ an ${b[0]} ab. Die stärkere Säure (kleinerer pKs) ist <b>${right ? a[1] : b[1]}</b>; sie gibt ihr Proton bevorzugt ab. K ≈ 10${sup(Math.round(d))} (ΔpKs = ${fmt(Math.abs(d))}).</p>
+      ${['OH⁻'].includes(b[0]) && a[3] < 0 ? '<p>Starke Säure + starke Base → praktisch vollständige Neutralisation: H₃O⁺ + OH⁻ → 2 H₂O.</p>' : ''}`;
+    }
+    $('#ab-o', box).innerHTML = html + '<p class="muted">Faustregel: Eine Säure kann jede Base protonieren, deren konjugierte Säure einen größeren pKs hat. pKs(H₂O) = 15,7 (manche Bücher: 14).</p>';
+  }
+  box.addEventListener('change', run); run();
+}
+function toolPH(box) {
+  const ex = [[1.5, 'Magensaft'], [2.5, 'Zitronensaft'], [3, 'Cola'], [5, 'Kaffee'], [5.5, 'Haut'], [7, 'reines Wasser'], [7.4, 'Blut'], [8.3, 'Natron (NaHCO₃)'], [10, 'Seifenlauge'], [11.5, 'Ammoniaklösung'], [14, '1 M Natronlauge']];
+  box.innerHTML = `<label for="phs">pH-Wert: <b id="phv">7</b></label><input type="range" id="phs" min="0" max="14" step="0.1" value="7" style="width:100%;min-height:44px"><div class="phbar"></div><div id="pho"></div>`;
+  const s = $('#phs', box);
+  function run() {
+    const p = +s.value; $('#phv', box).textContent = fmt(p, 1);
+    const near = ex.reduce((a, b) => Math.abs(b[0] - p) < Math.abs(a[0] - p) ? b : a);
+    $('#pho', box).innerHTML = `<dl class="kv"><dt>[H₃O⁺]</dt><dd>${fmt(10 ** -p)} mol/l</dd><dt>[OH⁻]</dt><dd>${fmt(10 ** (p - 14))} mol/l</dd><dt>pOH</dt><dd>${fmt(14 - p, 1)}</dd><dt>Lösung ist</dt><dd>${p < 6.95 ? 'sauer' : p > 7.05 ? 'basisch' : 'neutral'}</dd><dt>Beispiel</dt><dd>${near[1]} (pH ≈ ${fmt(near[0])})</dd></dl>`;
+  }
+  s.addEventListener('input', run); run();
+}
+function toolGalv(box) {
+  const opt = SR.map((x, i) => `<option value="${i}">${x[0]} / ${x[1]} (${x[3] > 0 ? '+' : ''}${fmt(x[3])} V)</option>`).join('');
+  box.innerHTML = `<div class="bars">${SR.map(x => `<div><span style="width:3em">${x[0]}</span><i style="width:${(x[3] + 3.1) / 4.7 * 60 + 4}%;background:${x[3] < 0 ? 'var(--c2)' : 'var(--c3)'}"></i><span>${fmt(x[3])} V</span></div>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><label>Halbzelle 1 <select id="g1">${opt}</select></label><label>Halbzelle 2 <select id="g2">${opt}</select></label></div><div id="go"></div>`;
+  $('#g1', box).value = 6; $('#g2', box).value = 11;
+  const ion = (x, k) => x[0] === 'H₂' ? `${2 * k > 1 ? 2 * k + ' ' : ''}H⁺` : `${k > 1 ? k + ' ' : ''}${x[1]}`;
+  const met = (x, k) => `${k > 1 ? k + ' ' : ''}${x[0]}`;
+  function run() {
+    const a = SR[$('#g1', box).value], b = SR[$('#g2', box).value];
+    if (a === b) { $('#go', box).innerHTML = '<p>Zwei gleiche Halbzellen liefern keine Spannung (0 V).</p>'; return; }
+    const [an, ka] = a[3] < b[3] ? [a, b] : [b, a];
+    const l = an[2] * ka[2] / ((x, y) => { while (y) [x, y] = [y, x % y]; return x; })(an[2], ka[2]);
+    const ka_k = l / ka[2], an_k = l / an[2];
+    const ionA = x => x[0] === 'H₂' ? '2 H⁺' : x[1];
+    $('#go', box).innerHTML = `<p><b>Anode (Minuspol, Oxidation):</b> ${an[0]} → ${ionA(an)} + ${an[2]} e⁻<br><b>Kathode (Pluspol, Reduktion):</b> ${ionA(ka)} + ${ka[2]} e⁻ → ${ka[0]}</p>
+      <div class="eq">${met(an, an_k)} + ${ion(ka, ka_k)} → ${ion(an, an_k)} + ${met(ka, ka_k)}</div>
+      <p><b>Zellspannung:</b> ${fmt(ka[3])} − (${fmt(an[3])}) = <b>${fmt(ka[3] - an[3])} V</b>. Elektronen fließen im Draht von ${an[0]} zu ${ka[0]}.</p>`;
+  }
+  box.addEventListener('change', run); run();
+}
+function toolPeptide(box) {
+  let seq = ['Gly', 'Ala', 'Ser'];
+  function draw() {
+    const res = seq.map(k => AA.find(a => a.k3 === k));
+    let chain = '';
+    res.forEach((a, i) => {
+      const first = i === 0, last = i === res.length - 1;
+      chain += `<span class="r"><small>${a.R === 'H' ? 'H' : a.R}<br>|</small><span>${first ? 'H₂N–' : ''}CH${last ? '–COOH' : ''}</span></span>`;
+      if (!last) chain += `<span>–</span><span class="pb">CO–NH</span><span>–</span>`;
+    });
+    const n = res.length, M = res.reduce((s, a) => s + a.M, 0) - 18 * (n - 1);
+    const charge = res.reduce((s, a) => s + (a.cls === 'sauer' ? -1 : ['Lys', 'Arg'].includes(a.k3) ? 1 : 0), 0);
+    const name = n === 1 ? res[0].nm : res.slice(0, -1).map((a, i) => i ? YL[a.nm].toLowerCase() : YL[a.nm]).join('-') + '-' + res[n - 1].nm.toLowerCase();
+    let single = '';
+    if (n === 1) { const a = res[0]; single = `<p><b>Ladungsformen von ${a.nm}</b> (Seitenkette ${a.cls}):</p><ul><li>pH 1: H₃N⁺–CH(R)–COOH → Kation</li><li>pH 7: H₃N⁺–CH(R)–COO⁻ → Zwitterion${a.cls === 'sauer' ? ', Seitenkette zusätzlich –COO⁻ (Nettoladung −1)' : ['Lys', 'Arg'].includes(a.k3) ? ', Seitenkette zusätzlich protoniert (+1)' : ''}</li><li>pH 13: H₂N–CH(R)–COO⁻ → Anion</li></ul>`; }
+    box.innerHTML = `<p class="muted">Tippe Aminosäuren an (max. 6), um eine Kette zu bauen. Gelb = Peptidbindung.</p>
+      <div class="chips">${AA.map(a => `<button class="chip" data-k="${a.k3}" title="${a.nm}">${a.k3}</button>`).join('')}</div>
+      <div class="row"><button class="btn sm" id="pp-back">Letzte entfernen</button><button class="btn sm" id="pp-clr">Leeren</button></div>
+      ${n ? `<div class="pep scroll">${chain}</div>
+      <dl class="kv"><dt>Name</dt><dd>${name}</dd><dt>Sequenz</dt><dd>${res.map(a => a.k3).join('-')} (${res.map(a => a.k1).join('')})</dd><dt>Peptidbindungen</dt><dd>${n - 1} → ${n - 1} H₂O frei</dd><dt>Molare Masse</dt><dd>${M} g/mol (Summe − ${18 * (n - 1)})</dd><dt>Ladung bei pH 7</dt><dd>${charge > 0 ? '+' : ''}${charge} (Termini heben sich auf${res.some(a => a.k3 === 'His') ? '; His meist ungeladen' : ''})</dd><dt>Seitenketten</dt><dd>${res.map(a => a.k3 + ': ' + a.cls).join(' · ')}</dd></dl>${single}<p class="muted">Links N-Terminus (freie NH₂), rechts C-Terminus (freie COOH). Gelesen und benannt wird immer von N nach C.</p>` : '<p>Noch keine Aminosäure gewählt.</p>'}`;
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (b) { if (seq.length < 6) seq.push(b.dataset.k); else toast('Maximal 6 Aminosäuren.'); draw(); return; }
+    if (e.target.id === 'pp-back') { seq.pop(); draw(); } if (e.target.id === 'pp-clr') { seq = []; draw(); }
+  });
+  draw();
+}
+function toolFat(box) {
+  const opt = FA.map((f, i) => `<option value="${i}">${f[0]} (C${f[1]}:${f[2].length})</option>`).join('');
+  box.innerHTML = `<div class="row">${[0, 1, 2].map(i => `<label>Fettsäure ${i + 1} <select id="fa${i}">${opt}</select></label>`).join('')}</div><div id="fao"></div>`;
+  [1, 3, 4].forEach((v, i) => $('#fa' + i, box).value = v);
+  function run() {
+    const f = [0, 1, 2].map(i => FA[$('#fa' + i, box).value]);
+    const M = 92 + f.reduce((s, x) => s + faM(x), 0) - 54;
+    const unsat = f.reduce((s, x) => s + x[2].length, 0);
+    const R = x => `C${sub(x[1] - 1)}H${sub(2 * x[1] - 1 - 2 * x[2].length)}`;
+    $('#fao', box).innerHTML = `<div class="tg box" style="background:var(--bg)">H₂C–<span class="es">O–CO</span>–${R(f[0])} &nbsp;<span class="muted">${f[0][0]}</span><br>&nbsp;HC–<span class="es">O–CO</span>–${R(f[1])} &nbsp;<span class="muted">${f[1][0]}</span><br>H₂C–<span class="es">O–CO</span>–${R(f[2])} &nbsp;<span class="muted">${f[2][0]}</span></div>
+      <dl class="kv"><dt>Bildung</dt><dd>Glycerin + 3 Fettsäuren → Triglycerid + 3 H₂O (rot: Esterbindungen)</dd><dt>Molare Masse</dt><dd>92 + ${f.map(faM).join(' + ')} − 3·18 = ${M} g/mol</dd><dt>Doppelbindungen</dt><dd>${unsat} → ${unsat === 0 ? 'gesättigt, eher fest (z. B. Butter, Talg)' : unsat <= 2 ? 'teilweise ungesättigt, weich bis flüssig' : 'mehrfach ungesättigt, flüssig (Öl)'}</dd><dt>Verseifung</dt><dd>+ 3 NaOH → Glycerin + 3 Natriumsalze der Fettsäuren (Seifen)</dd></dl>`;
+  }
+  box.addEventListener('change', run); run();
+}
+
+// ================= Baukasten =================
+const PRESETS = [
+  ['Ethanol', P(2, [], { 1: ['OH'] })], ['Essigsäure', P(2, [], { 1: ['O', 'OH'] })], ['Aceton', P(3, [], { 1: ['O'] })],
+  ['Milchsäure', P(3, [], { 0: ['O', 'OH'], 1: ['OH'] })], ['Brenztraubensäure (Pyruvat)', P(3, [], { 0: ['O', 'OH'], 1: ['O'] })],
+  ['Glycin', P(2, [], { 0: ['O', 'OH'], 1: ['NH2'] })], ['Alanin', P(3, [], { 0: ['O', 'OH'], 1: ['NH2'] })], ['Valin', P(4, [], { 0: ['O', 'OH'], 1: ['NH2'], 2: ['CH3'] })],
+  ['Serin', P(3, [], { 0: ['O', 'OH'], 1: ['NH2'], 2: ['OH'] })], ['Glutaminsäure', P(5, [], { 0: ['O', 'OH'], 1: ['NH2'], 4: ['O', 'OH'] })], ['GABA', P(4, [], { 0: ['O', 'OH'], 3: ['NH2'] })],
+  ['Glycerin', P(3, [], { 0: ['OH'], 1: ['OH'], 2: ['OH'] })], ['Glucose (offenkettig)', P(6, [], { 0: ['O'], 1: ['OH'], 2: ['OH'], 3: ['OH'], 4: ['OH'], 5: ['OH'] })],
+  ['Fructose (offenkettig)', P(6, [], { 0: ['OH'], 1: ['O'], 2: ['OH'], 3: ['OH'], 4: ['OH'], 5: ['OH'] })], ['Oxalessigsäure', P(4, [], { 0: ['O', 'OH'], 1: ['O'], 3: ['O', 'OH'] })],
+  ['Bernsteinsäure', P(4, [], { 0: ['O', 'OH'], 3: ['O', 'OH'] })], ['Ölsäure', P(18, [[8, 2]], { 17: ['O', 'OH'] })], ['Palmitinsäure', P(16, [], { 15: ['O', 'OH'] })],
+  ['Isopren', P(4, [[0, 2], [2, 2]], { 1: ['CH3'] })], ['Essigsäureethylester', P(2, [], { 1: ['O', 'OC2H5'] })], ['Diethylether', P(2, [], { 1: ['OC2H5'] })],
+  ['Chloroform', P(1, [], { 0: ['Cl', 'Cl', 'Cl'] })], ['Harnstoff-Verwandter: Acetamid', P(2, [], { 1: ['O', 'NH2'] })], ['2-Methylpropan-2-ol', P(3, [], { 1: ['OH', 'CH3'] })]
+];
+const TASKS = [P(4, [], { 1: ['CH3'] }), P(4, [], { 1: ['CH3'], 2: ['CH3'] }), P(5, [[1, 3]]), P(4, [[0, 2]], { 2: ['CH3'] }), P(3, [], { 1: ['Cl'] }), P(4, [], { 1: ['O'] }), P(5, [], { 4: ['O'] }),
+  P(3, [], { 1: ['OH', 'CH3'] }), P(3, [], { 0: ['OH'], 2: ['OH'] }), P(4, [], { 0: ['O', 'OH'], 2: ['CH3'] }), P(1, [], { 0: ['O', 'OCH3'] }), P(4, [], { 0: ['NH2'] }), P(3, [], { 0: ['O', 'NH2'] }),
+  P(4, [], { 0: ['O', 'OH'], 1: ['NH2'] }), P(2, [], { 0: ['Cl', 'Cl', 'Cl'] }), P(3, [], { 1: ['Br', 'CH3'] }), P(6, [[0, 2]], { 2: ['OH'] }), P(5, [], { 2: ['C2H5'] }), P(4, [[1, 2]], { 0: ['O', 'OH'], 3: ['O', 'OH'] }),
+  P(3, [], { 0: ['O', 'OH'], 1: ['OH'] }), P(5, [[0, 2], [2, 2]]), P(4, [], { 0: ['O', 'OCH3'], 2: ['Cl'] }), P(3, [], { 0: ['OCH3'] }), P(6, [], { 1: ['CH3'], 3: ['CH3'] }), P(3, [], { 0: ['O'], 1: ['OH'], 2: ['OH'] })];
+const ISOMERS = [['C₄H₁₀', 2, 'Alkane mit 4 C'], ['C₅H₁₂', 3, 'Alkane mit 5 C'], ['C₆H₁₄', 5, 'Alkane mit 6 C'], ['C₂H₆O', 2, 'Alkohol oder Ether?'], ['C₃H₈O', 3, 'Alkohole und Ether'], ['C₄H₁₀O', 7, 'Alkohole und Ether'], ['C₄H₈', 3, 'Kettenförmige Alkene (ohne cis/trans)'], ['C₅H₁₀', 5, 'Kettenförmige Alkene (ohne cis/trans)'], ['C₃H₆O', 2, 'Aldehyd oder Keton? (nur diese beiden)']];
+
+let B = store.get('builder', null);
+if (!B || !B.st || !Array.isArray(B.st.subs)) B = { st: P(4, [], { 1: ['CH3'] }), mode: 'frei' };
+B.sel = -1; B.hist = []; B.task = B.task ?? null; B.iso = B.iso ?? 0; B.found = B.found || [];
+const saveB = () => { store.set('builder', { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found }); window.claude?.hot?.snapshot?.(() => ({ B: { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found } })); };
+
+function builderView(root) {
+  const modes = [['frei', 'Frei bauen'], ['auftrag', 'Bau-Auftrag'], ['benennen', 'Benennen'], ['isomere', 'Isomere jagen']];
+  root.innerHTML = `<div class="tabs" role="tablist">${modes.map(([k, l]) => `<button role="tab" data-m="${k}" class="${B.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="bk"></div>`;
+  root.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; B.mode = b.dataset.m; B.sel = -1; saveB(); builderView(root); });
+  const bk = $('#bk', root);
+  if (B.mode === 'benennen') { bk.innerHTML = '<p class="muted">Ein Molekül, vier Namen: Welcher stimmt? Danach siehst du, wie der Name entsteht.</p><div id="bn"></div>'; practice($('#bn', bk), [{ label: 'Benennen', gen: G.nameMol }, { label: 'Stoffklasse', gen: G.classMol }], 'organik'); return; }
+  let head = '';
+  if (B.mode === 'auftrag') {
+    if (!B.task) B.task = Math.random() < .6 ? clone(pick(TASKS)) : randomMol(1);
+    head = `<div class="box"><div class="muted">Baue dieses Molekül:</div><div class="target" id="tg">${C.nameMolecule(B.task).name}</div><div class="row"><button class="btn sm" id="t-hint">Tipp</button><button class="btn sm" id="t-sol">Lösung zeigen</button><button class="btn sm" id="t-new">Neuer Auftrag</button></div><div id="t-fb"></div></div>`;
+  }
+  if (B.mode === 'isomere') {
+    const I = ISOMERS[B.iso];
+    head = `<div class="box"><label for="isosel" class="muted">Summenformel</label><div class="row"><select id="isosel">${ISOMERS.map((x, i) => `<option value="${i}" ${i === B.iso ? 'selected' : ''}>${x[0]} – ${x[2]}</option>`).join('')}</select></div>
+      <p style="margin:.6em 0 0">Baue alle <b>${I[1]}</b> Konstitutionsisomere von <b>${I[0]}</b>. Jedes passende neue Molekül wird automatisch gespeichert.</p><div class="found" id="fnd"></div><div class="row"><button class="btn sm" id="iso-reset">Neu anfangen</button></div></div>`;
+  }
+  bk.innerHTML = head + `<div class="molwrap" id="mw"></div>
+   <div class="row" style="margin-top:10px"><button class="btn sm" id="c-minus" aria-label="Kette kürzer">− C</button><b id="nc"></b><button class="btn sm" id="c-plus" aria-label="Kette länger">+ C</button>
+   <button class="btn sm" id="undo">Rückgängig</button><button class="btn sm" id="clr">Leeren</button>
+   <select id="pres" aria-label="Beispiel laden"><option value="">Beispiel laden …</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select></div>
+   <div class="pal" id="pal"></div><div class="res" id="res"></div>`;
+  const mw = $('#mw', bk), pal = $('#pal', bk), res = $('#res', bk);
+  const push = () => { B.hist.push(clone(B.st)); if (B.hist.length > 60) B.hist.shift(); };
+  function draw() {
+    const st = B.st, R = C.nameMolecule(st);
+    mw.innerHTML = molSVG(st, R, { interactive: true, sel: B.sel });
+    $('#nc', bk).textContent = st.n + ' C in der Reihe';
+    // Palette
+    if (B.sel >= 0 && B.sel < st.n) {
+      const i = B.sel, btn = g => `<button class="btn sm" data-g="${g}" ${C.canAdd(st, i, g) ? 'aria-disabled="true" style="opacity:.4"' : ''}>${C.GROUPS[g].label === 'O' ? '=O' : C.GROUPS[g].label}</button>`;
+      const bondBtns = (j, lbl) => `<div class="lbl">${lbl}</div><div class="g">${[1, 2, 3].map(o => `<button class="btn sm ${st.bonds[j] === o ? 'on' : ''}" data-bo="${j},${o}">${['', 'Einfach –', 'Doppel =', 'Dreifach ≡'][o]}</button>`).join('')}</div>`;
+      pal.innerHTML = `<div class="box"><b>Gezeichnetes C-Atom ${i + 1}</b> <span class="muted">(${st.subs[i].length} Gruppe(n), noch ${4 - C.usedValence(st, i)} freie Bindung(en) = H-Atome)</span>
+        <div class="lbl">Alkylreste</div><div class="g">${['CH3', 'C2H5', 'C3H7', 'iPr'].map(btn).join('')}</div>
+        <div class="lbl">Sauerstoff & Stickstoff</div><div class="g">${['OH', 'O', 'NH2', 'OCH3', 'OC2H5'].map(btn).join('')}</div>
+        <div class="lbl">Halogene</div><div class="g">${['F', 'Cl', 'Br', 'I'].map(btn).join('')}</div>
+        ${i < st.n - 1 ? bondBtns(i, 'Bindung nach rechts') : ''}${i > 0 && i === st.n - 1 ? bondBtns(i - 1, 'Bindung nach links') : ''}
+        <div class="row"><button class="btn sm" id="sub-clr">Gruppen an C ${i + 1} entfernen</button><button class="btn sm" id="desel">Fertig</button></div></div>`;
+    } else pal.innerHTML = '<p class="muted">Tippe auf ein <b>C-Atom</b>, um Gruppen anzuhängen. Tippe auf eine <b>Bindung</b>, um zwischen Einfach-, Doppel- und Dreifachbindung zu wechseln. Tippe auf eine <b>Gruppe</b>, um sie zu entfernen. Gelb markiert = Hauptkette mit IUPAC-Nummerierung.</p>';
+    // Ergebnis
+    const cls = C.classify(R), tri = C.TRIVIAL[R.name];
+    const ox = oxidizeTarget(st, R), hy = st.bonds.some(b => b > 1);
+    res.innerHTML = `<div class="name">${R.name}</div>${[R.old && 'auch: ' + R.old, R.esterAlt && 'auch: ' + R.esterAlt, tri && 'Trivialname: ' + tri].filter(Boolean).map(t => `<div class="alt">${t}</div>`).join('')}
+      <div class="meta"><span>${R.formula}</span><span>M = ${R.mass} g/mol</span></div>
+      <div class="row">${ox ? `<button class="btn sm" id="ox">Oxidieren: ${ox.label}</button>` : ''}${hy ? '<button class="btn sm" id="hy">H₂ addieren (Hydrierung)</button>' : ''}</div>
+      <div class="cls">${cls.map(c => `<div><b>${c.title}</b>${c.text}</div>`).join('')}</div>
+      <details class="th" open><summary>So entsteht der Name</summary><div><ol>${C.steps(R).map(s => `<li>${s}</li>`).join('')}</ol></div></details>`;
+    // Modus-Prüfung
+    if (B.mode === 'auftrag') {
+      const want = C.nameMolecule(B.task).name, fb = $('#t-fb', bk);
+      fb.innerHTML = R.name === want ? '<p class="ok"><b>Richtig gebaut!</b> Tippe auf „Neuer Auftrag“.</p>' : '';
+      if (R.name === want && !B.solved) { B.solved = true; addStat('baukasten', true); toast('Richtig gebaut!'); }
+    }
+    if (B.mode === 'isomere') {
+      const I = ISOMERS[B.iso];
+      if (R.formula === I[0] && !B.found.includes(R.name)) { B.found.push(R.name); toast(B.found.length >= I[1] ? 'Alle Isomere gefunden!' : 'Neues Isomer: ' + R.name); addStat('baukasten', true); }
+      $('#fnd', bk).innerHTML = `<b>${B.found.length} / ${I[1]}</b>` + B.found.map(n => `<span>${n}</span>`).join('') + (B.found.length >= I[1] ? '<b class="ok">Alle gefunden!</b>' : '') + (R.formula !== I[0] ? `<span style="background:var(--card);color:var(--mut)">gerade: ${R.formula}</span>` : '');
+    }
+    saveB();
+  }
+  function oxTargetWrap() { return oxidizeTarget(B.st, C.nameMolecule(B.st)); }
+  mw.addEventListener('click', e => {
+    const t = e.target.closest('[data-c],[data-b],[data-s]'); if (!t) return;
+    if (t.dataset.c != null) { const i = +t.dataset.c; B.sel = B.sel === i ? -1 : i; }
+    else if (t.dataset.b != null) {
+      const i = +t.dataset.b; let o = B.st.bonds[i];
+      for (let k = 0; k < 3; k++) { o = o % 3 + 1; if (!C.canBond(B.st, i, o)) break; }
+      if (o === B.st.bonds[i] || C.canBond(B.st, i, o)) toast('Mehr geht hier nicht: Kohlenstoff ist vierbindig. Entferne erst Gruppen.');
+      else { push(); B.st.bonds[i] = o; }
+    } else { const [i, s] = t.dataset.s.split(',').map(Number); push(); B.st.subs[i].splice(s, 1); }
+    draw();
+  });
+  pal.addEventListener('click', e => {
+    const g = e.target.closest('[data-g]'), bo = e.target.closest('[data-bo]');
+    if (g) { const why = C.canAdd(B.st, B.sel, g.dataset.g); if (why) { toast(why); return; } push(); B.st.subs[B.sel].push(g.dataset.g); draw(); }
+    if (bo) { const [j, o] = bo.dataset.bo.split(',').map(Number); const why = C.canBond(B.st, j, o); if (why) { toast(why); return; } push(); B.st.bonds[j] = o; draw(); }
+    if (e.target.id === 'sub-clr') { push(); B.st.subs[B.sel] = []; draw(); }
+    if (e.target.id === 'desel') { B.sel = -1; draw(); }
+  });
+  res.addEventListener('click', e => {
+    if (e.target.id === 'ox') { const ox = oxTargetWrap(); if (ox) { push(); ox.apply(B.st); toast(ox.msg); draw(); } }
+    if (e.target.id === 'hy') { push(); const i = B.st.bonds.findIndex(b => b > 1); B.st.bonds[i]--; toast('H₂ wurde an die Mehrfachbindung addiert.'); draw(); }
+  });
+  $('#c-plus', bk).onclick = () => { if (B.st.n >= 24) return toast('Maximal 24 C in der Reihe.'); push(); B.st.n++; B.st.subs.push([]); B.st.bonds.push(1); draw(); const w = mw; w.scrollLeft = w.scrollWidth; };
+  $('#c-minus', bk).onclick = () => { if (B.st.n <= 1) return; push(); B.st.n--; B.st.subs.pop(); B.st.bonds.pop(); if (B.sel >= B.st.n) B.sel = -1; for (let i = 0; i < B.st.n; i++) while (C.usedValence(B.st, i) > 4 && B.st.subs[i].length) B.st.subs[i].pop(); draw(); };
+  $('#undo', bk).onclick = () => { if (!B.hist.length) return toast('Nichts zum Rückgängigmachen.'); B.st = B.hist.pop(); B.sel = -1; draw(); };
+  $('#clr', bk).onclick = () => { push(); B.st = empty(B.mode === 'auftrag' ? 1 : 3); B.sel = -1; draw(); };
+  $('#pres', bk).onchange = e => { const v = e.target.value; if (v === '') return; push(); B.st = clone(PRESETS[v][1]); B.sel = -1; e.target.value = ''; draw(); };
+  if (B.mode === 'auftrag') {
+    $('#t-new', bk).onclick = () => { B.task = Math.random() < .6 ? clone(pick(TASKS)) : randomMol(1); B.solved = false; B.st = empty(1); B.sel = -1; builderView(root); };
+    $('#t-sol', bk).onclick = () => { push(); B.st = clone(B.task); B.solved = true; draw(); };
+    $('#t-hint', bk).onclick = () => { const R = C.nameMolecule(B.task); toast(`Hauptkette: ${R.L} C. ` + (R.ptype ? 'Wichtigste Gruppe ganz hinten im Namen. ' : '') + 'Zahlen = Position in der Kette.'); };
+  }
+  if (B.mode === 'isomere') {
+    $('#isosel', bk).onchange = e => { B.iso = +e.target.value; B.found = []; builderView(root); };
+    $('#iso-reset', bk).onclick = () => { B.found = []; draw(); };
+  }
+  draw();
+}
+function oxidizeTarget(st, R) {
+  for (let i = 0; i < st.n; i++) {
+    const inf = R.info[i]; if (!inf) continue;
+    if (inf.cls === 'alcohol') {
+      const deg = inf.cN.length;
+      if (deg >= 3) continue;
+      return { label: deg <= 1 ? 'Alkohol → Aldehyd' : 'Alkohol → Keton', msg: deg <= 1 ? 'Primärer Alkohol wurde zum Aldehyd oxidiert (−2 H).' : 'Sekundärer Alkohol wurde zum Keton oxidiert.', apply: s => { const k = s.subs[i].indexOf('OH'); s.subs[i][k] = 'O'; } };
+    }
+    if (inf.cls === 'aldehyde' && !C.canAdd(st, i, 'OH')) return { label: 'Aldehyd → Carbonsäure', msg: 'Aldehyd wurde zur Carbonsäure oxidiert (+O).', apply: s => s.subs[i].push('OH') };
+  }
+  return null;
+}
+
+// ================= Seiten =================
+function home() {
+  $('#crumb').textContent = '';
+  const tiles = CHAPTERS.map(c => {
+    const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
+    return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
+  }).join('');
+  view.innerHTML = `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
+  <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>`;
+}
+const TOOLS = {
+  atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],
+  bindung: [['Bindungs-Check: zwei Elemente wählen', b => toolPSE(b, true)]],
+  rechnen: [['Molmassen-Rechner', toolMolmass]],
+  saeure: [['Säure-Base-Reaktion bauen', toolAcidBase], ['pH-Skala', toolPH]],
+  redox: [['Spannungsreihe & galvanisches Element', toolGalv]],
+  organik: [['Zum Molekül-Baukasten', b => { b.innerHTML = '<p>Im Baukasten baust du jede Kette mit Seitengruppen und funktionellen Gruppen und siehst sofort Name, Stoffklasse und Erklärung.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]],
+  bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
+};
+function chapter(id) {
+  const c = CHAPTERS.find(x => x.id === id); if (!c) return home();
+  $('#crumb').textContent = c.name;
+  const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
+  if (id === 'baukasten') {
+    view.innerHTML = headerHTML + '<div id="bv"></div>'; builderView($('#bv')); return;
+  }
+  if (id === 'mix') {
+    view.innerHTML = headerHTML + '<p style="max-width:65ch">Aufgaben aus allen Kapiteln durcheinander – so wie im Test. Wähle oben ein Kapitel, wenn du gezielt üben willst.</p><div id="pm"></div>';
+    const all = []; Object.entries(SOURCES).forEach(([ch, list]) => list.forEach(s => all.push({ label: s.label, gen: s.gen, ch })));
+    const byCh = Object.keys(SOURCES).map(ch => ({ label: CHAPTERS.find(x => x.id === ch).name, gen: () => { const s = pick(SOURCES[ch]); return s.gen(); }, ch }));
+    practice($('#pm'), byCh, 'mix'); return;
+  }
+  const th = THEORY[id] || [], tools = TOOLS[id] || [];
+  view.innerHTML = headerHTML + `<nav class="sec"><a href="#${id}" data-go="v">Verstehen</a>${tools.length ? `<a href="#${id}" data-go="w">Werkzeug</a>` : ''}<a href="#${id}" data-go="u">Üben</a></nav>
+    <section id="s-v"><h2>Verstehen</h2>${th.map(([t, h], i) => `<details class="th" ${i === 0 ? 'open' : ''}><summary>${t}</summary><div>${h}</div></details>`).join('')}</section>
+    ${tools.length ? `<section id="s-w"><h2>Werkzeug</h2>${tools.map(([t], i) => `<h3>${t}</h3><div class="box" id="tool${i}"></div>`).join('')}</section>` : ''}
+    <section id="s-u"><h2>Üben</h2><div id="pr"></div></section>`;
+  view.querySelector('nav.sec').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); $('#s-' + a.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  tools.forEach(([, fn], i) => fn($('#tool' + i)));
+  practice($('#pr'), SOURCES[id], id);
+}
+function route() {
+  const h = location.hash.slice(1) || 'start';
+  if (h === 'start') home(); else chapter(h);
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+window.__test = { C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+}
