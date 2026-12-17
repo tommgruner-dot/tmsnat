@@ -1,0 +1,21 @@
+:root{--ink:#1f2328;--muted:#6a737d;--accent:#2b5c8a;--ok:#1a7f37;--bad:#b42318;--bg:#fdfcf8;--card:#f4f1ea}
+*{box-sizing:border-box}
+body{font-family:Georgia,"Iowan Old Style",serif;color:var(--ink);background:var(--bg);max-width:42rem;margin:0 auto;padding:1.5rem 1.1rem 4rem;line-height:1.6;font-size:1.05rem}
+h1{font-size:1.6rem;line-height:1.25;margin:.2rem 0 .3rem}
+h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+.kicker{font-family:system-ui,sans-serif;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.win{background:var(--card);border-left:4px solid var(--accent);padding:.7rem 1rem;margin:1rem 0}
+.text{background:#fff;border:1px solid #e3e0d8;padding:1rem;border-radius:6px}
+code,.chain{font-family:ui-monospace,Menlo,monospace;font-size:.95rem}
+.chain{display:block;background:#fff;border:1px dashed #bbb;padding:.6rem .8rem;margin:.6rem 0;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{border-bottom:1px solid #e3e0d8;padding:.35rem .4rem;text-align:left}
+.quiz{font-family:system-ui,sans-serif;font-size:1rem;margin:1.2rem 0;padding:1rem;border:1px solid #e3e0d8;border-radius:8px;background:#fff}
+.quiz p{margin:.2rem 0 .6rem}
+.quiz button{display:block;width:100%;text-align:left;margin:.35rem 0;padding:.6rem .8rem;border:1px solid #ccc;border-radius:6px;background:#fafafa;font:inherit;cursor:pointer}
+.quiz button.ok{border-color:var(--ok);background:#e9f7ee}.quiz button.bad{border-color:var(--bad);background:#fdecea}
+.quiz .fb{margin-top:.5rem;font-size:.95rem}
+.timer{font-family:ui-monospace,monospace;position:sticky;top:0;background:var(--bg);padding:.3rem 0;color:var(--accent)}
+.src{font-size:.85rem;color:var(--muted)}
+.ask{font-family:system-ui,sans-serif;font-size:.9rem;background:#eef4fa;padding:.6rem .8rem;border-radius:6px;margin-top:2rem}
+nav{font-family:system-ui,sans-serif;font-size:.85rem;margin-bottom:1rem}nav a{color:var(--accent)}
+@media print{.quiz button{border:1px solid #999}.timer{display:none}}
