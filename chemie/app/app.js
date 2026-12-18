@@ -306,7 +306,7 @@ let CSR = store.get('csr', {});
 const DAY = 864e5;
 function deckOf(id) {
   const hand = (CARDS[id] || []).map(c => ({ f: c[0], b: c[1] }));
-  const qz = ((window.QUIZ || {})[id] || (window.PQUIZ || {})[id] || []).map(it => {
+  const qz = ((window.QUIZ || {})[id] || (window.PQUIZ || {})[id] || (window.BQUIZ || {})[id] || []).map(it => {
     const opts = /nicht|trifft|Aussage|richtig|falsch|kein/i.test(it.q) || /^(keine|alle)/i.test(it.o[it.a]) ? `<ol class="copts">${it.o.map(o => `<li>${o}</li>`).join('')}</ol>` : '';
     return { f: it.q + opts, b: `<b>${it.o[it.a]}</b>${it.e ? `<span class="cexp">${it.e}</span>` : ''}`, alt: it.alt };
   });
@@ -352,7 +352,7 @@ function cardSession(el, cards, opts = {}) {
   draw();
 }
 function toolCards(deck) { return b => { const cards = deckOf(deck); b.innerHTML = '<div class="csess"></div><p class="muted" style="margin-top:8px">Alle Merkkarten aller Kapitel findest du auch im Bereich <a href="#karten">Merkkarten</a>.</p>'; cardSession($('.csess', b), cards); }; }
-const CARD_GROUPS = () => [['Chemie', CHAPTERS.filter(c => c.id !== 'baukasten' && deckOf(c.id).length)], ['Physik', PCHAPTERS.filter(c => c.id !== 'p-mix' && deckOf(c.id).length)]];
+const CARD_GROUPS = () => [['Chemie', CHAPTERS.filter(c => c.id !== 'baukasten' && deckOf(c.id).length)], ['Physik', PCHAPTERS.filter(c => c.id !== 'p-mix' && deckOf(c.id).length)], ['Biologie', BCHAPTERS.filter(c => c.id !== 'b-mix' && deckOf(c.id).length)]];
 function cardsDue() { let n = 0; CARD_GROUPS().forEach(([, l]) => l.forEach(c => deckOf(c.id).forEach(k => { if (cState(k.id) === 'fällig') n++; }))); return n; }
 function kartenView() {
   $('#crumb').textContent = 'Merkkarten';
@@ -1640,6 +1640,7 @@ CARDS['p-optik'] = [
   ['Lichtgeschwindigkeit im Medium?', 'c_Medium = c/n (Glas n ≈ 1,5 → 2·10⁸ m/s)'],
 ];
 
+Object.assign(CARDS, window.BCARDS || {});
 CARDS.saeure = [
   ['Starke Säuren (TMS-Einteilung)?', 'HCl, HBr, HI, HNO₃, H₂SO₄. Alles andere schwach (auch HF, H₃PO₄)'], ['Starke Basen?', 'NaOH, KOH (OH⁻). NH₃, Acetat, Carbonat = schwach'],
   ['pH starke Säure?', 'pH = −lg c(Säure)'], ['pH schwache Säure?', 'pH = ½ · (pKs − lg c)'], ['pOH schwache Base?', 'pOH = ½ · (pKB − lg c), danach pH = 14 − pOH'], ['pKs + pKB =', '14 (konjugiertes Paar)'],
@@ -2169,7 +2170,59 @@ const PSOURCES = {
   'p-eleistung': [{ label: 'Kurs: Heizdraht & Strom', gen: PK.heatWire, alt: 1 }, { label: 'Kurs: Stromkosten', gen: PK.cost, alt: 1 }, { label: 'Kurs: idealer Trafo', gen: PK.trafoP, alt: 1 }, { label: 'Kurs: Strahlendosis 1/r²', gen: PK.dose, alt: 1 }, { label: 'Leistung, Energie, Effektivwert', gen: PG.epower }, { label: 'Transformator', gen: PG.trafo, alt: 1 }, { label: 'Wissensfragen', gen: PQ('p-eleistung') }, { label: 'Altfragen-Wissen', gen: PQA('p-eleistung'), alt: 1, hide: 1 }],
   'p-optik': [{ label: 'Kurs: Linsen & Schatten', gen: PK.lensMore, alt: 1 }, { label: 'Kurs: Linsen addieren', gen: PK.lensAdd }, { label: 'Kurs: Bildarten', gen: PK.imageType, alt: 1 }, { label: 'Kurs: Krümmungsradius', gen: PK.radius, alt: 1 }, { label: 'Kurs: Snellius', gen: PK.snell, alt: 1 }, { label: 'Kurs: Optik-Wissen', gen: PK.optFacts }, { label: 'Brechung', gen: PG.refract }, { label: 'Linsen, Brillen, Dioptrien', gen: PG.lens }, { label: 'Wissensfragen', gen: PQ('p-optik') }, { label: 'Altfragen-Wissen', gen: PQA('p-optik'), alt: 1, hide: 1 }]
 };
-const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id);
+
+// ================= Biologie: Generatoren =================
+const BQ = id => fromQuiz(BQUIZ[id]), BQA = id => fromQuiz(BQUIZ[id].filter(x => x.alt));
+const BG = {};
+const SPEC = [['Mensch', 46], ['Hund', 78], ['Fruchtfliege', 8], ['Erbse', 14], ['Katze', 38], ['Maus', 40], ['Kartoffel', 48], ['Pferd', 64], ['Roggen', 14]];
+BG.ploidy = () => {
+  const [sp, d] = pick(SPEC), h = d / 2, m = rnd(0, 5);
+  const T = [
+    [`Wie viele Chromatiden enthält eine Körperzelle (${sp}, 2n = ${d}) in der Metaphase der Mitose?`, 2 * d, `Vor der Mitose wurde in der S-Phase verdoppelt: ${d} Zwei-Chromatid-Chromosomen = ${2 * d} Chromatiden.`],
+    [`Wie viele Chromosomen hat jede Tochterzelle nach einer Mitose (${sp}, 2n = ${d})?`, d, `Mitose erhält den Chromosomensatz: wieder ${d} (als Ein-Chromatid-Chromosomen).`],
+    [`Wie viele Chromosomen enthält eine reife Keimzelle (${sp}, 2n = ${d})?`, h, `Meiose halbiert: 1n = ${h}.`],
+    [`Wie viele Chromatiden hat eine Zelle (${sp}, 2n = ${d}) direkt nach der Meiose I?`, d, `Nach Meiose I: ${h} Chromosomen, jedes noch mit 2 Chromatiden = ${d} Chromatiden (1n 2C).`],
+    [`Wie viele Chromatiden hat eine Körperzelle (${sp}, 2n = ${d}) in der G1-Phase?`, d, `G1: noch nicht verdoppelt, ${d} Ein-Chromatid-Chromosomen (2n 2C).`],
+    [`Wie viele Chromatiden hat eine Körperzelle (${sp}, 2n = ${d}) in der G2-Phase?`, 2 * d, `Nach der S-Phase: ${d} · 2 = ${2 * d} Chromatiden (2n 4C).`]
+  ][m];
+  return mc4(T[0], String(T[1]), [h, d, 2 * d, 4 * d, d / 4, d + 2].filter(x => x !== T[1] && Number.isInteger(x)).map(String), T[2], { lvl: 2 });
+};
+BG.combos = () => {
+  const [sp, d] = pick(SPEC.filter(s => s[1] <= 16)), h = d / 2, k = 2 ** h;
+  return mc4(`Bei einer Art mit 2n = ${d} (${sp}): Wie viele genetisch verschiedene Keimzellen sind allein durch die zufällige Verteilung der Chromosomen in der Meiose I möglich (ohne Crossing-over)?`, String(k), [String(2 * h), String(h * h), String(2 ** d), String(k / 2), String(d)], `Jedes der ${h} Paare hat 2 Möglichkeiten: 2^${h} = ${k}.`, { lvl: 2 });
+};
+BG.nC = () => {
+  const P = [['G1-Phase einer Körperzelle', '2n 2C'], ['G2-Phase einer Körperzelle', '2n 4C'], ['Metaphase der Mitose', '2n 4C'], ['Tochterzelle direkt nach der Mitose', '2n 2C'], ['Zelle direkt nach der Meiose I', '1n 2C'], ['reife Keimzelle nach der Meiose II', '1n 1C'], ['Metaphase der Meiose II', '1n 2C']];
+  const [p, r] = pick(P);
+  return mc4(`Welcher Chromosomensatz liegt beim Menschen in der ${p} vor?`, r, ['2n 2C', '2n 4C', '1n 2C', '1n 1C', '4n 4C'], `n = Varianten jedes Chromosoms, C = Chromatiden pro Chromosomen-Typ. ${p}: ${r}.`);
+};
+BG.proEu = () => {
+  const L = [['Zellkern', 'nur Eukaryoten'], ['Mitochondrien', 'nur Eukaryoten'], ['Golgi-Apparat', 'nur Eukaryoten'], ['Endoplasmatisches Retikulum', 'nur Eukaryoten'], ['Lysosomen', 'nur Eukaryoten'], ['Zentrosom', 'nur Eukaryoten'], ['echtes Zytoskelett', 'nur Eukaryoten'], ['80S-Ribosomen im Zytoplasma', 'nur Eukaryoten'], ['Mitose', 'nur Eukaryoten'], ['Zellwand aus Murein', 'nur Prokaryoten'], ['Kernäquivalent (Nukleoid)', 'nur Prokaryoten'], ['70S-Ribosomen frei im Zytoplasma als einzige Ribosomen', 'nur Prokaryoten'], ['Ribosomen', 'bei beiden'], ['Zellmembran aus Phospholipiden', 'bei beiden'], ['DNA als Erbsubstanz', 'bei beiden'], ['Zytoplasma', 'bei beiden']];
+  const [s, r] = pick(L);
+  return mc4(`Wo kommt das vor: ${s}?`, r, ['nur Eukaryoten', 'nur Prokaryoten', 'bei beiden', 'nur bei Viren'], r === 'nur Eukaryoten' ? 'Membranumhüllte Organellen, Kern, Zytoskelett und Mitose gibt es nur bei Eukaryoten.' : r === 'nur Prokaryoten' ? 'Typisch für Bakterien und Archaeen.' : 'Grundausstattung jeder Zelle.');
+};
+BG.organelle = () => {
+  const L = [['Abbau endozytierter Makromoleküle durch Hydrolyse', 'Lysosom'], ['Sortieren und Ausschleusen von Exportproteinen', 'Golgi-Apparat'], ['Synthese von Steroidhormonen und Phospholipiden', 'glattes ER'], ['Translation von Export- und Membranproteinen', 'raues ER'], ['Citratzyklus und Atmungskette', 'Mitochondrium'], ['Abbau von H₂O₂ durch Katalase', 'Peroxisom'], ['Bildung der Ribosomen', 'Nukleolus'], ['Organisation des Spindelapparats', 'Zentrosom'], ['Photosynthese', 'Chloroplast']];
+  const [f, r] = pick(L);
+  return mc4(`Welche Struktur ist hauptsächlich zuständig für: ${f}?`, r, L.map(x => x[1]), `${f} → ${r}.`);
+};
+BG.phase = () => {
+  const L = [['Chromosomen kondensieren, Zentrosomen wandern zu den Polen, Spindel bildet sich', 'Prophase'], ['Alle Chromosomen stehen in der Äquatorialebene', 'Metaphase'], ['Schwester-Chromatiden werden zu den Polen gezogen', 'Anaphase'], ['Kernhülle bildet sich neu, Chromosomen entspiralisieren', 'Telophase'], ['Die DNA wird verdoppelt', 'S-Phase'], ['Zelle ruht dauerhaft und teilt sich nicht mehr', 'G0-Phase']];
+  const [d, r] = pick(L);
+  return mc4(`In welcher Phase passiert das? „${d}“`, r, L.map(x => x[1]), `${r}. Merke: Metaphase = alle in der Mitte; danach wird getrennt.`);
+};
+BG.hemm = () => {
+  const L = [['Der Hemmstoff bindet im aktiven Zentrum.', 'kompetitiv'], ['Mehr Substrat hebt die Hemmung auf.', 'kompetitiv'], ['Die Maximalgeschwindigkeit bleibt erreichbar.', 'kompetitiv'], ['Der Hemmstoff bindet allosterisch.', 'nicht-kompetitiv'], ['Die Maximalgeschwindigkeit sinkt.', 'nicht-kompetitiv'], ['Mehr Substrat hilft nicht.', 'nicht-kompetitiv'], ['Die Reaktionsgeschwindigkeit sinkt bei mittlerer Substratkonzentration.', 'beide']];
+  const [s, r] = pick(L);
+  return mc4(`„${s}“ Zu welcher Hemmung passt die Aussage?`, r, ['kompetitiv', 'nicht-kompetitiv', 'beide', 'keine von beiden'], 'Kompetitiv: aktives Zentrum, Substrat verdrängt, v_max gleich. Nicht-kompetitiv: andere Stelle, v_max sinkt.');
+};
+const BSOURCES = {
+  'b-zelle': [{ label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
+  'b-teilung': [{ label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
+  'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
+  'b-stoff': [{ label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
+};
+const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id);
 
 // ================= Werkzeuge =================
 function toolPSE(box, pairMode) {
@@ -2785,7 +2838,7 @@ function statsView() {
     if (i % 2 === 1 || i === 13) svg += `<text x="${X + w / 2}" y="${H - 8}" class="ax" text-anchor="middle">${i === 13 ? 'heute' : wd(x.d)}</text>`;
   });
   svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/><text x="${W - 6}" y="${y(goal) - 5}" class="ax gl" text-anchor="end">Ziel ${goal} min</text></svg>`;
-  const chs = CHAPTERS.concat(PCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
+  const chs = CHAPTERS.concat(PCHAPTERS, BCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
   const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
   view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
   <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
@@ -2845,9 +2898,9 @@ function home() {
   $('#crumb').textContent = '';
   const tileOf = c => {
     const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
-    return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
+    return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}${c.soon ? ' soon' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
   };
-  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join('');
+  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join(''), btiles = BCHAPTERS.map(tileOf).join('');
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
   const tm = minsOf(TIME.days[dayStr()]);
@@ -2858,12 +2911,12 @@ function home() {
     <div class="spark" aria-hidden="true">${t7.map((x, i) => `<i style="height:${Math.max(4, x.t / mx * 100)}%"${i === 6 ? ' class="now"' : ''}></i>`).join('')}</div>
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
   const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
-  const cdue = cardsDue(); const kBlock = `<a class="rtbanner kb" href="#karten"><span class="sym">Mk</span><span><b>Merkkarten · ${cdue ? cdue + ' fällig' : 'nichts fällig'}</b><br><span>Alle Karten aus Chemie und Physik, mit Lernrhythmus: schwere Karten kommen öfter.</span></span></a>`;
+  const cdue = cardsDue(); const kBlock = `<a class="rtbanner kb" href="#karten"><span class="sym">Mk</span><span><b>Merkkarten · ${cdue ? cdue + ' fällig' : 'nichts fällig'}</b><br><span>Alle Karten aus Chemie, Physik und Biologie, mit Lernrhythmus: schwere Karten kommen öfter.</span></span></a>`;
   const subj = store.get('subj', 'chemie');
   const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
-  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
   view.innerHTML = rtBlock + tmBlock + kBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
@@ -2900,6 +2953,13 @@ function chapter(id) {
     byCh.push({ label: 'Altfragen Physik', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'p-mix' });
     practice($('#pm'), byCh, 'p-mix'); return;
   }
+  if (id === 'b-mix') {
+    view.innerHTML = headerHTML + '<p style="max-width:65ch">Biologie-Aufgaben aus allen Kapiteln, die du schon gelernt hast, durcheinander. Altfragen-Themen kommen öfter.</p><div id="pm"></div>';
+    const byCh = Object.keys(BSOURCES).map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, BSOURCES[ch]), ch }));
+    const alts = []; Object.entries(BSOURCES).forEach(([ch, list]) => list.forEach(s => { if (s.alt) alts.push({ label: s.label, gen: s.gen, ch }); }));
+    byCh.push({ label: 'Altfragen Biologie', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'b-mix' });
+    practice($('#pm'), byCh, 'b-mix'); return;
+  }
   if (id === 'mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Aufgaben aus allen Kapiteln durcheinander – so wie im Test. Wähle oben ein Kapitel, wenn du gezielt üben willst.</p><div id="pm"></div>';
     const all = []; Object.entries(SOURCES).forEach(([ch, list]) => list.forEach(s => all.push({ label: s.label, gen: s.gen, ch })));
@@ -2917,7 +2977,8 @@ function chapter(id) {
     <section id="s-u"><h2>Üben</h2><div id="pr"></div></section>`;
   view.querySelector('nav.sec').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); $('#s-' + a.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   tools.forEach(([, fn], i) => fn($('#tool' + i)));
-  practice($('#pr'), SOURCES[id] || PSOURCES[id], id);
+  const src = SOURCES[id] || PSOURCES[id] || BSOURCES[id];
+  if (src) practice($('#pr'), src, id); else $('#pr').innerHTML = '<p class="muted">Aufgaben kommen, sobald du dieses Kapitel gelernt hast.</p>';
 }
 let curPage = (location.hash.slice(1) || 'start');
 function route() {

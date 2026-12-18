@@ -1,0 +1,266 @@
+// Biologie-Inhalte (eigene Formulierungen). Gerüst nach Themenkatalog, gefüllt Tag für Tag mit Toms Textbook-Stand.
+window.BCHAPTERS = [
+  { id: 'b-zelle', sym: 'Zy', nr: 1, name: 'Zelle: Pro- & Eukaryoten', short: 'Organellen, Membran, Zellwand, Ribosomen', color: 'var(--c1)' },
+  { id: 'b-teilung', sym: 'Mi', nr: 2, name: 'Zellteilung, Mitose, Meiose', short: 'Zellzyklus, n und C, Keimzellen', color: 'var(--c4)' },
+  { id: 'b-viren', sym: 'Vi', nr: 3, name: 'Viren', short: 'Aufbau, Retroviren, Phagen, Krankheiten', color: 'var(--c3)' },
+  { id: 'b-stoff', sym: 'En', nr: 4, name: 'Prinzipien des Stoffwechsels', short: 'Enzyme, Hemmung, Regulation, ATP', color: 'var(--c2)' },
+  { id: 'b-atmung', sym: 'At', nr: 5, name: 'Zellatmung', short: 'NAD⁺, Glykolyse, Citratzyklus, Atmungskette', color: 'var(--c1)', soon: 1 },
+  { id: 'b-sinne', sym: 'Ne', nr: 6, name: 'Sinne & Signale', short: 'Nerven, Aktionspotenzial, Hormone, Auge, Ohr', color: 'var(--c4)', soon: 1 },
+  { id: 'b-genetik', sym: 'Ge', nr: 7, name: 'Klassische Genetik', short: 'Mendel, Erbgänge, Stammbäume, Blutgruppen', color: 'var(--c3)', soon: 1 },
+  { id: 'b-molgen', sym: 'DN', nr: 8, name: 'Molekulargenetik', short: 'DNA, Replikation, Proteinbiosynthese, Mutationen', color: 'var(--c2)', soon: 1 },
+  { id: 'b-gentech', sym: 'Gt', nr: 9, name: 'Gentechnik', short: 'PCR, cDNA, Klonierung', color: 'var(--c1)', soon: 1 },
+  { id: 'b-evo', sym: 'Ev', nr: 10, name: 'Evolution', short: 'Darwin, Endosymbiontentheorie', color: 'var(--c4)', soon: 1 },
+  { id: 'b-mix', sym: 'Mx', nr: 11, name: 'Gemischtes Training', short: 'Alle gelernten Bio-Themen durcheinander', color: 'var(--c5)' }
+];
+
+const bSoon = items => [['Kommt, sobald du es lernst', `<p>Dieses Kapitel fülle ich, wenn du mir deinen Textbook-Stand dazu schickst. Laut Themenkatalog gehört dazu:</p><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`]];
+
+Object.assign(window.THEORY, {
+  'b-zelle': [
+    ['Prokaryoten vs. Eukaryoten', `<table class="tbl"><tr><th></th><th>Prokaryoten</th><th>Eukaryoten</th></tr>
+      <tr><td>Wer?</td><td>nur Bakterien und Archaeen</td><td>Menschen, Tiere, Pflanzen, Pilze (auch Hefe!)</td></tr>
+      <tr><td>Zellkern</td><td>nein: ringförmige DNA frei im Plasma (Kernäquivalent, Nukleoid)</td><td>ja, mit Doppelmembran und Kernporen</td></tr>
+      <tr><td>Ribosomen</td><td>70S, nur frei</td><td>80S (60S + 40S), frei oder am rauen ER</td></tr>
+      <tr><td>Organellen mit Membran</td><td>keine</td><td>ER, Golgi, Mitochondrien, Lysosomen, Peroxisomen, Vakuolen …</td></tr>
+      <tr><td>Zytoskelett, Zentrosom</td><td>kein echtes</td><td>ja</td></tr>
+      <tr><td>Vermehrung</td><td>Zweiteilung (asexuell)</td><td>Mitose, bei Keimzellen Meiose</td></tr></table>
+      <p><b>Altfrage:</b> Welcher Organismus steht dem Menschen evolutiv am nächsten: Bakterien, Archaeen oder Hefe? → <b>Hefe</b>, denn sie ist ein Pilz und damit Eukaryot.</p>`],
+    ['Besonderheiten der Bakterien', `<ul><li><b>Plasmide:</b> kleine Extra-DNA-Ringe, optional, replizieren sich selbst, tragen z. B. Antibiotika-Resistenzen. In der Gentechnik wichtig.</li>
+      <li><b>Konjugation:</b> Plasmid-Weitergabe zwischen Bakterien über einen Pilus. Das ist genetische Rekombination, ein <i>parasexueller</i> Vorgang.</li>
+      <li><b>Zellwand aus Murein</b> (Zucker + Aminosäuren). Danach teilt man Bakterien per <b>Gramfärbung</b> ein: grampositiv = dicke Mureinschicht, bleibt violett; gramnegativ = dünne Schicht, wird entfärbt und rot gegengefärbt. Abgefragt wurde nur, <i>dass</i> man sie so unterscheidet.</li>
+      <li>Optional eine <b>Schleimkapsel</b> (Schutz, Anheften), <b>Flagellen</b> (Geißeln, Fortbewegung), <b>Pili</b> (Anheften, Konjugation).</li>
+      <li><b>Altfrage:</b> Prokaryoten vermehren sich durch <b>Zweiteilung</b>.</li></ul>`],
+    ['Zellmembran', `<p>Jede Zelle hat eine Membran aus einer <b>Phospholipid-Doppelschicht</b>. Phospholipide sind <b>amphiphil</b>: hydrophiler Phosphat-Kopf (negativ geladen), zwei lipophile Fettsäure-Schwänze, meist auf Glycerin-Gerüst (Phosphoglyceride).</p>
+      <p>Die Köpfe zeigen nach außen und zum Zytoplasma (beides wässrig), die Schwänze nach innen. Andere Formen: <b>Liposom</b> (Doppelschicht-Bläschen mit Wasser innen, Vesikel) und <b>Mizelle</b> (Einzelschicht, Schwänze innen; so wirkt auch Seife auf Fett).</p>
+      <p>Die Membran ist <b>flüssig</b> (nur Van-der-Waals-Kräfte), Proteine „schwimmen“ darin. Kohlenhydrat-Ketten dienen der Erkennung. <b>Cholesterin</b> macht die Membran stabil und verformbar, kommt bei Tieren vor, aber <b>nicht bei Pflanzen und Pilzen</b>.</p>
+      <p><b>Semipermeabel:</b> Wasser geht durch, gelöste Teilchen meist nicht → Osmose. Hyperton außen → Zelle schrumpft; hypoton außen → Zelle schwillt an, kann platzen; isoton = gleicher osmotischer Druck wie Blut.</p>
+      <p><b>Frei durch die Membran:</b> lipophile Stoffe (Fettsäuren, Steroide), kleine Gase (O₂, CO₂, N₂), Ethanol. <b>Nicht frei:</b> Ionen, Glucose, ATP, Proteine wie Albumin. Die brauchen Kanäle oder Transporter.</p>
+      <p><b>Altfrage:</b> Was diffundiert am leichtesten durch eine proteinfreie Lipid-Doppelschicht: ATP, Glucose, Na⁺, Albumin, Palmitinsäure? → <b>Palmitinsäure</b> (Fettsäure, lipophil).</p>`],
+    ['Zellwand', `<p>Gibt es bei <b>Bakterien (Murein), Pflanzen (Cellulose) und Pilzen (Chitin)</b>, aber <b>nicht bei Menschen und Tieren</b> (Altfrage). Cellulose und Chitin sind Polysaccharide.</p>`],
+    ['Organellen der Eukaryoten', `<table class="tbl"><tr><th>Struktur</th><th>Merkmal / Aufgabe</th></tr>
+      <tr><td>Ribosomen</td><td>Keine Organellen (keine Membran), sondern RNA + Protein („Ribozym“). Translation. Bestehen aus <b>zwei Untereinheiten</b>. S-Werte addieren sich nicht: 80S = 60S + 40S, 70S = 50S + 30S.</td></tr>
+      <tr><td>Raues ER</td><td>Mit Ribosomen besetzt: Proteine für Export und Membran, posttranslationale Modifikation (z. B. N-Glykosylierung).</td></tr>
+      <tr><td>Glattes ER</td><td>Ohne Ribosomen: Steroidhormone, Phospholipide, Entgiftung, Speicher (z. B. Ca²⁺). <b>Größte Membranoberfläche aller Organellen</b> (Altfrage).</td></tr>
+      <tr><td>Golgi-Apparat</td><td>„Postamt“: sortiert, verändert und schleust Exportproteine aus; bildet z. T. Lysosomen.</td></tr>
+      <tr><td>Mitochondrien</td><td>Doppelmembran, Citratzyklus und Atmungskette. Eigene ringförmige DNA, 70S-Ribosomen, Zweiteilung → früher Bakterien (Endosymbiontentheorie). Fehlen in Erythrozyten.</td></tr>
+      <tr><td>Zellkern</td><td>Doppelmembran mit Poren, schützt die DNA. Nukleolus bildet Ribosomen. Erythrozyten stoßen den Kern aus.</td></tr>
+      <tr><td>Lysosomen</td><td>„Recyclinghof“: saurer pH, Enzyme spalten Makromoleküle durch <b>Hydrolyse</b>. Abbau endozytierter Makromoleküle (Altfrage).</td></tr>
+      <tr><td>Peroxisomen</td><td>Abbau von Alkoholen, langen Fettsäuren, Radikalen; Katalase spaltet H₂O₂ in Wasser und O₂.</td></tr>
+      <tr><td>Vakuolen</td><td>Bei Pflanzen groß (Zellsaft, Wasserhaushalt), bei Tieren klein, ähnlich wie Lysosomen.</td></tr>
+      <tr><td>Zytoskelett, Zentrosom</td><td>Mikrotubuli, Mikrofilamente, Intermediärfilamente; Zentrosom organisiert die Zellteilung.</td></tr>
+      <tr><td>Plastiden</td><td>Nur Pflanzen, z. B. Chloroplasten (Photosynthese), ebenfalls aus Endosymbiose.</td></tr></table>
+      <p><b>Altfrage zur Größe:</b> Welcher Bestandteil ist am kleinsten: Kern, Mitochondrium, ER, Golgi oder Ribosom? → <b>Ribosom</b>. Mitochondrien enthalten selbst Ribosomen, und am rauen ER sitzen sie als kleine Punkte.</p>`],
+    ['Autotroph und heterotroph', `<p><b>Autotroph:</b> stellt sich Energie und Baustoffe selbst her, z. B. Pflanzen mit Photosynthese. <b>Heterotroph:</b> ist auf Stoffe anderer Lebewesen angewiesen: Tiere, fast alle Bakterien und Archaeen, und auch <b>Pilze</b> (Altfrage!).</p>`]
+  ],
+  'b-teilung': [
+    ['Begriffe', `<ul><li><b>Zytokinese</b> = eigentliche Zellteilung (Pro- und Eukaryoten).</li><li><b>Mitose</b> = nur die <b>Kernteilung</b>, nur bei Eukaryoten, kommt vor der Zytokinese.</li>
+      <li>Mensch: <b>46 Chromosomen = 23 Paare</b>, je eines von Mutter und Vater → jedes Gen doppelt = <b>diploid (2n)</b>. Homologe Chromosomen tragen dieselben Gene, die Ausprägung kann verschieden sein.</li>
+      <li>Euchromatin = locker (Arbeitsform), Heterochromatin = kondensiert (vor der Teilung).</li>
+      <li>Ein-Chromatid-Chromosom → nach der Verdopplung <b>Zwei-Chromatid-Chromosom</b>, die beiden identischen Chromatiden hängen am <b>Zentromer</b>.</li></ul>`],
+    ['n und C richtig zählen', `<p><b>n</b> = wie viele Varianten jedes Chromosoms (Ploidie), <b>C</b> = Chromatiden pro Chromosomen-Typ.</p>
+      <table class="tbl"><tr><th>Zeitpunkt</th><th>Mensch</th></tr><tr><td>G1-Phase</td><td>2n 2C</td></tr><tr><td>nach S-Phase, G2, Metaphase der Mitose</td><td>2n 4C</td></tr><tr><td>Tochterzelle nach Mitose</td><td>2n 2C</td></tr><tr><td>nach Meiose I</td><td>1n 2C</td></tr><tr><td>nach Meiose II (Keimzelle)</td><td>1n 1C</td></tr></table>
+      <p>Bei der Mitose bleibt der Ploidiegrad gleich, jede Tochterzelle bekommt alle 46 Chromosomen.</p>`],
+    ['Phasen der Mitose', `<p><b>Pro – Meta – Ana – Telophase</b> (Merkwort z. B. „ProMeAnTe“).</p><ul>
+      <li><b>Prophase:</b> Chromosomen kondensieren, Zentrosomen wandern zu den Polen, Spindelapparat (Mikrotubuli) entsteht. Dann (Prometaphase) löst sich die Kernhülle auf.</li>
+      <li><b>Metaphase:</b> alle Chromosomen stehen in der <b>Äquatorialebene</b>. Hier sind sie am besten sichtbar → Karyogramm.</li>
+      <li><b>Anaphase:</b> Chromatiden werden getrennt und zu den Polen gezogen.</li>
+      <li><b>Telophase:</b> Spindel weg, neue Kernhülle, Chromosomen lockern sich. Danach Zytokinese.</li></ul>
+      <p>Trick: Werden Chromatiden schon auseinandergezogen, ist es nach der Metaphase, also Anaphase.</p>`],
+    ['Zellzyklus', `<p>M-Phase (Mitose + Zytokinese) und <b>Interphase</b> = alles dazwischen: <b>G1</b> (wachsen, arbeiten) → <b>S</b> (DNA-Synthese, 2C → 4C) → <b>G2</b> (Mitose vorbereiten). Aus G1 kann eine Zelle in <b>G0</b> gehen und ruhen; viele Nervenzellen bleiben für immer in G0.</p>
+      <p>In den G-Phasen gibt es <b>Kontrollpunkte</b> (Nährstoffe, DNA-Schäden). Schäden werden repariert oder die Zelle stirbt programmiert (Apoptose). Versagt das → Krebs.</p>
+      <p><b>Altfrage:</b> Schäden, die bei der Replikation (S-Phase) entstanden sind, werden in der darauffolgenden <b>G2-Phase</b> repariert.</p>`],
+    ['Meiose', `<p>Bildet <b>Keimzellen</b> (nur Eukaryoten mit sexueller Fortpflanzung) und <b>halbiert</b> den Chromosomensatz: 46 → 23. Merkhilfe: in M<b>ei</b>ose steckt „Ei“. Auch davor wird die DNA verdoppelt.</p><ul>
+      <li><b>Meiose I = Reduktionsteilung:</b> homologe Chromosomen werden getrennt, zufällig verteilt: 2n 4C → 1n 2C. In der <b>Prophase I</b>: <b>Crossing-over</b> (Stückaustausch zwischen Homologen).</li>
+      <li><b>Meiose II</b> wie eine Mitose: Chromatiden werden getrennt: 1n 2C → 1n 1C.</li>
+      <li>Ergebnis: 4 genetisch verschiedene haploide Zellen.</li>
+      <li>Prophase I im Detail: <b>L</b>eptotän (kondensieren), <b>Z</b>ygotän (Homologe paaren), <b>P</b>achytän (Crossing-over), <b>D</b>iplotän, <b>D</b>iakinese. Merkspruch nach den Anfangsbuchstaben L-Z-P-D-D bauen.</li></ul>`],
+    ['Spermien, Eizellen, Rekombination', `<ul><li><b>Spermatogenese:</b> ab der Pubertät lebenslang, aus einer Zelle 4 Spermien. In Meiose I trennen sich X und Y → hier entscheidet sich das Geschlecht.</li>
+      <li><b>Oogenese:</b> fast das ganze Zytoplasma geht an <b>eine</b> Eizelle, die anderen 3 werden <b>Polkörperchen</b>. Beginnt schon vor der Geburt und ruht in der <b>Prophase I</b> bis kurz vor dem Eisprung, also bis zu Jahrzehnte. Deshalb steigt mit dem Alter der Mutter das Risiko für Fehlverteilungen (z. B. Trisomie 21).</li>
+      <li><b>Genetische Rekombination</b> = Neuordnung des Erbguts: zufällige Verteilung in Meiose I, Crossing-over, Verschmelzung von Ei und Spermium. Bei Bakterien über parasexuelle Vorgänge: <b>Konjugation</b> (wichtig), Transduktion, Transformation.</li>
+      <li>Kombinationen ohne Crossing-over: 2ⁿ (n = Chromosomenpaare), beim Menschen 2²³ ≈ 8 Millionen pro Keimzelle.</li></ul>`]
+  ],
+  'b-viren': [
+    ['Was Viren sind', `<p>Infektiöse Partikel, <b>keine Lebewesen</b> (Altfrage): kein eigener Stoffwechsel, keine Organellen, keine eigene Vermehrung. Außerhalb einer Zelle heißen sie <b>Virionen</b>.</p>
+      <p>Vermehrung: Erbgut (DNA <i>oder</i> RNA) in die Wirtszelle bringen, die Zelle baut Virusproteine und kopiert das Virus-Erbgut, neue Viren werden zusammengesetzt und freigesetzt, oft unter Zerstörung der Zelle (<b>lytischer Zyklus</b>).</p>
+      <p>Ablauf: <b>Adsorption</b> (anheften) → <b>Uncoating</b> (Hülle ablegen) → Produktion → Freisetzung.</p>`],
+    ['Aufbau', `<p>Immer <b>Kapsid</b> aus Proteinen um das Erbgut. <b>Behüllte</b> Viren haben zusätzlich eine Lipidhülle aus der Wirtsmembran. Gegenintuitiv: behüllte Viren sind <b>leichter</b> zu zerstören (Seife und Desinfektionsmittel lösen die Hülle). Unbehüllte muss man vor allem abwaschen.</p>
+      <p>Einteilung nach Erbgut: DNA- oder RNA-Virus, jeweils einzel- oder doppelsträngig (alle Kombinationen kommen vor).</p>
+      <p><b>Bakteriophagen</b> befallen Bakterien: Kopf mit Erbgut, Schwanz, Spikes; sie injizieren ihr Erbgut.</p>`],
+    ['RNA-Viren und Retroviren', `<ul><li><b>Retroviren</b> schreiben ihre RNA mit der <b>Reverse Transkriptase</b> in DNA um (RNA → DNA, „rückwärts“), die DNA wird ins Wirtsgenom eingebaut.</li>
+      <li>Wichtigstes Beispiel: <b>HIV</b> (Altfrage), ein <b>einzelsträngiges RNA-Virus</b>. Viele HIV-Medikamente hemmen die Reverse Transkriptase.</li>
+      <li>Andere RNA-Viren lassen ihre RNA direkt im Zytoplasma von den Ribosomen ablesen und vermehren sie mit eigenen Enzymen, ohne Reverse Transkriptase: z. B. <b>Coronaviren</b> (Altfrage).</li></ul>`],
+    ['Viruserkrankungen', `<p>Abgefragt wurde, welche Krankheiten von Viren kommen: <b>Influenza</b> (Grippe, Typ A und B) und <b>Hepatitis A–E</b> (Leberentzündung, jede Form mit eigenem Virus). Weitere Viruserkrankungen: Masern, Herpes, Windpocken, Mumps, Röteln, HIV/AIDS, COVID-19, RSV, Erkältung.</p>
+      <p>Die falschen Antworten waren bakterielle oder parasitäre Krankheiten (z. B. Tuberkulose, Cholera, Malaria). DNA/RNA musst du hier nicht wissen.</p>`]
+  ],
+  'b-stoff': [
+    ['Enzyme als Biokatalysatoren', `<p>Enzyme sind meist Proteine und senken die <b>Aktivierungsenergie</b>, sodass Reaktionen bei Körpertemperatur ablaufen. Sie <b>stabilisieren den Übergangszustand</b> (Enzym-Substrat-Komplex im <b>aktiven Zentrum</b>).</p>
+      <ul><li><b>Substratspezifisch</b> (Schlüssel-Schloss, mit Anpassung: <i>induced fit</i>) und <b>wirkungsspezifisch</b> (aus einem Substrat ein bestimmtes Produkt).</li>
+      <li>Sie verschieben das <b>Gleichgewicht nicht</b>, sondern beschleunigen Hin- und Rückreaktion gleich.</li>
+      <li>Nicht-Protein-Anteile heißen <b>Cofaktoren</b> (z. B. Metallionen, Coenzyme).</li>
+      <li>Jedes Enzym hat ein <b>pH- und Temperaturoptimum</b>.</li></ul>`],
+    ['Enzymhemmung', `<table class="tbl"><tr><th></th><th>kompetitiv</th><th>nicht-kompetitiv (allosterisch)</th></tr>
+      <tr><td>Wo bindet der Hemmstoff?</td><td>im aktiven Zentrum, konkurriert mit dem Substrat</td><td>an anderer Stelle, verändert die Form (Konformation)</td></tr>
+      <tr><td>Mehr Substrat hilft?</td><td>ja, verdrängt den Hemmstoff</td><td>nein</td></tr>
+      <tr><td>v<sub>max</sub></td><td>bleibt gleich (braucht nur mehr Substrat)</td><td>sinkt</td></tr></table>
+      <p>Zusätzlich reversibel (löst sich wieder) oder irreversibel (Enzym muss neu gebildet werden). Der Körper reguliert meist <b>reversibel allosterisch</b>; viele Medikamente sind kompetitive Hemmstoffe.</p>
+      <p>Beispiel <b>Methanolvergiftung:</b> Methanol und Ethanol konkurrieren um dasselbe Enzym → Gegenmittel oder Ethanol hemmen den giftigen Abbau kompetitiv, Methanol wird unverändert ausgeschieden.</p>`],
+    ['Regulation', `<ul><li><b>Endprodukthemmung</b> (Feedback-Hemmung): Das Endprodukt einer Reaktionskette hemmt das <b>erste</b> Enzym, meist allosterisch. Reaktionskette aus mehreren Genen/Enzymen = Genwirkkette. Bei Hormonen: negative Rückkopplung auf Hypothalamus und Hypophyse.</li>
+      <li><b>Phosphorylierung:</b> <b>Kinasen</b> hängen Phosphat an (aus ATP), <b>Phosphatasen</b> nehmen es ab. Die negative Ladung ändert die Form → Enzym an oder aus (je nach Enzym).</li>
+      <li><b>Lac-Operon</b> (Bakterien): Regulatorgen → Repressor sitzt am <b>Operator</b> und blockiert die RNA-Polymerase am <b>Promotor</b>. Ist Laktose da, bindet sie den Repressor, er wird inaktiv, das Laktase-Gen wird abgelesen (<b>Substratinduktion</b>). Umgekehrt gibt es Repressoren, die erst durch einen Stoff aktiv werden.</li>
+      <li>Eukaryoten: <b>Transkriptionsfaktoren</b> (z. B. Steroidhormon-Rezeptoren) binden an DNA, auch weit entfernt: <b>Enhancer</b> verstärken, <b>Silencer</b> schwächen die Transkription.</li></ul>`],
+    ['ATP', `<p><b>Adenosintriphosphat</b> = Adenin + Ribose + 3 Phosphate, universeller Energieträger (z. B. Muskel, Na⁺/K⁺-Pumpe).</p>
+      <ul><li>ATP → ADP + Pᵢ ist eine <b>Hydrolyse</b> und setzt ca. <b>30 kJ/mol</b> frei.</li>
+      <li>Die Bindungen zwischen den Phosphaten sind <b>Säureanhydridbindungen</b> (Altfrage): zwei Säuregruppen unter Wasserabspaltung verbunden.</li>
+      <li>Durch <b>Kopplung</b> mit der ATP-Spaltung laufen endergone Reaktionen ab.</li>
+      <li>ADP wird in der Zellatmung wieder zu ATP. AMP gibt es auch, meist pendelt es aber zwischen ATP und ADP.</li></ul>`]
+  ],
+  'b-atmung': bSoon(['Elektronenübertragung durch NAD⁺', 'Glykolyse', 'Citratzyklus', 'Atmungskette']),
+  'b-sinne': bSoon(['Auge, Ohr, Gleichgewichtsorgan', 'Prinzipien hormoneller Signalweiterleitung', 'Nerven: Reizleitung, Ruhe- und Aktionspotenzial, Ionenleitfähigkeit']),
+  'b-genetik': bSoon(['Gene und Vererbung', 'Mendelsche Regeln, Hardy-Weinberg-Gesetz', 'Erbgänge, Stammbäume', 'Vererbung der Blutgruppen']),
+  'b-molgen': bSoon(['Aufbau von DNA, Genen und Genom', 'DNA-Replikation und -reparatur', 'Konjugation', 'Proteinbiosynthese: Transkription, Translation', 'Mutationen']),
+  'b-gentech': bSoon(['Polymerasekettenreaktion (PCR)', 'Reverse Transkriptase, cDNA', 'Klonierung']),
+  'b-evo': bSoon(['Darwinsche Theorie', 'Endosymbiontentheorie'])
+});
+
+window.BQUIZ = {
+  'b-zelle': [
+    { q: 'Welcher dieser Organismen ist mit dem Menschen am nächsten verwandt?', o: ['Bäckerhefe', 'aerobe Bakterien', 'Archaeen', 'photosynthetische Bakterien', 'anaerobe Bakterien'], a: 0, e: 'Hefe ist ein Pilz und damit wie der Mensch ein Eukaryot. Bakterien und Archaeen sind Prokaryoten.', alt: 1 },
+    { q: 'Wie vermehren sich Prokaryoten?', o: ['Durch Zweiteilung', 'Durch Mitose und Meiose', 'Nur durch Konjugation', 'Durch Knospung mit Kernteilung'], a: 0, e: 'Prokaryoten haben keinen Kern, also keine Mitose. Konjugation tauscht Gene aus, vermehrt aber nicht.', alt: 1 },
+    { q: 'Welcher Stoff diffundiert am leichtesten durch eine proteinfreie Phospholipid-Doppelschicht?', o: ['Palmitinsäure', 'Glucose', 'ATP', 'Natrium-Ionen', 'Albumin'], a: 0, e: 'Fettsäuren sind lipophil und lösen sich in der Lipidschicht. Ionen, Glucose, ATP und Proteine brauchen Kanäle oder Transporter.', alt: 1 },
+    { q: 'Welche Zellen besitzen KEINE Zellwand?', o: ['Menschliche Zellen', 'Bakterien', 'Pflanzenzellen', 'Pilzzellen'], a: 0, e: 'Zellwände: Bakterien (Murein), Pflanzen (Cellulose), Pilze (Chitin). Tiere und Menschen haben keine.', alt: 1 },
+    { q: 'Welches Organell hat die größte Membranoberfläche?', o: ['Endoplasmatisches Retikulum', 'Golgi-Apparat', 'Zellkern', 'Mitochondrium', 'Lysosom'], a: 0, e: 'Das ER ist ein stark verzweigtes Kanalsystem mit vielen Einstülpungen.', alt: 1 },
+    { q: 'Welcher Zellbestandteil ist am kleinsten?', o: ['Ribosom', 'Mitochondrium', 'Golgi-Apparat', 'Zellkern', 'Endoplasmatisches Retikulum'], a: 0, e: 'Mitochondrien enthalten selbst Ribosomen, am rauen ER sitzen sie als kleine Punkte.', alt: 1 },
+    { q: 'Was ist eine Aufgabe der Lysosomen?', o: ['Abbau endozytierter Makromoleküle', 'Synthese von Exportproteinen', 'ATP-Bildung', 'Speicherung der DNA', 'Abbau von H₂O₂ durch Katalase'], a: 0, e: 'Lysosomen spalten mit sauren Enzymen Makromoleküle durch Hydrolyse. Katalase sitzt im Peroxisom.', alt: 1 },
+    { q: 'Welche Aussage über Pilze trifft zu?', o: ['Sie sind heterotroph.', 'Sie betreiben Photosynthese.', 'Sie sind Prokaryoten.', 'Ihre Membran enthält viel Cholesterin.', 'Ihre Zellwand besteht aus Cellulose.'], a: 0, e: 'Pilze nehmen organische Stoffe anderer Lebewesen auf. Zellwand aus Chitin, kein Cholesterin.', alt: 1 },
+    { q: 'Welche Ribosomen besitzen Eukaryoten im Zytoplasma?', o: ['80S aus 60S und 40S', '70S aus 50S und 30S', '100S aus 60S und 40S', '80S aus 50S und 30S'], a: 0, e: 'S-Werte addieren sich nicht einfach. 70S findet man bei Prokaryoten und in Mitochondrien.' },
+    { q: 'Welche Eigenschaft spricht dafür, dass Mitochondrien früher Bakterien waren?', o: ['Eigene ringförmige DNA und 70S-Ribosomen', 'Sie fehlen in Erythrozyten', 'Sie bilden ATP', 'Sie haben ein Zentrosom'], a: 0, e: 'Dazu Doppelmembran und Zweiteilung: Belege der Endosymbiontentheorie.' },
+    { q: 'Was kommt NICHT bei Prokaryoten vor?', o: ['Golgi-Apparat', 'Ribosomen', 'Plasmide', 'Zellmembran', 'Flagellen'], a: 0, e: 'Membranumhüllte Organellen gibt es nur bei Eukaryoten.' },
+    { q: 'Wie heißt die Weitergabe von Plasmiden zwischen Bakterien?', o: ['Konjugation', 'Transkription', 'Zweiteilung', 'Crossing-over', 'Endozytose'], a: 0, e: 'Über einen Pilus; ein parasexueller Vorgang, der zu genetischer Rekombination führt.' },
+    { q: 'Wo werden Exportproteine synthetisiert?', o: ['An Ribosomen des rauen ER', 'Im Golgi-Apparat', 'An freien Ribosomen', 'Im Nukleolus', 'Im glatten ER'], a: 0, e: 'Danach sortiert und verschickt sie der Golgi-Apparat.' },
+    { q: 'Welche Aufgabe hat das glatte ER NICHT?', o: ['Translation von Exportproteinen', 'Synthese von Steroidhormonen', 'Entgiftung', 'Bildung von Phospholipiden'], a: 0, e: 'Das glatte ER trägt keine Ribosomen.' },
+    { q: 'In welchen Zellen kommt Cholesterin in der Membran vor?', o: ['Tierische Zellen', 'Pflanzenzellen', 'Pilzzellen', 'In allen drei gleich'], a: 0, e: 'Pflanzen und Pilze haben (bis auf Ausnahmen) kein Cholesterin.' },
+    { q: 'Wonach teilt man Bakterien mit der Gramfärbung ein?', o: ['Nach dem Aufbau ihrer Zellwand', 'Nach ihrer DNA-Menge', 'Nach der Zahl der Flagellen', 'Nach ihrem Stoffwechsel'], a: 0, e: 'Grampositiv = dicke Mureinschicht (violett), gramnegativ = dünn (rot gegengefärbt).' },
+    { q: 'Eine Zelle liegt in einer hypertonen Lösung. Was passiert?', o: ['Sie verliert Wasser und schrumpft.', 'Sie nimmt Wasser auf und platzt.', 'Nichts, Salz strömt ein.', 'Sie bleibt gleich groß.'], a: 0, e: 'Außen höherer osmotischer Druck → Wasser strömt nach außen.' }
+  ],
+  'b-teilung': [
+    { q: 'In welcher Phase des Zellzyklus werden Schäden repariert, die bei der DNA-Replikation entstanden sind?', o: ['G2-Phase', 'G1-Phase', 'G0-Phase', 'Metaphase', 'Anaphase'], a: 0, e: 'Replikation = S-Phase. Danach folgt G2, dort kann repariert werden.', alt: 1 },
+    { q: 'Was ist die Mitose genau?', o: ['Die Kernteilung', 'Die Teilung des Zytoplasmas', 'Die Bildung von Keimzellen', 'Die DNA-Verdopplung'], a: 0, e: 'Die Zellteilung selbst heißt Zytokinese und folgt auf die Mitose.' },
+    { q: 'In welcher Phase stehen alle Chromosomen in der Äquatorialebene?', o: ['Metaphase', 'Prophase', 'Anaphase', 'Telophase', 'Interphase'], a: 0, e: 'In der Metaphase sieht man die Chromosomen am besten (Karyogramm).' },
+    { q: 'Wann werden die Schwester-Chromatiden zu den Polen gezogen?', o: ['Anaphase', 'Metaphase', 'Prophase', 'Telophase', 'S-Phase'], a: 0, e: 'Merke: nach der Metaphase beginnt das Auseinanderziehen.' },
+    { q: 'Wann findet Crossing-over statt?', o: ['In der Prophase I der Meiose', 'In der Prophase II', 'In der Anaphase der Mitose', 'In der S-Phase', 'In der Telophase I'], a: 0, e: 'Genauer im Pachytän, wenn die homologen Chromosomen gepaart sind.' },
+    { q: 'Was wird in der Meiose I getrennt?', o: ['Homologe Chromosomen', 'Schwester-Chromatiden', 'Plasmide', 'Zentrosomen'], a: 0, e: 'Meiose I = Reduktionsteilung (2n → 1n). Meiose II trennt die Chromatiden.' },
+    { q: 'In welcher Phase ruhen unreife Eizellen oft über Jahrzehnte?', o: ['Prophase I', 'Metaphase II', 'G0-Phase', 'Telophase I', 'S-Phase'], a: 0, e: 'Deshalb steigt mit dem Alter der Mutter das Risiko für Fehlverteilungen.' },
+    { q: 'Wann entscheidet sich bei der Spermienbildung das Geschlecht der späteren Spermien?', o: ['In der Meiose I', 'In der Meiose II', 'In der Mitose davor', 'Bei der Befruchtung'], a: 0, e: 'In Meiose I werden X und Y als homologes Paar getrennt.' },
+    { q: 'Wie viele reife Eizellen entstehen aus einer Oozyte?', o: ['Eine, dazu Polkörperchen', 'Vier', 'Zwei', 'Acht'], a: 0, e: 'Die anderen drei Zellen werden Polkörperchen mit wenig Zytoplasma.' },
+    { q: 'In welche Phase können Zellen wechseln, die sich nicht mehr teilen?', o: ['G0', 'G2', 'S', 'M'], a: 0, e: 'Viele Nervenzellen bleiben dauerhaft in G0.' },
+    { q: 'Welche Reihenfolge der Prophase-I-Stadien stimmt?', o: ['Leptotän, Zygotän, Pachytän, Diplotän, Diakinese', 'Zygotän, Leptotän, Pachytän, Diakinese, Diplotän', 'Pachytän, Leptotän, Zygotän, Diplotän, Diakinese', 'Leptotän, Pachytän, Zygotän, Diakinese, Diplotän'], a: 0, e: 'Anfangsbuchstaben L-Z-P-D-D.' },
+    { q: 'Was gehört NICHT zur genetischen Rekombination?', o: ['Mitose einer Hautzelle', 'Crossing-over', 'Zufällige Verteilung der Homologen in Meiose I', 'Verschmelzung von Ei und Spermium', 'Konjugation bei Bakterien'], a: 0, e: 'Die Mitose erzeugt identische Tochterzellen.' }
+  ],
+  'b-viren': [
+    { q: 'Welches Virus ist ein Retrovirus?', o: ['HIV', 'Coronavirus', 'Influenzavirus', 'Herpesvirus', 'Bakteriophage T4'], a: 0, e: 'Retroviren schreiben RNA mit der Reversen Transkriptase in DNA um.', alt: 1 },
+    { q: 'Welche Aussage über Coronaviren trifft zu?', o: ['RNA-Virus ohne Reverse Transkriptase', 'Retrovirus', 'Doppelsträngiges DNA-Virus', 'Sie befallen nur Bakterien'], a: 0, e: 'Ihre RNA wird direkt im Zytoplasma abgelesen und mit eigenen Enzymen vervielfältigt.', alt: 1 },
+    { q: 'Welche Krankheit wird durch Viren ausgelöst?', o: ['Hepatitis B', 'Tuberkulose', 'Malaria', 'Cholera', 'Borreliose'], a: 0, e: 'Hepatitis A–E und Influenza sind Viruserkrankungen. Die anderen sind bakteriell oder parasitär.', alt: 1 },
+    { q: 'Welche Krankheit wird durch Viren ausgelöst?', o: ['Influenza', 'Scharlach', 'Tetanus', 'Syphilis', 'Malaria'], a: 0, e: 'Grippe (Influenza A und B) ist viral.', alt: 1 },
+    { q: 'Warum gelten Viren nicht als Lebewesen?', o: ['Kein eigener Stoffwechsel und keine eigene Vermehrung', 'Sie haben keine Erbinformation', 'Sie bestehen nur aus Lipiden', 'Sie sind kleiner als 1 µm'], a: 0, e: 'Sie brauchen die Wirtszelle für Energie, Proteine und Kopien.', alt: 1 },
+    { q: 'Was für ein Virus ist HIV?', o: ['Einzelsträngiges RNA-Virus', 'Doppelsträngiges DNA-Virus', 'Einzelsträngiges DNA-Virus', 'Doppelsträngiges RNA-Virus'], a: 0, e: 'Die RNA wird mit der Reversen Transkriptase in DNA umgeschrieben.', alt: 1 },
+    { q: 'Welche Viren werden durch Seife und Desinfektionsmittel leichter unschädlich?', o: ['Behüllte Viren', 'Unbehüllte Viren', 'Beide gleich', 'Keine von beiden'], a: 0, e: 'Die Lipidhülle wird zerstört. Unbehüllte muss man vor allem abwaschen.' },
+    { q: 'Was macht die Reverse Transkriptase?', o: ['Schreibt RNA in DNA um', 'Schreibt DNA in RNA um', 'Übersetzt RNA in Protein', 'Kopiert DNA zu DNA'], a: 0, e: '„Retro“ = rückwärts: normale Transkription geht DNA → RNA.' },
+    { q: 'Was sind Bakteriophagen?', o: ['Viren, die Bakterien befallen', 'Bakterien, die Viren fressen', 'Immunzellen gegen Bakterien', 'Plasmide mit Resistenzgenen'], a: 0, e: 'Kopf mit Erbgut, Schwanz, Spikes; sie injizieren ihr Erbgut.' },
+    { q: 'Wie heißt der Schritt, in dem das Virus seine Proteinhülle ablegt?', o: ['Uncoating', 'Adsorption', 'Lyse', 'Konjugation'], a: 0, e: 'Reihenfolge: Adsorption → Uncoating → Produktion → Freisetzung.' }
+  ],
+  'b-stoff': [
+    { q: 'Welche Bindung verbindet die Phosphatgruppen im ATP?', o: ['Säureanhydridbindung', 'Esterbindung', 'Peptidbindung', 'Glykosidische Bindung', 'Wasserstoffbrücke'], a: 0, e: 'Zwei Säuregruppen unter Wasserabspaltung verknüpft.', alt: 1 },
+    { q: 'Welche Aussage über Enzyme trifft NICHT zu?', o: ['Sie verschieben das Gleichgewicht zur Produktseite.', 'Sie senken die Aktivierungsenergie.', 'Sie stabilisieren den Übergangszustand.', 'Sie sind substratspezifisch.', 'Sie haben ein pH-Optimum.'], a: 0, e: 'Enzyme beschleunigen Hin- und Rückreaktion gleich, das Gleichgewicht bleibt.' },
+    { q: 'Ein kompetitiver Hemmstoff wirkt. Was passiert mit der Maximalgeschwindigkeit?', o: ['Sie bleibt gleich, man braucht nur mehr Substrat.', 'Sie sinkt dauerhaft.', 'Sie steigt.', 'Sie wird null.'], a: 0, e: 'Viel Substrat verdrängt den Hemmstoff aus dem aktiven Zentrum.' },
+    { q: 'Wo bindet ein nicht-kompetitiver Hemmstoff?', o: ['An einer anderen Stelle als dem aktiven Zentrum', 'Im aktiven Zentrum', 'Am Substrat', 'An der DNA'], a: 0, e: 'Allosterisch: Formänderung, mehr Substrat hilft nicht, v_max sinkt.' },
+    { q: 'Was ist Endprodukthemmung?', o: ['Das Endprodukt hemmt das erste Enzym der Kette', 'Das Substrat hemmt das letzte Enzym', 'Das erste Produkt hemmt alle Enzyme', 'Ein Medikament hemmt das Endprodukt'], a: 0, e: 'Meist allosterisch; so werden keine unnötigen Zwischenprodukte gebildet.' },
+    { q: 'Wie heißen Enzyme, die Phosphatgruppen an Proteine anhängen?', o: ['Kinasen', 'Phosphatasen', 'Polymerasen', 'Ligasen', 'Lipasen'], a: 0, e: 'Phosphatasen entfernen sie wieder.' },
+    { q: 'Lac-Operon: Was passiert, wenn Laktose vorhanden ist?', o: ['Laktose inaktiviert den Repressor, das Laktase-Gen wird abgelesen.', 'Laktose aktiviert den Repressor, die Transkription stoppt.', 'Laktose bindet an den Promotor.', 'Laktose wird zur RNA-Polymerase.'], a: 0, e: 'Substratinduktion: erst das Substrat erlaubt das Ablesen.' },
+    { q: 'Wie viel Energie setzt die Hydrolyse von ATP zu ADP + Pᵢ etwa frei?', o: ['ca. 30 kJ/mol', 'ca. 3 kJ/mol', 'ca. 300 kJ/mol', 'ca. 3000 kJ/mol'], a: 0, e: 'ΔG ≈ −30 kJ/mol; damit treibt die Zelle endergone Reaktionen an.' },
+    { q: 'Woraus besteht ATP?', o: ['Adenin, Ribose, drei Phosphate', 'Adenin, Desoxyribose, drei Phosphate', 'Adenosin, Glucose, zwei Phosphate', 'Adenin, Ribose, ein Phosphat'], a: 0, e: 'Mit Desoxyribose wäre es ein DNA-Baustein.' },
+    { q: 'Warum hilft Ethanol bei einer Methanolvergiftung?', o: ['Es hemmt den Abbau von Methanol kompetitiv.', 'Es zerstört Methanol direkt.', 'Es hemmt das Enzym irreversibel.', 'Es beschleunigt den Abbau von Methanol.'], a: 0, e: 'Beide konkurrieren um dasselbe Enzym; Methanol wird dann unverändert ausgeschieden.' },
+    { q: 'DNA-Abschnitte, die nach Bindung eines Transkriptionsfaktors die Transkription verstärken, heißen …', o: ['Enhancer', 'Silencer', 'Operator', 'Terminator', 'Intron'], a: 0, e: 'Silencer schwächen. Operator gibt es beim Operon der Bakterien.' }
+  ]
+};
+
+window.BCARDS = {
+  'b-zelle': [
+    ['Prokaryoten sind …', 'nur Bakterien und Archaeen: einzellig, ohne Zellkern'],
+    ['Wo liegt die DNA bei Prokaryoten?', 'Ringförmig, doppelsträngig, frei im Zellplasma (Kernäquivalent/Nukleoid), keine freien Enden'],
+    ['Plasmide?', 'Optionale Extra-DNA-Ringe, replizieren sich selbst, tragen z. B. Antibiotika-Resistenz'],
+    ['Pili und Flagellen?', 'Pili: Anheften und Konjugation. Flagellen (Geißeln): Fortbewegung, auch bei Spermien'],
+    ['Altfrage: Wie vermehren sich Prokaryoten?', 'Zweiteilung (asexuell); Konjugation ist nur ein parasexueller Genaustausch'],
+    ['Gramfärbung?', 'Unterscheidet Bakterien nach der Zellwand: grampositiv dick → violett, gramnegativ dünn → rot'],
+    ['Altfrage: Wer ist dem Menschen am nächsten: Bakterien, Archaeen oder Hefe?', 'Hefe (Pilz = Eukaryot)'],
+    ['Phospholipid?', 'Hydrophiler Phosphat-Kopf + 2 lipophile Fettsäure-Schwänze an Glycerin → amphiphil'],
+    ['Liposom vs. Mizelle?', 'Liposom: Doppelschicht-Bläschen mit Wasser innen. Mizelle: Einzelschicht, Schwänze innen (Seife)'],
+    ['Cholesterin in Membranen?', 'Bei Tieren (Stabilität, Verformbarkeit), nicht bei Pflanzen und Pilzen'],
+    ['Was geht frei durch die Membran?', 'Lipophile Stoffe, O₂, CO₂, N₂, Ethanol, Wasser. Nicht: Ionen, Glucose, ATP, Proteine'],
+    ['Altfrage: Was diffundiert am leichtesten durch eine reine Lipidschicht?', 'Eine Fettsäure, z. B. Palmitinsäure'],
+    ['Altfrage: Wer hat eine Zellwand?', 'Bakterien (Murein), Pflanzen (Cellulose), Pilze (Chitin), nicht Menschen und Tiere'],
+    ['Ribosomen: Organell?', 'Nein (keine Membran). RNA + Protein = Ribozym, 2 Untereinheiten'],
+    ['80S und 70S?', 'Eukaryoten 80S (60S + 40S). Prokaryoten und Mitochondrien 70S. S-Werte addieren sich nicht'],
+    ['Freie Ribosomen vs. raues ER?', 'Frei: Proteine für die Zelle selbst. Raues ER: Export- und Membranproteine'],
+    ['Glattes ER?', 'Steroidhormone, Phospholipide, Entgiftung, Speicher; Altfrage: größte Membranoberfläche'],
+    ['Golgi-Apparat?', '„Postamt“: sortiert, modifiziert, schleust Exportproteine aus'],
+    ['Mitochondrien?', 'Doppelmembran, Citratzyklus und Atmungskette, eigene Ring-DNA, 70S, Zweiteilung; fehlen in Erythrozyten'],
+    ['Zellkern?', 'Doppelmembran mit Poren; Nukleolus bildet Ribosomen; Erythrozyten haben keinen Kern'],
+    ['Altfrage: Aufgabe der Lysosomen?', 'Abbau endozytierter Makromoleküle durch Hydrolyse, saurer pH'],
+    ['Peroxisomen?', 'Abbau von Alkoholen, langen Fettsäuren, Radikalen; Katalase: H₂O₂ → H₂O + O₂'],
+    ['Altfrage: Kleinster Zellbestandteil (Kern, Mito, ER, Golgi, Ribosom)?', 'Ribosom'],
+    ['Altfrage: Sind Pilze autotroph?', 'Nein, heterotroph (keine Photosynthese)'],
+    ['Posttranslationale Modifikation?', 'Veränderung nach der Translation, z. B. N-Glykosylierung am rauen ER'],
+    ['Was gibt es NUR bei Eukaryoten?', 'Zellkern, ER, Golgi, Mitochondrien, Lysosomen, Peroxisomen, Vakuolen, Zytoskelett, Zentrosom']
+  ],
+  'b-teilung': [
+    ['Mitose vs. Zytokinese?', 'Mitose = Kernteilung (nur Eukaryoten), Zytokinese = Zellteilung'],
+    ['Chromosomen beim Menschen?', '46 = 23 Paare, je eins von Mutter und Vater → diploid (2n)'],
+    ['Zwei-Chromatid-Chromosom?', 'Nach der Verdopplung: zwei identische Chromatiden am Zentromer'],
+    ['Euchromatin vs. Heterochromatin?', 'Eu = locker (Arbeitsform), Hetero = kondensiert (vor der Teilung)'],
+    ['Reihenfolge der Mitose?', 'Prophase, (Prometaphase), Metaphase, Anaphase, Telophase'],
+    ['Was passiert in der Metaphase?', 'Alle Chromosomen in der Äquatorialebene; am besten sichtbar → Karyogramm'],
+    ['Was passiert in der Anaphase?', 'Chromatiden werden getrennt und zu den Polen gezogen'],
+    ['Zellzyklus-Reihenfolge?', 'G1 → S → G2 → M; aus G1 nach G0 möglich'],
+    ['n und C in G1 / G2?', 'G1: 2n 2C. Nach S-Phase/G2: 2n 4C'],
+    ['n und C nach Meiose I / II?', 'Nach Meiose I: 1n 2C. Nach Meiose II: 1n 1C'],
+    ['Altfrage: Wann werden Replikationsschäden repariert?', 'In der G2-Phase'],
+    ['Kontrollpunkte?', 'In den G-Phasen: DNA-Schäden, Nährstoffe → reparieren oder Apoptose; Versagen → Krebs'],
+    ['Meiose I?', 'Reduktionsteilung: homologe Chromosomen getrennt, zufällig verteilt'],
+    ['Meiose II?', 'Wie eine Mitose: Chromatiden getrennt'],
+    ['Crossing-over?', 'Stückaustausch zwischen Homologen in der Prophase I (Pachytän)'],
+    ['Prophase-I-Stadien?', 'Leptotän, Zygotän, Pachytän, Diplotän, Diakinese (L-Z-P-D-D)'],
+    ['Spermatogenese?', 'Ab Pubertät, 4 Spermien; Geschlecht entscheidet sich in Meiose I (X/Y getrennt)'],
+    ['Oogenese?', '1 Eizelle + 3 Polkörperchen; ruht in Prophase I bis zum Eisprung → Alter erhöht Trisomie-Risiko'],
+    ['Genetische Rekombination?', 'Zufällige Verteilung in Meiose I, Crossing-over, Befruchtung; bei Bakterien parasexuell (Konjugation)'],
+    ['Kombinationen bei n Chromosomenpaaren?', '2ⁿ (ohne Crossing-over); Mensch 2²³ ≈ 8 Mio.']
+  ],
+  'b-viren': [
+    ['Altfrage: Sind Viren Lebewesen?', 'Nein: kein Stoffwechsel, keine Organellen, keine eigene Vermehrung'],
+    ['Virion?', 'Viruspartikel außerhalb einer Wirtszelle'],
+    ['Lytischer Zyklus?', 'Vermehrung in der Wirtszelle, am Ende platzt die Zelle'],
+    ['Phasen der Virusvermehrung?', 'Adsorption → Uncoating → Produktion → Freisetzung'],
+    ['Behüllt vs. unbehüllt?', 'Kapsid immer; behüllt = zusätzliche Lipidhülle → durch Seife/Desinfektion leichter zerstört'],
+    ['Altfrage: Wichtigstes Retrovirus?', 'HIV: einzelsträngiges RNA-Virus mit Reverser Transkriptase'],
+    ['Reverse Transkriptase?', 'RNA → DNA; Ziel vieler HIV-Medikamente'],
+    ['Altfrage: Coronaviren?', 'RNA-Viren ohne Reverse Transkriptase, RNA direkt am Ribosom abgelesen'],
+    ['Altfrage: Viruserkrankungen?', 'Influenza, Hepatitis A–E (dazu z. B. Masern, Herpes, Windpocken, HIV)'],
+    ['Bakteriophagen?', 'Viren, die Bakterien befallen; Kopf, Schwanz, Spikes, injizieren ihr Erbgut']
+  ],
+  'b-stoff': [
+    ['Wie wirken Enzyme?', 'Senken die Aktivierungsenergie, stabilisieren den Übergangszustand'],
+    ['Verschieben Enzyme das Gleichgewicht?', 'Nein, sie beschleunigen Hin- und Rückreaktion gleich'],
+    ['Substrat- vs. wirkungsspezifisch?', 'Substrat: passt nur ein Substrat (Schlüssel-Schloss, induced fit). Wirkung: nur ein bestimmtes Produkt'],
+    ['Cofaktoren?', 'Nicht-Protein-Teile eines Enzyms, z. B. Metallionen, Coenzyme'],
+    ['Kompetitive Hemmung?', 'Hemmstoff im aktiven Zentrum; mehr Substrat hilft; v_max gleich'],
+    ['Nicht-kompetitive Hemmung?', 'Allosterisch, Formänderung; mehr Substrat hilft nicht; v_max sinkt'],
+    ['Reversibel vs. irreversibel?', 'Reversibel löst sich wieder; irreversibel: Enzym muss neu gebildet werden'],
+    ['Endprodukthemmung?', 'Endprodukt hemmt das erste Enzym der Kette (meist allosterisch)'],
+    ['Kinase vs. Phosphatase?', 'Kinase hängt Phosphat an (aus ATP), Phosphatase nimmt es ab → Enzym an/aus'],
+    ['Lac-Operon ohne Laktose?', 'Repressor sitzt am Operator, blockiert die RNA-Polymerase → keine Laktase'],
+    ['Lac-Operon mit Laktose?', 'Laktose inaktiviert den Repressor → Gen wird abgelesen (Substratinduktion)'],
+    ['Enhancer und Silencer?', 'DNA-Abschnitte, an die Transkriptionsfaktoren binden: verstärken / schwächen'],
+    ['ATP-Aufbau?', 'Adenin + Ribose + 3 Phosphate'],
+    ['Altfrage: Bindung zwischen den Phosphaten im ATP?', 'Säureanhydridbindung'],
+    ['Energie bei ATP → ADP + Pᵢ?', 'ca. 30 kJ/mol (Hydrolyse), treibt gekoppelte endergone Reaktionen an']
+  ]
+};
