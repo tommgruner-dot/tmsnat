@@ -89,6 +89,71 @@ function molSVG(st, R, o = {}) {
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Strukturformel ${esc(R.name)}">${bg}${fg}${hit}</svg>`;
 }
 
+// Skelettformel (Zickzack): Ecken = C-Atome, H am C werden nicht gezeichnet
+function skelSVG(st, R, o = {}) {
+  const n = st.n;
+  if (n === 1) return molSVG(st, R, o);
+  const sp = 46, amp = 14, x0 = 100, y0 = 104, L = 40;
+  const W = x0 * 2 + (n - 1) * sp, H = 208;
+  const pt = i => [x0 + i * sp, y0 + (i % 2 ? amp : -amp)];
+  const norm = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const rot = ([x, y], a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+  const add = (p, u, k) => [p[0] + u[0] * k, p[1] + u[1] * k];
+  const line = (a, b, cls = 'bd') => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+  let bg = '', fg = '', hit = '';
+  const showLoc = o.locants !== false && o.showMain !== false && R.drawnChainIsMain;
+  for (let i = 0; i < n - 1; i++) {
+    const a = pt(i), b = pt(i + 1), ord = st.bonds[i], d = norm([b[0] - a[0], b[1] - a[1]]), pp = [-d[1], d[0]];
+    if (o.showMain !== false && R.chainSet.has(i) && R.chainSet.has(i + 1)) bg += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--hi)" stroke-width="14" stroke-linecap="round"/>`;
+    fg += line(a, b);
+    const inner = (i % 2 ? -1 : 1); // zur Mitte hin
+    if (ord >= 2) fg += line(add(add(a, d, 6), pp, 5 * inner * (i % 2 ? -1 : 1)), add(add(b, d, -6), pp, 5 * inner * (i % 2 ? -1 : 1)));
+    if (ord === 3) fg += line(add(add(a, d, 6), pp, -5 * inner * (i % 2 ? -1 : 1)), add(add(b, d, -6), pp, -5 * inner * (i % 2 ? -1 : 1)));
+    if (o.interactive) hit += `<line class="hit hitl" data-b="${i}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+  }
+  const lab = (p, text, cls) => `<text class="lab ${cls}" x="${p[0].toFixed(1)}" y="${(p[1] + 6).toFixed(1)}" text-anchor="middle">${text}</text>`;
+  for (let i = 0; i < n; i++) {
+    const p = pt(i), out = [0, i % 2 ? 1 : -1];
+    if (o.sel === i) bg += `<circle class="sel" cx="${p[0]}" cy="${p[1]}" r="13"/>`;
+    if (showLoc && R.chainSet.has(i)) fg += `<text class="loc" x="${p[0]}" y="${p[1] - out[1] * 15 + 4}" text-anchor="middle">${R.locOf[i]}</text>`;
+    const subs = st.subs[i], k = subs.length;
+    let dirs;
+    if (i > 0 && i < n - 1) dirs = k === 1 ? [out] : [rot(out, -0.7), rot(out, 0.7)];
+    else {
+      const nb = pt(i === 0 ? 1 : n - 2), vv = pt(i === 0 ? -1 : n);
+      const cont = norm([vv[0] - p[0], vv[1] - p[1]]), dch = norm([nb[0] - p[0], nb[1] - p[1]]);
+      const third = norm([-(dch[0] + cont[0]), -(dch[1] + cont[1])]);
+      dirs = k === 1 ? [cont] : k === 2 ? [third, cont] : [third, cont, norm([-(dch[0] + third[0]) , -(dch[1] + third[1])])];
+      if (k === 3) dirs[2] = rot(cont, i === 0 ? 1.3 : -1.3);
+    }
+    subs.forEach((g, s) => {
+      const u = dirs[s] || out, e = add(p, u, L), zig = rot(u, (u[0] >= 0 ? -1 : 1) * Math.PI / 3), zig2 = rot(zig, (u[0] >= 0 ? 1 : -1) * Math.PI / 3 * 2);
+      const left = u[0] < -0.3;
+      const cls = elClass(g);
+      let endP = e;
+      if (g === 'CH3') fg += line(p, e);
+      else if (g === 'C2H5') { const f = add(e, zig, L); fg += line(p, e) + line(e, f); endP = f; }
+      else if (g === 'C3H7') { const f = add(e, zig, L), h = add(f, rot(zig, (u[0] >= 0 ? 1 : -1) * Math.PI / 3 * 2), L); fg += line(p, e) + line(e, f) + line(f, h); endP = f; }
+      else if (g === 'iPr') { fg += line(p, e) + line(e, add(e, rot(u, -1.05), L * .9)) + line(e, add(e, rot(u, 1.05), L * .9)); }
+      else if (g === 'OCH3' || g === 'OC2H5') {
+        fg += line(p, add(p, u, L - 11)) + lab(e, 'O', 'O');
+        const f = add(e, zig, L); fg += line(add(e, zig, 11), f);
+        if (g === 'OC2H5') { const h = add(f, zig2, L); fg += line(f, h); }
+      } else {
+        const t = g === 'O' ? 'O' : g === 'OH' ? (left ? 'HO' : 'OH') : g === 'NH2' ? (left ? 'H₂N' : 'NH₂') : g;
+        const stop = add(p, u, L - 12), pp = [-u[1], u[0]];
+        if (g === 'O') fg += line(add(p, pp, 3), add(stop, pp, 3)) + line(add(p, pp, -3), add(stop, pp, -3));
+        else fg += line(p, stop);
+        fg += lab(add(p, u, L + (t.length > 2 ? 6 : 2)), t, cls);
+      }
+      if (o.interactive) hit += `<circle class="hit" data-s="${i},${s}" cx="${endP[0].toFixed(1)}" cy="${endP[1].toFixed(1)}" r="16"><title>Gruppe entfernen</title></circle>`;
+    });
+    if (o.interactive) hit += `<circle class="hit" data-c="${i}" cx="${p[0]}" cy="${p[1]}" r="17"><title>C-Atom auswählen</title></circle>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Skelettformel ${esc(R.name)}">${bg}${fg}${hit}</svg>`;
+}
+const drawMol = (st, R, o) => (o && o.skel ? skelSVG : molSVG)(st, R, o);
+
 // ================= Zufallsmoleküle =================
 function tryAdd(st, i, g) { if (!C.canAdd(st, i, g)) { st.subs[i].push(g); return true; } return false; }
 function randomMol(level = 2) {
@@ -136,17 +201,18 @@ function mutate(st0) {
 }
 function nameOptions(st, correct) {
   const set = new Set([correct]);
-  for (let t = 0; t < 80 && set.size < 4; t++) { const m = mutate(st); if (m) set.add(C.nameMolecule(m).name); }
-  while (set.size < 4) set.add(C.nameMolecule(randomMol()).name);
+  for (let t = 0; t < 100 && set.size < 5; t++) { const m = mutate(st); if (m) set.add(C.nameMolecule(m).name); }
+  while (set.size < 5) set.add(C.nameMolecule(randomMol()).name);
   return shuffle([...set]);
 }
 
 // ================= Üben (Aufgaben-Engine) =================
 // Aufgabe: {type:'mc'|'num'|'coef', q, o, a, ans, tol, abs, unit, sol, svg}
-function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); return { type: 'mc', q: it.q, o: order.map(i => it.o[i]), a: order.indexOf(it.a), sol: it.e }; }; }
+const NONE = 'Keine der genannten Antworten';
+function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); const o = order.map(i => it.o[i]); if (o.length === 4) o.push(NONE); return { type: 'mc', q: it.q, o, a: order.indexOf(it.a), sol: it.e }; }; }
 function mc(q, right, wrongs, sol, extra) { const o = shuffle([right].concat(wrongs.filter((w, i, a) => w !== right && a.indexOf(w) === i)).slice(0, 4)); return Object.assign({ type: 'mc', q, o: o.slice(), a: o.indexOf(right), sol }, extra || {}); }
 // mc() mischt, aber nimmt die richtige Antwort sicher mit:
-function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3); const o = shuffle([right].concat(w)); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
+function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4); const o = shuffle([right].concat(w)); if (o.length < 5 && o.length > 2) o.push(NONE); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
 
 function practice(el, sources, chap) {
   let cur = null, srcIdx = -1, done = false, streak = 0;
@@ -161,7 +227,7 @@ function practice(el, sources, chap) {
   function draw() {
     const q = cur; const st = stats[cur.ch] || { r: 0, n: 0 };
     let body = '';
-    if (q.type === 'mc') body = `<div class="opts">${q.o.map((t, i) => `<button data-o="${i}">${t}</button>`).join('')}</div>`;
+    if (q.type === 'mc') body = `<div class="opts">${q.o.map((t, i) => `<button data-o="${i}"><span class="abc">${'ABCDE'[i]}</span>${t}</button>`).join('')}</div>`;
     else if (q.type === 'num') body = `<form class="numin"><input type="text" inputmode="decimal" id="ans-${chap}" autocomplete="off" aria-label="Antwort" placeholder="Zahl"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form><p class="muted">Komma oder Punkt; Zehnerpotenz als 1e-3 oder 10^-3.</p>`;
     else if (q.type === 'coef') body = `<form><div class="coef">${q.sp.map((s, i) => (i === q.left ? '<span>→</span>' : i ? '<span>+</span>' : '') + `<input type="text" inputmode="numeric" data-k="${i}" aria-label="Koeffizient ${i + 1}" value=""><span>${s}</span>`).join('')}</div><p class="muted">Leeres Feld zählt als 1.</p><button class="btn p">Prüfen</button></form>`;
     wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span></div>
@@ -367,14 +433,14 @@ G.redoxWho = () => {
   return mc4(`<span class="f">${r[0]}</span><br>Welcher Stoff wird <b>oxidiert</b> (ist das Reduktionsmittel)?`, r[1], [r[1], r[2]].concat(r[0].split(/[+→]/).map(s => s.trim().replace(/^\d+\s*/, '')).filter(s => s !== r[1] && s !== r[2])), `${r[1]} gibt Elektronen ab (Oxidationszahl steigt), ${r[2]} nimmt sie auf und wird reduziert.`);
 };
 // Organik mit Molekül-Engine
-G.nameMol = () => { const st = randomMol(), R = C.nameMolecule(st); return { type: 'mc', ...(() => { const o = nameOptions(st, R.name); return { o, a: o.indexOf(R.name) }; })(), q: 'Wie heißt dieses Molekül nach IUPAC?', svg: molSVG(st, R, { showMain: false }), sol: C.steps(R).join('<br>') }; };
+G.nameMol = () => { const st = randomMol(), R = C.nameMolecule(st); return { type: 'mc', ...(() => { const o = nameOptions(st, R.name); return { o, a: o.indexOf(R.name) }; })(), q: 'Wie heißt dieses Molekül nach IUPAC?', svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }), sol: C.steps(R).join('<br>') }; };
 G.classMol = () => {
   let st, R; do { st = randomMol(); R = C.nameMolecule(st); } while (!R.ptype && Math.random() < .7);
   const cls = C.classify(R).filter(c => !/Löslichkeit|Ungesättigt/.test(c.title));
   const right = cls.length ? cls[0].title.replace(/ \(.*/, '') : 'Alkan';
   const all = ['Alkan', 'Alken', 'Alkin', 'Alkohol', 'Aldehyd', 'Keton', 'Carbonsäure', 'Ester', 'Amin', 'Amid', 'Ether', 'Halogenalkan'];
   const main = { acid: 'Carbonsäure', ester: 'Ester', amide: 'Amid', aldehyde: 'Aldehyd', ketone: 'Keton', alcohol: 'Alkohol', amine: 'Amin' }[R.ptype] || right;
-  return mc4(`Zu welcher Stoffklasse gehört <b>${R.name}</b> (wichtigste Gruppe)?`, main, all, C.classify(R).filter(c => c.title.startsWith(main.slice(0, 5)))[0]?.text || '', { svg: molSVG(st, R, { showMain: false }) });
+  return mc4(`Zu welcher Stoffklasse gehört <b>${R.name}</b> (wichtigste Gruppe)?`, main, all, C.classify(R).filter(c => c.title.startsWith(main.slice(0, 5)))[0]?.text || '', { svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }) });
 };
 // Biomoleküle
 const AA = [
@@ -579,7 +645,7 @@ const ISOMERS = [['C₄H₁₀', 2, 'Alkane mit 4 C'], ['C₅H₁₂', 3, 'Alkan
 let B = store.get('builder', null);
 if (!B || !B.st || !Array.isArray(B.st.subs)) B = { st: P(4, [], { 1: ['CH3'] }), mode: 'frei' };
 B.sel = -1; B.hist = []; B.task = B.task ?? null; B.iso = B.iso ?? 0; B.found = B.found || [];
-const saveB = () => { store.set('builder', { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found }); window.claude?.hot?.snapshot?.(() => ({ B: { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found } })); };
+const saveB = () => { store.set('builder', { st: B.st, skel: B.skel, mode: B.mode, task: B.task, iso: B.iso, found: B.found }); window.claude?.hot?.snapshot?.(() => ({ B: { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found } })); };
 
 function builderView(root) {
   const modes = [['frei', 'Frei bauen'], ['auftrag', 'Bau-Auftrag'], ['benennen', 'Benennen'], ['isomere', 'Isomere jagen']];
@@ -601,12 +667,13 @@ function builderView(root) {
    <div class="row" style="margin-top:10px"><button class="btn sm" id="c-minus" aria-label="Kette kürzer">− C</button><b id="nc"></b><button class="btn sm" id="c-plus" aria-label="Kette länger">+ C</button>
    <button class="btn sm" id="undo">Rückgängig</button><button class="btn sm" id="clr">Leeren</button>
    <select id="pres" aria-label="Beispiel laden"><option value="">Beispiel laden …</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select></div>
+   <div class="row" style="margin-top:8px"><span class="muted">Darstellung:</span><button class="chip ${B.skel ? '' : 'on'}" id="v-half">Halbstrukturformel</button><button class="chip ${B.skel ? 'on' : ''}" id="v-skel">Skelettformel</button></div>
    <div class="pal" id="pal"></div><div class="res" id="res"></div>`;
   const mw = $('#mw', bk), pal = $('#pal', bk), res = $('#res', bk);
   const push = () => { B.hist.push(clone(B.st)); if (B.hist.length > 60) B.hist.shift(); };
   function draw() {
     const st = B.st, R = C.nameMolecule(st);
-    mw.innerHTML = molSVG(st, R, { interactive: true, sel: B.sel });
+    mw.innerHTML = drawMol(st, R, { interactive: true, sel: B.sel, skel: B.skel });
     $('#nc', bk).textContent = st.n + ' C in der Reihe';
     // Palette
     if (B.sel >= 0 && B.sel < st.n) {
@@ -665,6 +732,8 @@ function builderView(root) {
   });
   $('#c-plus', bk).onclick = () => { if (B.st.n >= 24) return toast('Maximal 24 C in der Reihe.'); push(); B.st.n++; B.st.subs.push([]); B.st.bonds.push(1); draw(); const w = mw; w.scrollLeft = w.scrollWidth; };
   $('#c-minus', bk).onclick = () => { if (B.st.n <= 1) return; push(); B.st.n--; B.st.subs.pop(); B.st.bonds.pop(); if (B.sel >= B.st.n) B.sel = -1; for (let i = 0; i < B.st.n; i++) while (C.usedValence(B.st, i) > 4 && B.st.subs[i].length) B.st.subs[i].pop(); draw(); };
+  $('#v-half', bk).onclick = () => { B.skel = false; saveB(); builderView(root); };
+  $('#v-skel', bk).onclick = () => { B.skel = true; saveB(); builderView(root); };
   $('#undo', bk).onclick = () => { if (!B.hist.length) return toast('Nichts zum Rückgängigmachen.'); B.st = B.hist.pop(); B.sel = -1; draw(); };
   $('#clr', bk).onclick = () => { push(); B.st = empty(B.mode === 'auftrag' ? 1 : 3); B.sel = -1; draw(); };
   $('#pres', bk).onchange = e => { const v = e.target.value; if (v === '') return; push(); B.st = clone(PRESETS[v][1]); B.sel = -1; e.target.value = ''; draw(); };
