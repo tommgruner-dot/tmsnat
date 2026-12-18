@@ -236,7 +236,7 @@ window.QUIZ = {
     { q: 'Warum können Menschen Cellulose nicht verdauen?', o: ['β-1,4-glykosidische Bindungen, die unsere Enzyme nicht spalten', 'Sie besteht aus Fructose', 'Sie ist ein Protein', 'Sie ist wasserlöslich'], a: 0, e: 'Stärke (α-1,4) wird von Amylase gespalten, Cellulose (β-1,4) nicht.' },
     { q: 'Welche Aminosäuren sind sauer?', o: ['Asparaginsäure und Glutaminsäure', 'Lysin und Arginin', 'Glycin und Alanin', 'Serin und Threonin'], a: 0, e: 'Sie tragen eine zweite COOH-Gruppe in der Seitenkette (bei pH 7: COO⁻).' },
     { q: 'Disulfidbrücken entstehen zwischen …', o: ['zwei Cystein-Resten', 'zwei Methionin-Resten', 'Lysin und Aspartat', 'zwei Peptidbindungen'], a: 0, e: '–SH + HS– → –S–S– (Oxidation); stabilisiert die Tertiärstruktur.' },
-    { q: 'Die α-Helix gehört zur …', o: ['Sekundärstruktur', 'Primärstruktur', 'Tertiärstruktur', 'Quartärstruktur'], a: 0, e: 'Sie wird durch H-Brücken zwischen C=O und N–H des Rückgrats stabilisiert.' },
+    { q: 'Die α-Helix gehört zur …', o: ['Sekundärstruktur', 'Primärstruktur', 'Tertiärstruktur', 'Quartärstruktur'], a: 0, e: 'Sie wird durch H-Brücken zwischen C=O und N–H des Rückgrats stabilisiert.', alt: 1 },
     { q: 'Was entsteht bei der Verseifung eines Fettes mit NaOH?', o: ['Glycerin und Seifen (Na-Salze der Fettsäuren)', 'Glucose', 'Aminosäuren', 'Ester'], a: 0, e: 'Alkalische Hydrolyse der Esterbindungen.' }
   ]
 };
