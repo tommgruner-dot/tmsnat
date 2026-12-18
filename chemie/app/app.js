@@ -1250,6 +1250,66 @@ function trainerView(root) {
   root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = RTMODS.find(x => x.id === b.dataset.m); runSession(root, Array.from({ length: 10 }, () => ({ mod: m.id, gen: m.gen })), m.name, back); root.scrollIntoView(); });
 }
 
+// ================= Lernzeit & Statistik =================
+let TIME = store.get('time', { days: {}, goal: 45, block: 25 });
+let lastAct = Date.now(), blockSec = 0, lastTick = Date.now(), pauseShown = false;
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(10, (now - lastTick) / 1000); lastTick = now;
+  if (document.visibilityState !== 'visible' || now - lastAct > 90000) { if (now - lastAct > 300000) { blockSec = 0; pauseShown = false; } return; }
+  const d = dayStr(), rec = TIME.days[d] || (TIME.days[d] = { c: 0, m: 0 });
+  if (curPage === 'rechentrainer') rec.m += dt; else rec.c += dt;
+  blockSec += dt; store.set('time', TIME);
+  if (!pauseShown && blockSec >= TIME.block * 60) { pauseShown = true; showPause(); }
+}, 5000);
+function showPause() {
+  let el = $('#pausebar'); if (!el) { el = document.createElement('div'); el.id = 'pausebar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<b>${TIME.block} min am Stück gelernt – Zeit für 5 Minuten Pause.</b><span>Aufstehen, Wasser trinken, aus dem Fenster schauen. Nicht aufs Handy: Social Media stört das Abspeichern.</span><button class="btn" type="button">OK, Pause!</button>`;
+  el.hidden = false; $('button', el).onclick = () => { el.hidden = true; blockSec = 0; pauseShown = false; };
+}
+const minsOf = r => r ? (r.c + r.m) / 60 : 0;
+function statsView() {
+  $('#crumb').textContent = 'Lernstatistik';
+  const today = dayStr(), goal = TIME.goal;
+  const days = Array.from({ length: 14 }, (_, k) => { const d = addDays(today, k - 13), r = TIME.days[d]; return { d, c: r ? r.c / 60 : 0, m: r ? r.m / 60 : 0, t: minsOf(r) }; });
+  const last7 = days.slice(7), avg7 = last7.reduce((s, x) => s + x.t, 0) / 7, week = last7.reduce((s, x) => s + x.t, 0);
+  let st = 0; { let d = today; if (minsOf(TIME.days[d]) < 1) d = addDays(d, -1); while (minsOf(TIME.days[d]) >= 1) { st++; d = addDays(d, -1); } }
+  const hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`;
+  const wd = d => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(d + 'T12:00').getDay()];
+  // Säulendiagramm (SVG)
+  const W = 360, H = 200, pl = 34, pb = 26, pt = 10, maxV = Math.max(goal * 1.25, ...days.map(x => x.t), 10), ystep = maxV > 120 ? 60 : maxV > 60 ? 30 : 15;
+  const y = v => pt + (H - pt - pb) * (1 - v / maxV), bw = (W - pl - 6) / 14;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Lernminuten der letzten 14 Tage, Ziel ${goal} Minuten">`;
+  for (let v = 0; v <= maxV; v += ystep) svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${pl - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v}</text>`;
+  days.forEach((x, i) => {
+    const X = pl + i * bw + 3, w = bw - 6, top = y(x.t), hh = Math.max(0, y(0) - top);
+    if (x.t > 0) svg += `<path class="bar${x.t >= goal ? ' hit' : ''}" d="M${X},${y(0)} V${top + Math.min(4, hh)} q0,-4 4,-4 h${w - 8} q4,0 4,4 V${y(0)} Z"/>`;
+    svg += `<rect class="hb" x="${pl + i * bw}" y="${pt}" width="${bw}" height="${H - pt - pb}" data-i="${i}"/>`;
+    if (i % 2 === 1 || i === 13) svg += `<text x="${X + w / 2}" y="${H - 8}" class="ax" text-anchor="middle">${i === 13 ? 'heute' : wd(x.d)}</text>`;
+  });
+  svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/><text x="${W - 6}" y="${y(goal) - 5}" class="ax gl" text-anchor="end">Ziel ${goal} min</text></svg>`;
+  const chs = CHAPTERS.map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
+  const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
+  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
+  <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
+  <h2>Lernzeit pro Tag</h2><div class="chartwrap">${svg}<div class="tip" hidden></div></div>
+  <p class="muted">Gezählt wird nur aktive Zeit in dieser Lernplattform (Seite offen und du tippst oder scrollst). Tippe auf eine Säule für Details. Grün = Tagesziel erreicht.</p>
+  <details class="th"><summary>Als Tabelle</summary><div><table class="scroll"><thead><tr><th>Tag</th><th>Chemie</th><th>Mathe</th><th>Gesamt</th></tr></thead><tbody>${days.slice().reverse().map(x => `<tr><td>${wd(x.d)} ${x.d.slice(8)}.${x.d.slice(5, 7)}.</td><td>${Math.round(x.c)} min</td><td>${Math.round(x.m)} min</td><td>${Math.round(x.t)} min</td></tr>`).join('')}</tbody></table></div></details>
+  <h2>Dein Ziel</h2><div class="box"><p>Tagesziel in dieser Plattform:</p><div class="row">${[30, 45, 60, 90].map(g => `<button class="chip${g === goal ? ' on' : ''}" data-goal="${g}">${g} min</button>`).join('')}</div>
+  <p style="margin-top:12px">Pausen-Erinnerung nach:</p><div class="row">${[25, 45].map(b => `<button class="chip${b === TIME.block ? ' on' : ''}" data-block="${b}">${b} min</button>`).join('')}</div></div>
+  <h2>Was ist optimal?</h2><div class="box rec">
+  <p><b>Täglich statt am Wochenende pauken.</b> Viele kurze Einheiten über Monate bringen deutlich mehr als wenige lange (verteiltes Lernen, einer der am besten belegten Effekte der Lernforschung). Bis Mai sind es rund 5 Monate. Für diese Plattform sind <b>45 min am Tag</b> ein guter Richtwert: 15 min Rechentrainer und 30 min Chemie. Die anderen TMS-Untertests kommen noch dazu.</p>
+  <p><b>Pausen:</b> Nach 25 bis 45 min konzentriertem Lernen 5 min Pause, nach etwa 90 min eine längere von 15 bis 30 min. Kurze Pausen machen nachweislich wacher und weniger müde. Am besten bewegst du dich in der Pause und schaust nicht aufs Handy.</p>
+  <p><b>Wann lernen?</b> Neues und Schweres dann, wenn du am wachsten bist. Der TMS läuft morgens, also mach Probe-Simulationen ab März auch morgens. Wiederholen klappt gut am Abend, weil Schlaf das Gelernte festigt. 7 bis 9 Stunden Schlaf sind Teil des Lernplans.</p>
+  <p><b>Ein freier Tag pro Woche ist okay.</b> Die Wiederholungsabstände im Rechentrainer fangen das auf.</p></div>
+  ${chs.length ? `<h2>Trefferquote Chemie</h2><div class="acc">${chs.map(({ c, s }) => `<div><span>${c.name}</span><i class="pbar"><i style="width:${s.r / s.n * 100}%"></i></i><b>${Math.round(s.r / s.n * 100)} %</b><small>${s.n} Aufg.</small></div>`).join('')}</div>` : ''}
+  ${mods.length ? `<h2>Rechentrainer</h2><div class="acc">${mods.map(({ m, s }) => `<div><span>${m.name}</span><i class="pbar"><i style="width:${s.ok / s.seen * 100}%"></i></i><b>${Math.round(s.ok / s.seen * 100)} %</b><small>Stufe ${s.lvl}</small></div>`).join('')}</div>` : ''}`;
+  const wrap = $('.chartwrap', view), tip = $('.tip', wrap);
+  wrap.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (!r) { tip.hidden = true; return; } const x = days[+r.dataset.i]; tip.innerHTML = `<b>${wd(x.d)} ${x.d.slice(8)}.${x.d.slice(5, 7)}.</b><br>Chemie ${Math.round(x.c)} min · Mathe ${Math.round(x.m)} min<br>Gesamt ${Math.round(x.t)} min${x.t >= goal ? ' ✓ Ziel' : ''}`; tip.hidden = false; const bb = r.getBoundingClientRect(), wb = wrap.getBoundingClientRect(); tip.style.left = Math.min(wb.width - 170, Math.max(0, bb.left - wb.left + bb.width / 2 - 85)) + 'px'; });
+  view.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { TIME.goal = +b.dataset.goal; store.set('time', TIME); statsView(); });
+  view.querySelectorAll('[data-block]').forEach(b => b.onclick = () => { TIME.block = +b.dataset.block; store.set('time', TIME); statsView(); });
+}
+
 // ================= Seiten =================
 function home() {
   $('#crumb').textContent = '';
@@ -1259,7 +1319,9 @@ function home() {
   }).join('');
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
-  view.innerHTML = rtBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  const tm = minsOf(TIME.days[dayStr()]);
+  const stBlock = `<a class="stbanner" href="#statistik"><span>Lernstatistik</span><i class="pbar"><i style="width:${Math.min(100, tm / TIME.goal * 100)}%"></i></i><b>${Math.round(tm)} / ${TIME.goal} min heute</b></a>`;
+  view.innerHTML = rtBlock + stBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>`;
 }
@@ -1273,9 +1335,10 @@ const TOOLS = {
   bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' ? {} : null); if (!c) return home();
+  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' || id === 'statistik' ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
+  if (id === 'statistik') { statsView(); return; }
   if (id === 'rechentrainer') {
     $('#crumb').textContent = 'Rechentrainer';
     view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c2)">∑</div><div><h1>Rechentrainer</h1><p>Mathe für den TMSnat: täglich kurz, mit Zeitziel, nach der Formelsammlung</p></div></div><div id="rtv"></div>`;

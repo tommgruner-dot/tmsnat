@@ -167,3 +167,19 @@ svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cur
 #backbtn{margin-inline-start:auto;flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 #backbtn[hidden]{display:none}
 .backrow{margin:28px 0 12px;display:flex;justify-content:center}
+/* Statistik */
+.stbanner{display:flex;align-items:center;gap:10px;margin:-6px 0 16px;padding:10px 14px;border-radius:10px;background:var(--card);text-decoration:none;color:inherit;font-size:14px}
+.stbanner span{font-weight:700}.stbanner b{font-weight:600;white-space:nowrap}
+.pbar{display:block;flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:40px}.pbar>i{display:block;height:100%;background:var(--ok,#1e8e3e);border-radius:4px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 6px}@media(min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpis>div{background:var(--card);border-radius:10px;padding:12px 14px;display:grid;gap:4px}.kpis span{font-size:13px;color:var(--mut)}.kpis b{font:700 24px "Space Grotesk",sans-serif}
+.chartwrap{position:relative;max-width:560px}
+.chart{width:100%;height:auto;display:block}.chart .grid{stroke:var(--line);stroke-width:1}.chart .ax{font-size:11px;fill:var(--mut)}
+.chart .bar{fill:var(--c2)}.chart .bar.hit{fill:var(--ok,#1e8e3e)}.chart .goal{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}.chart .gl{fill:var(--ink);font-weight:600}
+.chart .hb{fill:transparent;cursor:pointer}
+.tip{position:absolute;top:0;width:170px;padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;pointer-events:none}
+.rec p{margin:0 0 10px}.rec p:last-child{margin:0}
+.acc{display:grid;gap:8px}.acc>div{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr auto auto;gap:10px;align-items:center;font-size:14px}.acc small{color:var(--mut);white-space:nowrap}
+#pausebar{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:grid;gap:6px;padding:14px 16px;border-radius:12px;background:var(--c5);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:520px;margin:auto}
+#pausebar span{font-size:14px;opacity:.92}#pausebar .btn{justify-self:start;background:#fff;color:#15181d;border-color:#fff}
+#pausebar[hidden]{display:none}
