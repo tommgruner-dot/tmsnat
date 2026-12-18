@@ -215,3 +215,18 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .mcard{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center;text-align:center;width:100%;min-height:130px;padding:16px;margin:6px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:1.02rem;cursor:pointer}
 .mcard.back{background:light-dark(#eef7ee,#16261a)}
 .mcard b{font-size:1.08rem}
+/* Merkkarten & Lernrhythmus */
+.rtbanner.kb{background:var(--c4)}
+.repbadge{color:#b3261e;background:color-mix(in srgb,#b3261e 12%,transparent);margin-left:6px}
+.mcard .cfront{display:block;font-weight:600}.mcard .cback{display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mcard .cexp{display:block;margin-top:6px;font-size:.92rem;opacity:.8;font-weight:400}
+.mcard .copts{text-align:left;margin:8px auto 0;padding-left:22px;font-weight:400;font-size:.95rem;list-style:upper-alpha}
+.rate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rate .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px}.rate small{font-size:11px;opacity:.75;font-weight:400}
+.rate .r0{border-color:#b3261e}.rate .r1{border-color:#c25e00}.rate .r2{border-color:#1d7a46}.rate .r3{border-color:var(--c2)}
+.cst{font-size:12px;padding:1px 7px;border-radius:4px;background:var(--line)}.s-fällig{color:#b3261e;font-weight:600}.cst.s-fällig{background:color-mix(in srgb,#b3261e 14%,transparent)}.cst.s-sicher{background:color-mix(in srgb,#1d7a46 18%,transparent)}.cst.s-neu{background:color-mix(in srgb,var(--c2) 15%,transparent)}
+.decks{display:grid;gap:8px}.deck{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.deck>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.deck small{opacity:.8}.deck .row{flex-wrap:nowrap}
+.clist details{border-bottom:1px solid var(--line);padding:8px 0}.clist summary{cursor:pointer}.clist details>div{padding:6px 0 0 8px}
+.cdone{text-align:center;padding:16px}
+@media (max-width:480px){.deck{flex-direction:column;align-items:stretch}.rate{grid-template-columns:repeat(2,1fr)}}
+.rtbanner.kb .sym{font-size:26px;min-width:44px;text-align:center}

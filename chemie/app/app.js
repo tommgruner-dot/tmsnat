@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -215,7 +215,7 @@ function nameOptions(st, correct) {
 // ================= Üben (Aufgaben-Engine) =================
 // Aufgabe: {type:'mc'|'num'|'coef', q, o, a, ans, tol, abs, unit, sol, svg}
 const NONE = 'Keine der genannten Antworten';
-function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); const o = order.map(i => it.o[i]); if (o.length === 4) o.push(NONE); return { type: 'mc', q: it.q, o, a: order.indexOf(it.a), sol: it.e, alt: !!it.alt, lvl: it.lvl }; }; }
+function fromQuiz(list) { return () => { const it = srPick(list, x => 'qz|' + hsh(x.q)); const order = shuffle(it.o.map((t, i) => i)); const o = order.map(i => it.o[i]); if (o.length === 4) o.push(NONE); return { type: 'mc', q: it.q, o, a: order.indexOf(it.a), sol: it.e, alt: !!it.alt, lvl: it.lvl, _ik: 'qz|' + hsh(it.q) }; }; }
 function mc(q, right, wrongs, sol, extra) { const o = shuffle([right].concat(wrongs.filter((w, i, a) => w !== right && a.indexOf(w) === i)).slice(0, 4)); return Object.assign({ type: 'mc', q, o: o.slice(), a: o.indexOf(right), sol }, extra || {}); }
 // mc() mischt, aber nimmt die richtige Antwort sicher mit:
 function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4); const o = shuffle([right].concat(w)); if (o.length < 5 && o.length > 2) o.push(NONE); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
@@ -277,6 +277,107 @@ function attachAsk(card, getQ, getState) {
   }
 }
 
+// ===== Lernrhythmus: Spaced Repetition für Aufgabenarten und Wissensfragen =====
+// Jede Aufgabenart (Generator) und jede feste Wissensfrage hat eine Box 0–6. Richtig → nächste Box (später wieder),
+// falsch → Box 0 und kommt nach wenigen anderen Aufgaben mit neuen Zahlen zurück. Gleiche Art nie direkt hintereinander.
+const hsh = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+let SRS = store.get('srs', {}), RECENT = store.get('recent', []), srLast = [];
+const SR_IV = [0, 10 * 60e3, 864e5, 3 * 864e5, 7 * 864e5, 14 * 864e5, 30 * 864e5];
+function srW(k) { const r = SRS[k], now = Date.now(); if (!r) return 1.5; if (r.due <= now) return r.b === 0 ? 4 : 2; return r.b <= 1 ? 0.6 : 0.25; }
+function srPick(list, keyOf, base) {
+  let cand = list.filter(x => !srLast.includes(keyOf(x))); if (!cand.length) cand = list;
+  const w = cand.map(x => (base ? base(x) : 1) * srW(keyOf(x))), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t;
+  for (let i = 0; i < cand.length; i++) { r -= w[i]; if (r < 0) return cand[i]; } return cand[cand.length - 1];
+}
+function srUpdate(k, ok) {
+  if (!k) return; const r = SRS[k] || (SRS[k] = { b: 0, n: 0, w: 0, due: 0 }); r.n++;
+  if (ok) r.b = Math.min(r.b + 1, SR_IV.length - 1); else { r.w++; r.b = 0; }
+  r.due = Date.now() + (ok ? SR_IV[r.b] : 3 * 60e3); store.set('srs', SRS);
+}
+const srNote = k => { if (k) srLast = [k].concat(srLast).slice(0, 3); };
+const srRep = k => { const r = SRS[k]; return !!(r && r.b === 0 && r.w > 0); };
+const srBase = x => (x.w || 1) * (x.alt ? 3 : 1);
+function genFresh(gen) { let q, sg; for (let i = 0; i < 8; i++) { q = gen(); sg = hsh((q.q || '') + '|' + (q.o || []).slice().sort().join('|')); if (!RECENT.includes(sg)) break; } RECENT.unshift(sg); RECENT.length = Math.min(RECENT.length, 80); store.set('recent', RECENT); return q; }
+// Wrapper für gemischte Modi: wählt die Aufgabenart innerhalb eines Kapitels nach Lernrhythmus
+const srGen = (ch, list) => () => { const s = srPick(list, x => ch + '|' + x.label, srBase); srNote(ch + '|' + s.label); const q = s.gen(); q._k = q._k || ch + '|' + s.label; q.alt = q.alt || s.alt; q.ch = q.ch || ch; return q; };
+
+// ===== Merkkarten mit Bewertung (Nochmal / Schwer / Gut / Leicht) =====
+let CSR = store.get('csr', {});
+const DAY = 864e5;
+function deckOf(id) {
+  const hand = (CARDS[id] || []).map(c => ({ f: c[0], b: c[1] }));
+  const qz = ((window.QUIZ || {})[id] || (window.PQUIZ || {})[id] || []).map(it => {
+    const opts = /nicht|trifft|Aussage|richtig|falsch|kein/i.test(it.q) || /^(keine|alle)/i.test(it.o[it.a]) ? `<ol class="copts">${it.o.map(o => `<li>${o}</li>`).join('')}</ol>` : '';
+    return { f: it.q + opts, b: `<b>${it.o[it.a]}</b>${it.e ? `<span class="cexp">${it.e}</span>` : ''}`, alt: it.alt };
+  });
+  return hand.concat(qz).map(c => Object.assign(c, { id: id + ':' + hsh(c.f + '|' + c.b), deck: id }));
+}
+const cState = id => { const c = CSR[id]; if (!c) return 'neu'; if (c.due <= Date.now()) return 'fällig'; return c.iv >= 21 ? 'sicher' : 'lernend'; };
+function cNext(id, r) {
+  const c = Object.assign({ iv: 0, e: 2.5, n: 0 }, CSR[id] || {});
+  if (r === 0) return { iv: 0, e: Math.max(1.3, c.e - 0.2), due: Date.now() + 60e3 };
+  const iv = r === 1 ? Math.max(1, c.iv * 1.2) : r === 2 ? (c.iv ? c.iv * c.e : 1) : (c.iv ? c.iv * c.e * 1.3 : 4);
+  return { iv, e: r === 1 ? Math.max(1.3, c.e - 0.15) : r === 3 ? c.e + 0.15 : c.e, due: Date.now() + iv * DAY };
+}
+function cRate(id, r) { const c = CSR[id] || { n: 0 }; CSR[id] = Object.assign(c, cNext(id, r), { n: (c.n || 0) + 1 }); store.set('csr', CSR); }
+const ivTxt = id => r => { const x = cNext(id, r); return r === 0 ? '1 min' : x.iv < 1.5 ? '1 Tag' : x.iv < 30 ? Math.round(x.iv) + ' Tage' : Math.round(x.iv / 30) + ' Mon.'; };
+const deckCount = cards => { const o = { neu: 0, 'fällig': 0, lernend: 0, sicher: 0 }; cards.forEach(c => o[cState(c.id)]++); return o; };
+function cardSession(el, cards, opts = {}) {
+  const NEW_MAX = opts.newMax || 20;
+  const due = cards.filter(c => cState(c.id) === 'fällig').sort((a, b) => CSR[a.id].due - CSR[b.id].due);
+  const fresh = shuffle(cards.filter(c => cState(c.id) === 'neu')).slice(0, NEW_MAX);
+  let queue = shuffle(due.concat(fresh)), back = false, free = false, doneN = 0;
+  function draw() {
+    if (!queue.length) {
+      const n = deckCount(cards);
+      el.innerHTML = `<div class="cdone"><b>${doneN ? 'Geschafft für heute!' : 'Gerade ist nichts fällig.'}</b><p class="muted">${doneN ? doneN + ' Karten wiederholt. ' : ''}${n.neu ? n.neu + ' neue Karten warten noch. ' : ''}Die nächsten Karten kommen, wenn sie fällig sind.</p>
+        <div class="row">${n.neu ? '<button class="btn a sm" data-c="more">20 neue Karten</button>' : ''}<button class="btn sm" data-c="free">Trotzdem alle gemischt üben</button></div></div>`;
+      el.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; if (b.dataset.c === 'more') queue = shuffle(cards.filter(c => cState(c.id) === 'neu')).slice(0, NEW_MAX); else { free = true; queue = shuffle(cards.slice()); } draw(); };
+      return;
+    }
+    const c = queue[0], st = cState(c.id), iv = ivTxt(c.id), dn = opts.deckName && c.deck ? opts.deckName(c.deck) : '';
+    el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="muted">${free ? 'Freies Üben' : 'Noch ' + queue.length + (queue.length === 1 ? ' Karte' : ' Karten')}${dn ? ' · ' + dn : ''}</span><span class="cst s-${st}">${st}</span></div>
+      <button class="mcard${back ? ' back' : ''}" data-c="flip">${back ? `<span class="cfront">${c.f}</span><span class="cback">${c.b}</span>` : `<span class="cfront">${c.f}</span><span class="muted">Erst selbst überlegen, dann tippen</span>`}</button>
+      ${back ? `<div class="rate">${['Nochmal', 'Schwer', 'Gut', 'Leicht'].map((t, r) => `<button class="btn sm r${r}" data-r="${r}"><b>${t}</b><small>${iv(r)}</small></button>`).join('')}</div>` : '<div class="row"><button class="btn a sm" data-c="flip">Umdrehen</button></div>'}`;
+    el.onclick = e => {
+      const b = e.target.closest('[data-c],[data-r]'); if (!b) return;
+      if (b.dataset.c === 'flip') { back = !back; draw(); return; }
+      if (b.dataset.r != null) {
+        const r = +b.dataset.r; cRate(c.id, r); queue.shift(); doneN++;
+        if (r === 0) queue.splice(Math.min(queue.length, 3 + rnd(0, 2)), 0, c); else if (free && r === 1) queue.splice(Math.min(queue.length, 8), 0, c);
+        back = false; draw(); if (opts.onRate) opts.onRate();
+      }
+    };
+  }
+  draw();
+}
+function toolCards(deck) { return b => { const cards = deckOf(deck); b.innerHTML = '<div class="csess"></div><p class="muted" style="margin-top:8px">Alle Merkkarten aller Kapitel findest du auch im Bereich <a href="#karten">Merkkarten</a>.</p>'; cardSession($('.csess', b), cards); }; }
+const CARD_GROUPS = () => [['Chemie', CHAPTERS.filter(c => c.id !== 'baukasten' && deckOf(c.id).length)], ['Physik', PCHAPTERS.filter(c => c.id !== 'p-mix' && deckOf(c.id).length)]];
+function cardsDue() { let n = 0; CARD_GROUPS().forEach(([, l]) => l.forEach(c => deckOf(c.id).forEach(k => { if (cState(k.id) === 'fällig') n++; }))); return n; }
+function kartenView() {
+  $('#crumb').textContent = 'Merkkarten';
+  const groups = CARD_GROUPS(), all = [], nm = id => chInfo(id).name;
+  groups.forEach(([, l]) => l.forEach(c => all.push(...deckOf(c.id))));
+  const t = deckCount(all);
+  const row = c => { const d = deckOf(c.id), n = deckCount(d), pct = Math.round((n.sicher + n.lernend * 0.5) / d.length * 100);
+    return `<div class="deck"><div><b>${c.name}</b><small>${d.length} Karten · ${n["fällig"] ? `<span class="s-fällig">${n["fällig"]} fällig</span>` : "0 fällig"} · ${n.neu} neu · ${n.sicher} sicher</small><i class="pbar"><i style="width:${pct}%"></i></i></div><div class="row"><button class="btn a sm" data-learn="${c.id}">Lernen</button><button class="btn sm" data-list="${c.id}">Übersicht</button></div></div>`; };
+  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c4)">Mk</div><div><h1>Merkkarten</h1><p>Alle Karten aus allen Kapiteln, mit Lernrhythmus</p></div></div>
+    <div class="kpis"><div><span>Fällig</span><b>${t['fällig']}</b></div><div><span>Neu</span><b>${t.neu}</b></div><div><span>Lernend</span><b>${t.lernend}</b></div><div><span>Sicher</span><b>${t.sicher}</b></div></div>
+    <p class="muted" style="max-width:65ch">So funktioniert es: Karte ansehen, selbst antworten, umdrehen, dann ehrlich bewerten. <b>Nochmal</b> kommt in derselben Runde wieder, <b>Schwer</b> bald, <b>Gut</b> und <b>Leicht</b> erst nach Tagen oder Wochen. Pro Runde kommen höchstens 20 neue Karten dazu.</p>
+    <div class="row" style="margin:8px 0 16px"><button class="btn p" data-mix="all">Alle fälligen + neue mischen</button>${groups.map(([g]) => `<button class="btn sm" data-mix="${g}">${g} gemischt</button>`).join('')}</div>
+    <div id="csess"></div>
+    ${groups.map(([g, l]) => `<h2>${g}</h2><div class="decks">${l.map(row).join('')}</div>`).join('')}`;
+  const sess = $('#csess', view);
+  const open = (cards, title) => { sess.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${title}</h3><button class="btn sm" data-close="1">Schließen</button></div><div class="cs"></div></div>`; cardSession($('.cs', sess), cards, { deckName: nm }); sess.scrollIntoView({ block: 'start' }); };
+  view.onclick = e => {
+    const b = e.target.closest('[data-mix],[data-learn],[data-list],[data-close]'); if (!b) return;
+    if (b.dataset.close) { kartenView(); return; }
+    if (b.dataset.mix) { const g = b.dataset.mix; const cards = g === 'all' ? all : groups.find(x => x[0] === g)[1].flatMap(c => deckOf(c.id)); open(cards, g === 'all' ? 'Alle Fächer gemischt' : g + ' gemischt'); }
+    else if (b.dataset.learn) open(deckOf(b.dataset.learn), nm(b.dataset.learn));
+    else if (b.dataset.list) { const d = deckOf(b.dataset.list); sess.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Übersicht: ${nm(b.dataset.list)}</h3><button class="btn sm" data-close="1">Schließen</button></div><div class="clist">${d.map(c => `<details><summary><span class="cst s-${cState(c.id)}">${cState(c.id)}</span> ${c.f.replace(/<ol[\s\S]*<\/ol>/, '')}</summary><div>${c.b}</div></details>`).join('')}</div></div>`; sess.scrollIntoView({ block: 'start' }); }
+  };
+}
+
 function practice(el, sources, chap) {
   let cur = null, srcIdx = -1, done = false, streak = 0, ast = {};
   el.innerHTML = `<div class="chips"></div><div class="qwrap"></div>`;
@@ -285,9 +386,9 @@ function practice(el, sources, chap) {
   chips.innerHTML = [['Alles gemischt', -1]].concat(hasAlt ? [['★ Altfragen-Themen', -2]] : []).concat(sources.map((s, i) => [s.label, i]).filter(([, i]) => !sources[i].hide)).map(([l, i]) => `<button class="chip${i === -1 ? ' on' : ''}${i === -2 ? ' altchip' : ''}" data-i="${i}">${esc(l)}</button>`).join('');
   chips.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; srcIdx = +b.dataset.i; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); next(); });
   function next() {
-    const wpick = list => { const w = list.map(x => (x.w || 1) * (x.alt ? 3 : 1)), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; } return list[0]; };
-    const s = srcIdx === -1 ? wpick(sources) : srcIdx === -2 ? pick(sources.filter(x => x.alt)) : sources[srcIdx];
-    cur = s.gen(); if (cur.type === 'num' && !store.get('typeIn', false)) cur = toMC(cur); cur.ch = s.ch || chap; cur.alt = cur.alt || s.alt; done = false; draw();
+    const keyOf = x => chap + '|' + x.label;
+    const s = srcIdx === -1 ? srPick(sources, keyOf, srBase) : srcIdx === -2 ? srPick(sources.filter(x => x.alt), keyOf) : sources[srcIdx];
+    srNote(keyOf(s)); cur = genFresh(s.gen); cur._k = cur._k || keyOf(s); srNote(cur._k); srNote(cur._ik); cur.rep = srRep(cur._ik || cur._k); if (cur.type === 'num' && !store.get('typeIn', false)) cur = toMC(cur); cur.ch = s.ch || chap; cur.alt = cur.alt || s.alt; done = false; draw();
   }
   function draw() {
     const q = cur; const st = stats[cur.ch] || { r: 0, n: 0 };
@@ -296,7 +397,7 @@ function practice(el, sources, chap) {
     else if (q.type === 'num') body = `<form class="numin"><input type="text" inputmode="decimal" id="ans-${chap}" autocomplete="off" aria-label="Antwort" placeholder="Zahl"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form><p class="muted">Komma oder Punkt; Zehnerpotenz als 1e-3 oder 10^-3.</p>`;
     else if (q.type === 'coef') body = `<form><div class="coef">${q.sp.map((s, i) => (i === q.left ? '<span>→</span>' : i ? '<span>+</span>' : '') + `<input type="text" inputmode="numeric" data-k="${i}" aria-label="Koeffizient ${i + 1}" value=""><span>${s}</span>`).join('')}</div><p class="muted">Leeres Feld zählt als 1.</p><button class="btn p">Prüfen</button></form>`;
     wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span><button class="chip tmode">${store.get('typeIn', false) ? 'Modus: selbst eintippen' : 'Modus: 5 Antworten wie im Test'}</button></div>
-      ${q.lvl ? `<span class="lvbadge l${q.lvl}">Schwierigkeit ${q.lvl}</span>` : ''}${q.alt ? '<span class="altbadge">Altfragen-Thema</span>' : ''}${q.svg ? `<div class="molwrap" style="margin:8px 0">${q.svg}</div>` : ''}<div class="q">${q.q}</div>${body}<div class="fbw"></div></div>`;
+      ${q.lvl ? `<span class="lvbadge l${q.lvl}">Schwierigkeit ${q.lvl}</span>` : ''}${q.alt ? '<span class="altbadge">Altfragen-Thema</span>' : ''}${q.rep ? '<span class="altbadge repbadge">Wiederholung: letztes Mal falsch</span>' : ''}${q.svg ? `<div class="molwrap" style="margin:8px 0">${q.svg}</div>` : ''}<div class="q">${q.q}</div>${body}<div class="fbw"></div></div>`;
     const card = $('.qcard', wrap);
     card.addEventListener('click', e => { if (e.target.closest('.tmode')) { store.set('typeIn', !store.get('typeIn', false)); toast(store.get('typeIn', false) ? 'Rechenaufgaben: Ergebnis selbst eintippen' : 'Rechenaufgaben: 5 Antworten wie im TMSnat'); next(); return; } const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
     const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!done) answer(); });
@@ -313,7 +414,7 @@ function practice(el, sources, chap) {
       const g = v.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; });
       if (ok && g > 1) q.sol = 'Stimmt – aber kürze noch durch ' + g + '. ' + q.sol;
     }
-    done = true; addStat(q.ch, ok, q.alt); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
+    done = true; addStat(q.ch, ok, q.alt); srUpdate(q._k, ok); srUpdate(q._ik, ok); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
     $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
     $('.nx', wrap).addEventListener('click', next);
     $('.nx', wrap).focus({ preventScroll: true });
@@ -1198,22 +1299,6 @@ const CARDS = {
     ['C : N im Proteinrückgrat?', '2 : 1'], ['Warum ist die Peptidbindung starr?', 'Resonanz → partieller Doppelbindungscharakter'], ['Was stabilisiert die Tertiärstruktur?', 'H-Brücken, Ionenbindungen, Van-der-Waals, Dipol-Dipol, Disulfidbrücken'], ['Säure/Base-Denaturierung stört vor allem …', 'Ionenbindungen'],
     ['Gesättigte Fettsäuren (Namen)?', 'Palmitinsäure (C16), Stearinsäure (C18)'], ['Linolsäure?', 'C18, 2 Doppelbindungen, ω-6'], ['Fett =', 'Glycerin + 3 Fettsäuren (Esterbindungen)'], ['Kernseife / Schmierseife?', 'mit NaOH (fest) / mit KOH (flüssig)'], ['Transfette?', 'trans-Doppelbindungen, beim Härten entstanden, ungesund']]
 };
-function toolCards(deck) {
-  return b => {
-    const cards = CARDS[deck]; let order = shuffle(cards.map((c, i) => i)), k = 0, back = false;
-    function draw() {
-      const c = cards[order[k]];
-      b.innerHTML = `<p class="muted">Karte ${k + 1} / ${cards.length}. Erst selbst überlegen, dann umdrehen.</p>
-        <button class="mcard${back ? ' back' : ''}" id="mc">${back ? `<span class="muted">${c[0]}</span><b>${c[1]}</b>` : `<b>${c[0]}</b><span class="muted">Tippen zum Umdrehen</span>`}</button>
-        <div class="row"><button class="btn sm" id="mc-p">← Zurück</button><button class="btn sm a" id="mc-n">Weiter →</button><button class="btn sm" id="mc-s">Mischen</button></div>`;
-      $('#mc', b).onclick = () => { back = !back; draw(); };
-      $('#mc-n', b).onclick = () => { k = (k + 1) % cards.length; back = false; draw(); };
-      $('#mc-p', b).onclick = () => { k = (k - 1 + cards.length) % cards.length; back = false; draw(); };
-      $('#mc-s', b).onclick = () => { order = shuffle(order); k = 0; back = false; draw(); };
-    }
-    draw();
-  };
-}
 // ===== Chemie-Textbook: Säuren & Basen, Puffer, Titration, Wasserhärte, Redox, Osmose, Löslichkeit =====
 const ACID_S = ['HCl', 'HBr', 'HI', 'HNO₃', 'H₂SO₄'], ACID_W = ['HF', 'H₃PO₄', 'CH₃COOH', 'HCOOH', 'H₂CO₃', 'NH₄⁺', 'H₂PO₄⁻', 'HCO₃⁻'];
 const BASE_S = ['NaOH', 'KOH', 'OH⁻'], BASE_W = ['NH₃', 'CH₃COO⁻', 'HCO₃⁻', 'CO₃²⁻', 'HPO₄²⁻', 'F⁻'];
@@ -2378,6 +2463,8 @@ function mergeAll(remote) {
   const rr = remote.rt || {}, mods = Object.assign({}, RTS.mods); for (const [k, v] of Object.entries(rr.mods || {})) if (!mods[k] || (v.seen || 0) > (mods[k].seen || 0)) mods[k] = v;
   RTS = { mods, days: mergeMax(RTS.days, rr.days, ['min', 'n', 'r']) };
   const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
+  const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
+  SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
 function markDirty() { SYNC.dirty = true; if (!SYNC.timer) SYNC.timer = setTimeout(flushSync, 15000); }
@@ -2385,7 +2472,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, rt: RTS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
@@ -2474,7 +2561,7 @@ function tagesmixView() {
   <div class="box tmbox" id="tmprog">${tmProg()}</div>
   <p class="muted" style="max-width:65ch">Kapitel, in denen du noch unsicher bist, kommen öfter dran (gerade: ${weak.slice(0, 2).map(x => CHAPTERS.find(c => c.id === x.id).name).join(' und ')}). Altfragen-Themen zählen dreifach. Plane etwa 1,5 min pro Aufgabe ein, so viel Zeit hast du auch im Test.</p><div id="pm"></div>`;
   const wp = list => { const w = list.map(x => x.alt ? 3 : 1), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; } return list[0]; };
-  const src = TM_CH.map(id => ({ label: CHAPTERS.find(c => c.id === id).name, ch: id, w: chLevel(stats[id])[2], gen: () => { const s = wp(SOURCES[id]); const q = s.gen(); q.alt = q.alt || s.alt; return q; } }));
+  const src = TM_CH.map(id => ({ label: CHAPTERS.find(c => c.id === id).name, ch: id, w: chLevel(stats[id])[2], gen: srGen(id, SOURCES[id]) }));
   practice($('#pm'), src, 'mix');
 }
 function standHTML() {
@@ -2513,12 +2600,13 @@ function home() {
     <div class="spark" aria-hidden="true">${t7.map((x, i) => `<i style="height:${Math.max(4, x.t / mx * 100)}%"${i === 6 ? ' class="now"' : ''}></i>`).join('')}</div>
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
   const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
+  const cdue = cardsDue(); const kBlock = `<a class="rtbanner kb" href="#karten"><span class="sym">Mk</span><span><b>Merkkarten · ${cdue ? cdue + ' fällig' : 'nichts fällig'}</b><br><span>Alle Karten aus Chemie und Physik, mit Lernrhythmus: schwere Karten kommen öfter.</span></span></a>`;
   const subj = store.get('subj', 'chemie');
   const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
   const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
-  view.innerHTML = rtBlock + tmBlock + `<section class="hero">${tabs}${heroInner}</section>
+  view.innerHTML = rtBlock + tmBlock + kBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
   view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
@@ -2533,10 +2621,11 @@ const TOOLS = {
   bio: [['Merkkarten: Zucker, Aminosäuren, Fette', toolCards('bio')], ['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = chInfo(id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' ? {} : null); if (!c) return home();
+  const c = chInfo(id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' || id === 'karten' ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }
+  if (id === 'karten') { kartenView(); return; }
   if (id === 'tagesmix') { $('#crumb').textContent = 'Tagesmix'; tagesmixView(); return; }
   if (id === 'rechentrainer') {
     $('#crumb').textContent = 'Rechentrainer';
@@ -2548,21 +2637,22 @@ function chapter(id) {
   }
   if (id === 'p-mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Physik-Aufgaben aus allen Kapiteln durcheinander, wie im Test. Altfragen-Themen kommen öfter.</p><div id="pm"></div>';
-    const byCh = Object.keys(PSOURCES).map(ch => ({ label: chInfo(ch).name, gen: () => { const s = pick(PSOURCES[ch]); const q = s.gen(); q.alt = q.alt || s.alt; return q; }, ch }));
-    const alts = []; Object.entries(PSOURCES).forEach(([ch, list]) => list.forEach(s => { if (s.alt) alts.push({ gen: s.gen, ch }); }));
-    byCh.push({ label: 'Altfragen Physik', gen: () => { const s = pick(alts); const q = s.gen(); q.alt = 1; q.ch = s.ch; return q; }, alt: 1, hide: 1, ch: 'p-mix' });
+    const byCh = Object.keys(PSOURCES).map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, PSOURCES[ch]), ch }));
+    const alts = []; Object.entries(PSOURCES).forEach(([ch, list]) => list.forEach(s => { if (s.alt) alts.push({ label: s.label, gen: s.gen, ch }); }));
+    byCh.push({ label: 'Altfragen Physik', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'p-mix' });
     practice($('#pm'), byCh, 'p-mix'); return;
   }
   if (id === 'mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Aufgaben aus allen Kapiteln durcheinander – so wie im Test. Wähle oben ein Kapitel, wenn du gezielt üben willst.</p><div id="pm"></div>';
     const all = []; Object.entries(SOURCES).forEach(([ch, list]) => list.forEach(s => all.push({ label: s.label, gen: s.gen, ch })));
-    const byCh = Object.keys(SOURCES).map(ch => ({ label: CHAPTERS.find(x => x.id === ch).name, gen: () => { const s = pick(SOURCES[ch]); return s.gen(); }, ch }));
+    const byCh = Object.keys(SOURCES).map(ch => ({ label: CHAPTERS.find(x => x.id === ch).name, gen: srGen(ch, SOURCES[ch]), ch }));
     const alts = [];
     Object.values(SOURCES).forEach((list, k) => list.forEach(s => { if (s.alt) alts.push({ label: s.label, gen: s.gen, ch: Object.keys(SOURCES)[k], alt: 1 }); }));
-    if (alts.length) byCh.push({ label: 'Altfragen aller Kapitel', gen: () => { const s = pick(alts); const q = s.gen(); q.ch = s.ch; return q; }, alt: 1, hide: 1, ch: 'mix' });
+    if (alts.length) byCh.push({ label: 'Altfragen aller Kapitel', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'mix' });
     practice($('#pm'), byCh, 'mix'); return;
   }
-  const th = THEORY[id] || [], tools = TOOLS[id] || [];
+  const th = THEORY[id] || [], tools = (TOOLS[id] || []).slice();
+  if (!tools.some(t => /^Merkkarten/.test(t[0])) && deckOf(id).length) tools.unshift([`Merkkarten (${deckOf(id).length})`, toolCards(id)]);
   view.innerHTML = headerHTML + `<nav class="sec"><a href="#${id}" data-go="v">Verstehen</a>${tools.length ? `<a href="#${id}" data-go="w">Werkzeug</a>` : ''}<a href="#${id}" data-go="u">Üben</a></nav>
     <section id="s-v"><h2>Verstehen</h2>${th.map(([t, h], i) => `<details class="th" ${i === 0 ? 'open' : ''}><summary>${t}</summary><div>${h}</div></details>`).join('')}</section>
     ${tools.length ? `<section id="s-w"><h2>Werkzeug</h2>${tools.map(([t], i) => `<h3>${t}</h3><div class="box" id="tool${i}"></div>`).join('')}</section>` : ''}
