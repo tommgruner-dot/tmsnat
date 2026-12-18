@@ -222,7 +222,7 @@ function practice(el, sources, chap) {
   chips.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; srcIdx = +b.dataset.i; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); next(); });
   function next() {
     const s = srcIdx < 0 ? pick(sources) : sources[srcIdx];
-    cur = s.gen(); cur.ch = s.ch || chap; done = false; draw();
+    cur = s.gen(); if (cur.type === 'num' && !store.get('typeIn', false)) cur = toMC(cur); cur.ch = s.ch || chap; done = false; draw();
   }
   function draw() {
     const q = cur; const st = stats[cur.ch] || { r: 0, n: 0 };
@@ -230,10 +230,10 @@ function practice(el, sources, chap) {
     if (q.type === 'mc') body = `<div class="opts">${q.o.map((t, i) => `<button data-o="${i}"><span class="abc">${'ABCDE'[i]}</span>${t}</button>`).join('')}</div>`;
     else if (q.type === 'num') body = `<form class="numin"><input type="text" inputmode="decimal" id="ans-${chap}" autocomplete="off" aria-label="Antwort" placeholder="Zahl"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form><p class="muted">Komma oder Punkt; Zehnerpotenz als 1e-3 oder 10^-3.</p>`;
     else if (q.type === 'coef') body = `<form><div class="coef">${q.sp.map((s, i) => (i === q.left ? '<span>→</span>' : i ? '<span>+</span>' : '') + `<input type="text" inputmode="numeric" data-k="${i}" aria-label="Koeffizient ${i + 1}" value=""><span>${s}</span>`).join('')}</div><p class="muted">Leeres Feld zählt als 1.</p><button class="btn p">Prüfen</button></form>`;
-    wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span></div>
+    wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span><button class="chip tmode">${store.get('typeIn', false) ? 'Modus: selbst eintippen' : 'Modus: 5 Antworten wie im Test'}</button></div>
       ${q.svg ? `<div class="molwrap" style="margin:8px 0">${q.svg}</div>` : ''}<div class="q">${q.q}</div>${body}<div class="fbw"></div></div>`;
     const card = $('.qcard', wrap);
-    card.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
+    card.addEventListener('click', e => { if (e.target.closest('.tmode')) { store.set('typeIn', !store.get('typeIn', false)); toast(store.get('typeIn', false) ? 'Rechenaufgaben: Ergebnis selbst eintippen' : 'Rechenaufgaben: 5 Antworten wie im TMSnat'); next(); return; } const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
     const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!done) answer(); });
   }
   function answer(o) {
@@ -467,12 +467,225 @@ G.fatty = () => {
   return { type: 'num', q: `Wie viele H-Atome hat ${f[0]} (C${f[1]}:${f[2].length}, eine Carbonsäure)?`, ans: 2 * f[1] - 2 * f[2].length, abs: 0, sol: `Gesättigte Fettsäure CₙH₂ₙO₂ → ${2 * f[1]} H; jede Doppelbindung −2 H → ${2 * f[1] - 2 * f[2].length}.` };
 };
 
+// ================= TMSnat-Stil: Säure-Base & Rechnen =================
+// Aufgaben mit 5 Antworten, Zahlenangaben in M / mM / µM, Massen im Aufgabentext, typische Fehler als falsche Antworten.
+const MM = Object.assign({ He: 4, Li: 7, Be: 9, B: 11, Ne: 20, Mg: 24, Al: 27, Si: 28, P: 31, Ar: 40, Mn: 55, Fe: 56, Co: 59, Ni: 59, Cu: 64, Zn: 65, Ag: 108, Ba: 137, Pb: 207, Hg: 201, Au: 197, Cr: 52, Pt: 195, K: 39, Ca: 40, Na: 23, Br: 80, I: 127 }, C.MASS);
+function parseFormula(s) {
+  s = s.replace(/\s/g, '').replace(/[₀-₉]/g, d => SUBD.indexOf(d));
+  const tot = {};
+  for (let p of s.split(/[·*.]/)) {
+    let mult = 1; const m0 = p.match(/^(\d+)(.*)$/); if (m0) { mult = +m0[1]; p = m0[2]; }
+    const stack = [{}]; let i = 0;
+    while (i < p.length) {
+      const ch = p[i];
+      if (ch === '(') { stack.push({}); i++; }
+      else if (ch === ')') { i++; let num = ''; while (/\d/.test(p[i] || '')) num += p[i++]; if (stack.length < 2) throw new Error('Klammern passen nicht'); const t = stack.pop(), k = +(num || 1); for (const e in t) stack[stack.length - 1][e] = (stack[stack.length - 1][e] || 0) + t[e] * k; }
+      else { const m = p.slice(i).match(/^([A-Z][a-z]?)(\d*)/); if (!m) throw new Error('Unbekanntes Zeichen bei „' + p.slice(i) + '“'); if (!MM[m[1]]) throw new Error('Element „' + m[1] + '“ nicht in der Tabelle'); const t = stack[stack.length - 1]; t[m[1]] = (t[m[1]] || 0) + +(m[2] || 1); i += m[0].length; }
+    }
+    if (stack.length !== 1) throw new Error('Klammern passen nicht');
+    for (const e in stack[0]) tot[e] = (tot[e] || 0) + stack[0][e] * mult;
+  }
+  return tot;
+}
+const massOf = f => { const t = parseFormula(f); return Object.keys(t).reduce((s, e) => s + t[e] * MM[e], 0); };
+const subF = f => f.replace(/\d/g, d => SUBD[d]);
+const nice = x => Math.abs(x - Number(x.toPrecision(2))) < 1e-9 * Math.max(1, Math.abs(x));
+function fmtC(c) { // Konzentration wie im Test: M, mM oder µM
+  if (c >= 0.1 && Math.random() < .8) return fmt(c) + ' M';
+  if (c >= 1e-4) return fmt(c * 1000) + ' mM';
+  return fmt(c * 1e6) + ' µM';
+}
+const fmtV = ml => ml >= 1000 && ml % 1000 === 0 ? fmt(ml / 1000) + ' l' : fmt(ml) + ' ml';
+// Zahl-Aufgabe in 5 Antworten umwandeln (typische Fehler zuerst)
+function toMC(q) {
+  const show = x => fmt(x, 4) + (q.unit ? ' ' + q.unit : '');
+  const right = show(q.ans);
+  let cands = (q.wrong || []).filter(x => isFinite(x) && x >= 0 || (q.abs != null && isFinite(x)));
+  if (q.abs != null) cands = cands.concat([q.ans + 1, q.ans - 1, q.ans + 2, q.ans - 2, q.ans + 0.5, q.ans + 3]);
+  else cands = cands.concat([q.ans * 10, q.ans / 10, q.ans * 2, q.ans / 2, q.ans * 100, q.ans / 100, q.ans * 3]);
+  if (q.abs != null && q.ans >= 0) cands = cands.filter(x => x >= 0);
+  if (q.abs == null && q.ans > 0) cands = cands.filter(x => x > 0);
+  const seen = new Set([right]), w = [];
+  for (const x of cands) { const s = show(x); if (!seen.has(s)) { seen.add(s); w.push(s); } if (w.length >= 4) break; }
+  let o = shuffle([right].concat(w)), a = o.indexOf(right);
+  if (Math.random() < .1) { o[a] = NONE; o = o.filter(x => x !== NONE).concat([NONE]); a = o.length - 1; return Object.assign({}, q, { type: 'mc', o, a, sol: 'Richtig wäre ' + right + '. Diese Zahl stand nicht zur Auswahl → „Keine der genannten Antworten“. ' + (q.sol || '') }); }
+  return Object.assign({}, q, { type: 'mc', o, a });
+}
+
+const PARTNER = { acid: [['NaOH', 1], ['KOH', 1], ['NaOH', 1]], base: [['HCl', 1], ['HNO₃', 1], ['H₂SO₄', 2]] };
+const VOLS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 90, 100, 120, 150, 200, 250, 300];
+function comboFor(n, kind, exclude) { // n in mmol, liefert "V ml c M Formel"
+  for (let t = 0; t < 80; t++) {
+    const [f, z] = pick(PARTNER[kind]), V = pick(VOLS), c = n / (V * z);
+    if (c > 0 && c <= 6 && nice(c * 1000) && c * 1000 >= 0.5) { const s = `${fmtV(V)} ${fmtC(c)} ${f}`; if (!exclude || !exclude.has(s)) return s; }
+  }
+  return null;
+}
+G.neutCompare = () => {
+  const T = pick([['Salzsäure', 'HCl', 1, 'acid'], ['Salpetersäure', 'HNO₃', 1, 'acid'], ['Schwefelsäure', 'H₂SO₄', 2, 'acid'], ['Natronlauge', 'NaOH', 1, 'base'], ['Magnesiumhydroxid-Lösung (wenn es vollständig löslich wäre)', 'Mg(OH)₂', 2, 'base']]);
+  const V = pick([20, 25, 40, 50, 60, 100]), c = pick([0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5]), n = V * c * T[2];
+  const partnerKind = T[3] === 'acid' ? 'acid' : 'base';
+  const seen = new Set(), right = comboFor(n, partnerKind, seen); if (!right) return G.neutCompare(); seen.add(right);
+  const wr = [];
+  for (const f of shuffle([0.5, 2, 10, 0.1, 1.5, 3, 0.25, 4])) { const s = comboFor(n * f, partnerKind, seen); if (s) { seen.add(s); wr.push(s); } if (wr.length === 4) break; }
+  const ion = T[3] === 'acid' ? 'H⁺' : 'OH⁻', other = T[3] === 'acid' ? 'OH⁻' : 'H⁺';
+  return mc4(`Womit lassen sich ${V} ml einer ${fmtC(c)} ${T[0]} (${T[1]}) neutralisieren?`, right, wr, `Neutral heißt n(${ion}) = n(${other}). Hier: ${V} ml · ${fmt(c)} mol/l${T[2] > 1 ? ' · 2' : ''} = ${fmt(n)} mmol ${ion}. Rechne für jede Antwort V · c · (Zahl der H⁺ bzw. OH⁻ pro Teilchen) aus – nur ${right} ergibt ebenfalls ${fmt(n)} mmol. Achtung: mM = mmol/l, H₂SO₄ gibt 2 H⁺ ab.`);
+};
+G.mixPH = () => {
+  const V = pick([10, 20, 25, 50, 100]), c2 = pick([0.1, 0.2, 0.3, 0.4, 0.5]), k = rnd(1, 2), acidEx = Math.random() < .6;
+  const ex = 2 * 10 ** -k; // Überschuss vor dem Mischen (mol/l), nach Verdopplung des Volumens 10^-k
+  const cA = acidEx ? c2 + ex : c2, cB = acidEx ? c2 : c2 + ex;
+  if (!nice(cA) || !nice(cB)) return G.mixPH();
+  const pH = acidEx ? k : 14 - k;
+  const wrong = acidEx ? [-lg(ex), -lg(cA), 14 - k, 7, k + 1] : [14 + lg(ex), 14 + lg(cB), k, 7, 13 - k];
+  return { type: 'num', q: `${V} ml Salzsäure (${fmtC(cA)}) und ${V} ml Natronlauge (${fmtC(cB)}) werden gemischt. Welchen pH-Wert hat die Mischung?`, ans: pH, abs: 0.05, wrong,
+    sol: `H⁺ und OH⁻ neutralisieren sich 1 : 1. Überschuss: ${fmt(Math.abs(cA - cB))} mol/l · ${V} ml = ${fmt(ex * V)} mmol ${acidEx ? 'H⁺' : 'OH⁻'}. Das Volumen verdoppelt sich auf ${2 * V} ml → c = 10${sup(-k)} mol/l → ${acidEx ? 'pH = ' + k : 'pOH = ' + k + ', pH = ' + (14 - k)}. Häufiger Fehler: das neue Gesamtvolumen vergessen.` };
+};
+G.addWater = () => {
+  const acid = Math.random() < .55, V0 = pick([0.5, 1, 2, 40, 100]), unitL = V0 < 10;
+  const Vtxt = unitL ? fmt(V0) + ' l' : V0 + ' ml', u = unitL ? 'l' : 'ml';
+  if (acid && Math.random() < .15) {
+    const a = rnd(3, 5), b = rnd(8, 9), F = 10 ** (b - a);
+    const o = shuffle([...new Set([V0 * (F - 1), V0 * F, V0 * (b - a), V0 * 10, V0 * (F + 1), V0 * 100].map(x => fmt(x) + ' ' + u))].slice(0, 4)).concat([NONE]);
+    return { type: 'mc', q: `Wie viel Wasser musst du ${Vtxt} Salzsäure mit pH ${a} hinzufügen, um pH ${b} zu erhalten?`, o, a: 4, sol: `Falle: Durch Verdünnen einer Säure kommt der pH-Wert der 7 nur beliebig nahe, wird aber nie basisch (das Wasser selbst liefert 10⁻⁷ mol/l H⁺). Also: keine der Zahlen.` };
+  }
+  const d = rnd(1, 3), a = acid ? rnd(1, 4 - (d > 2 ? 1 : 0)) : rnd(11, 13), b = acid ? a + d : a - d;
+  if ((acid && b >= 7) || (!acid && b <= 7)) return G.addWater();
+  const F = 10 ** d, ans = V0 * (F - 1);
+  return { type: 'num', q: `${Vtxt} ${acid ? 'Salzsäure' : 'Natronlauge'} mit pH ${a} sollen durch Zugabe von Wasser auf pH ${b} gebracht werden. Wie viel Wasser muss man hinzufügen?`, ans, unit: u, wrong: [V0 * F, V0 * (F + 1), V0 * d, V0 * F / 10 - V0, V0 * 2 * d],
+    sol: `${d} pH-Stufe(n) = Verdünnung um 10${sup(d)} = ${fmt(F)}. Endvolumen: ${fmt(V0)} · ${fmt(F)} = ${fmt(V0 * F)} ${u}. Hinzufügen muss man nur die Differenz: ${fmt(V0 * F)} − ${fmt(V0)} = ${fmt(ans)} ${u}. (Gerne als Falle: das Endvolumen statt der zugegebenen Menge.)` };
+};
+const SALTS = [['Calciumnitrat', 'Ca(NO3)2', 1, 2, 'Ca²⁺', 'NO₃⁻'], ['Natriumphosphat', 'Na3PO4', 3, 1, 'Na⁺', 'PO₄³⁻'], ['Magnesiumchlorid', 'MgCl2', 1, 2, 'Mg²⁺', 'Cl⁻'], ['Kaliumsulfat', 'K2SO4', 2, 1, 'K⁺', 'SO₄²⁻'], ['Aluminiumsulfat', 'Al2(SO4)3', 2, 3, 'Al³⁺', 'SO₄²⁻'], ['Calciumchlorid', 'CaCl2', 1, 2, 'Ca²⁺', 'Cl⁻'], ['Ammoniumsulfat', '(NH4)2SO4', 2, 1, 'NH₄⁺', 'SO₄²⁻'], ['Natriumcarbonat', 'Na2CO3', 2, 1, 'Na⁺', 'CO₃²⁻']];
+G.saltIons = () => {
+  const [nm, f, a, b, ca, an] = pick(SALTS), t = rnd(0, 2), c = pick([0.005, 0.01, 0.02, 0.05, 0.1, 0.2]);
+  if (t === 0) return { type: 'num', q: `Welche Gesamtionenkonzentration hat eine ${fmtC(c)} ${nm}-Lösung (${subF(f)}, vollständig dissoziiert)?`, ans: c * (a + b), unit: 'mol/l', wrong: [c, c * a, c * b, c * (a + b + 1), c * 2],
+    sol: `${subF(f)} → ${a > 1 ? a + ' ' : ''}${ca} + ${b > 1 ? b + ' ' : ''}${an}: ${a + b} Ionen pro Formeleinheit → ${fmt(c)} · ${a + b} = ${fmt(c * (a + b))} mol/l.` };
+  const V = pick([100, 200, 250, 400, 500]);
+  if (t === 1) { const ca_ = c * b; return { type: 'num', q: `In ${V} ml einer ${nm}-Lösung beträgt die Anionenkonzentration (${an}) ${fmt(ca_)} mol/l. Welche Stoffmenge ${nm} ist gelöst?`, ans: c * V, unit: 'mmol', wrong: [ca_ * V, ca_ * V * b, c * V * (a + b), c, ca_ * V / (a + b)],
+    sol: `Pro ${subF(f)} entstehen ${b} ${an}. c(Salz) = ${fmt(ca_)} ÷ ${b} = ${fmt(c)} mol/l. n = c · V = ${fmt(c)} mol/l · ${V} ml = ${fmt(c * V)} mmol.` }; }
+  return { type: 'num', q: `Wie groß ist die Konzentration der Kationen (${ca}) in einer ${fmtC(c)} ${nm}-Lösung?`, ans: c * a, unit: 'mol/l', wrong: [c, c * (a + b), c * b, c * a * 2], sol: `Pro Formeleinheit ${a} ${ca} → ${fmt(c)} · ${a} = ${fmt(c * a)} mol/l.` };
+};
+const MMQ = [['Acetat', 'CH3COO', 'CH₃COO⁻'], ['Ammoniumnitrat', 'NH4NO3'], ['Phosphorsäure', 'H3PO4'], ['Magnesiumphosphat', 'Mg3(PO4)2'], ['Calciumcarbonat', 'CaCO3'], ['Natriumhydrogencarbonat', 'NaHCO3'], ['Kaliumsulfat', 'K2SO4'], ['Ammoniumsulfat', '(NH4)2SO4'], ['Dinatriumhydrogenphosphat', 'Na2HPO4'], ['Kaliumdihydrogenphosphat', 'KH2PO4'], ['Calciumnitrat', 'Ca(NO3)2'], ['Lactat', 'C3H5O3', 'C₃H₅O₃⁻ (Milchsäure-Anion)'], ['Hydrogencarbonat', 'HCO3', 'HCO₃⁻'], ['Schwefelsäure', 'H2SO4'], ['Aluminiumsulfat', 'Al2(SO4)3']];
+G.molarStem = () => {
+  const [nm, f, disp] = pick(MMQ), M = massOf(f), els = Object.keys(parseFormula(f));
+  const extra = shuffle(['H', 'C', 'N', 'O', 'Na', 'S', 'P', 'K', 'Cl', 'Ca', 'Mg'].filter(e => !els.includes(e))).slice(0, 3);
+  const given = shuffle(els.concat(extra)).map(e => `${e}: ${MM[e]}`).join(', ');
+  const noPar = f.includes('(') ? massOf(f.replace(/\)(\d)/, ')')) : M + 16;
+  const n = Math.random() < .35 ? pick([2, 3, 0.5]) : 1;
+  const ans = M * n;
+  return { type: 'num', q: n === 1 ? `Wie groß ist die molare Masse von ${nm}${disp ? ' (' + disp + ')' : ''}?<br><span class="muted">Molare Massen in g/mol: ${given}</span>` : `Welche Masse haben ${fmt(n)} mol ${nm}?<br><span class="muted">Molare Massen in g/mol: ${given}</span>`,
+    ans, unit: n === 1 ? 'g/mol' : 'g', abs: 0.5, wrong: [noPar * n, (M + 1) * n, (M - 1) * n, M, (M + 16) * n, (M - 16) * n],
+    sol: `${disp || subF(f)}: ${Object.entries(parseFormula(f)).map(([e, k]) => `${k > 1 ? k + '·' : ''}${MM[e]} (${e})`).join(' + ')} = ${fmt(M)} g/mol${n !== 1 ? ` → · ${fmt(n)} mol = ${fmt(ans)} g` : ''}. ${f.includes('(') ? 'Index hinter der Klammer gilt für alles in der Klammer!' : ''}${disp && /⁻/.test(disp) ? ' Das abgegebene H⁺ fehlt im Anion (z. B. Acetat 59 statt Essigsäure 60).' : ''}` };
+};
+G.ionCount = () => {
+  const p = rnd(2, 6), V = pick([['1 µl', 1e-6], ['1 ml', 1e-3], ['10 µl', 1e-5], ['1 l', 1]]), N = 10 ** -p * V[1] * 6e23;
+  return { type: 'num', q: `Wie viele H⁺-Ionen enthält ${V[0]} einer Lösung mit pH ${p}?`, ans: N, tol: 0.01, wrong: [10 ** -p, N * 1000, N / 1000, 10 ** -p * V[1], N * 10],
+    sol: `[H⁺] = 10${sup(-p)} mol/l · ${fmt(V[1])} l = ${fmt(10 ** -p * V[1])} mol · 6 · 10²³ /mol = ${fmt(N)} Ionen.` };
+};
+G.weakBase = () => {
+  const c = pick([0.1, 0.01, 0.001]), m = -lg(c);
+  if (Math.random() < .5) {
+    const pKs = pick([9.2, 9.25]), pKb = 14 - pKs, pOH = (pKb + m) / 2, pH = 14 - pOH;
+    return { type: 'num', q: `Welchen pH-Wert hat eine Ammoniaklösung mit c = ${fmtC(c)}? (pKs von NH₄⁺ = ${fmt(pKs)})`, ans: pH, abs: 0.06, wrong: [pOH, (pKs + m) / 2, 14 - m, pKs, (pKs - m) / 2],
+      sol: `NH₃ ist eine schwache Base: erst pKb = 14 − pKs = ${fmt(pKb)}. pOH = ½ · (pKb − lg c) = ½ · (${fmt(pKb)} + ${m}) = ${fmt(pOH)}. pH = 14 − pOH = ${fmt(pH)}.` };
+  }
+  const pKb = pick([4.75, 4.8]), pKs = 14 - pKb, pH = (pKs + m) / 2;
+  return { type: 'num', q: `Der pKB-Wert von NH₃ beträgt ${fmt(pKb)}. Welchen pH-Wert hat eine ${fmtC(c)} NH₄⁺-Lösung (z. B. NH₄Cl)?`, ans: pH, abs: 0.06, wrong: [(pKb + m) / 2, 14 - (pKb + m) / 2, pKs, pKb, m],
+    sol: `NH₄⁺ ist die konjugierte schwache Säure: pKs = 14 − ${fmt(pKb)} = ${fmt(pKs)}. pH = ½ · (pKs − lg c) = ½ · (${fmt(pKs)} + ${m}) = ${fmt(pH)}.` };
+};
+const ratioTxt = e => e >= 0 ? `1 : ${fmt(10 ** e)}` : `${fmt(10 ** -e)} : 1`; // Säure : Base, Base/Säure = 10^e
+G.bufferPKB = () => {
+  const pKs = rnd(3, 9), e = rnd(-3, 3), pH = pKs + e, pKb = 14 - pKs;
+  const right = ratioTxt(e), wr = [ratioTxt(-e), ratioTxt(pH - pKb), ratioTxt(e + 1), ratioTxt(e - 1), ratioTxt(-(pH - pKb))];
+  return mc4(`Ein Puffer soll pH ${pH} haben. Der pKB-Wert der konjugierten Base beträgt ${pKb}. Welches Verhältnis braucht man? (Säure : konjugierte Base)`, right, wr,
+    `Erst umrechnen: pKs = 14 − pKB = ${pKs}. Henderson-Hasselbalch: lg([A⁻]/[HA]) = pH − pKs = ${e} → [A⁻]/[HA] = 10${sup(e)} → Säure : Base = ${right}. Fallen: pKB direkt einsetzen oder das Verhältnis umdrehen.`);
+};
+const BUFS = [['Methansäure / Formiat', 3.75], ['Essigsäure / Acetat', 4.75], ['Kohlensäure / Hydrogencarbonat', 6.4], ['Dihydrogenphosphat / Hydrogenphosphat', 7.2], ['Ammonium / Ammoniak', 9.25], ['Hydrogencarbonat / Carbonat', 10.3]];
+G.bufferChoice = () => {
+  const t = pick(BUFS), target = Math.round(t[1]), asKb = Math.random() < .5;
+  if (BUFS.filter(b => Math.abs(b[1] - target) <= Math.abs(t[1] - target)).length > 1) return G.bufferChoice();
+  const lab = b => asKb ? `${b[0]} (pKB der Base = ${fmt(14 - b[1])})` : `${b[0]} (pKs = ${fmt(b[1])})`;
+  return mc4(`Welcher Puffer eignet sich am besten, um eine Lösung bei pH ${target} zu halten?`, lab(t), BUFS.filter(b => b !== t).map(lab),
+    `Ein Puffer wirkt am besten bei pH ≈ pKs (± 1). ${asKb ? 'Gegeben ist pKB, also erst pKs = 14 − pKB rechnen. ' : ''}${t[0]}: pKs = ${fmt(t[1])} liegt am nächsten an ${target}.`);
+};
+const SALTPH = [['K₃PO₄', 3, 'Phosphat ist eine recht starke Base'], ['Na₂CO₃', 2.5, 'Carbonat ist eine starke Base'], ['K₂CO₃', 2.5, 'Carbonat ist eine starke Base'], ['CH₃COONa', 1.5, 'Acetat ist eine schwache Base'], ['NaHCO₃', 1, 'Hydrogencarbonat wirkt schwach basisch'], ['Na₂HPO₄', 1, 'Hydrogenphosphat wirkt schwach basisch'], ['NaCl', 0, 'Na⁺ und Cl⁻ reagieren nicht mit Wasser'], ['KCl', 0, 'neutral'], ['Na₂SO₄', 0, 'Sulfat ist eine extrem schwache Base: neutral'], ['KNO₃', 0, 'neutral'], ['NH₄Cl', -1.5, 'NH₄⁺ ist eine schwache Säure'], ['NaH₂PO₄', -1, 'Dihydrogenphosphat wirkt schwach sauer'], ['KHSO₄', -2.5, 'Hydrogensulfat ist eine recht starke Säure'], ['NaHSO₄', -2.5, 'Hydrogensulfat ist eine recht starke Säure']];
+G.saltPH = () => {
+  const mode = pick(['max', 'min', 'zero']);
+  for (let t = 0; t < 40; t++) {
+    const five = shuffle(SALTPH).slice(0, 5), key = s => mode === 'max' ? -s[1] : mode === 'min' ? s[1] : Math.abs(s[1]);
+    const sorted = five.slice().sort((a, b) => key(a) - key(b));
+    if (key(sorted[0]) === key(sorted[1])) continue;
+    const q = { max: 'Welches Salz erhöht bei gleicher Konzentration den pH-Wert einer wässrigen Lösung am stärksten?', min: 'Welches Salz senkt bei gleicher Konzentration den pH-Wert am stärksten?', zero: 'Welches Salz verändert den pH-Wert von Wasser am wenigsten?' }[mode];
+    return mc4(q, sorted[0][0], five.map(s => s[0]), five.map(s => `${s[0]}: ${s[2]}`).join('; ') + '. Regel: Anion einer schwachen Säure → basisch, Kation einer schwachen Base (NH₄⁺) oder Hydrogensulfat → sauer, Ionen starker Säuren/Basen → neutral.');
+  }
+  return G.saltPH();
+};
+const CATS = [['Na', 1], ['K', 1], ['Ca', 2], ['Mg', 2], ['Al', 3], ['NH4', 1]], ANS = [['Cl', 1], ['NO3', 1], ['SO4', 2], ['CO3', 2], ['PO4', 3], ['HCO3', 1], ['H2PO4', 1], ['HPO4', 2], ['NO2', 1], ['OH', 1]];
+const poly = s => /[A-Z].*[A-Z]|\d/.test(s);
+const saltF = (c, a, x, y) => (x > 1 ? (poly(c) ? `(${c})${x}` : c + x) : c) + (y > 1 ? (poly(a) ? `(${a})${y}` : a + y) : a);
+G.saltFormula = () => {
+  const pairs = []; while (pairs.length < 5) { const c = pick(CATS), a = pick(ANS); if (c[1] === a[1] && Math.random() < .5) continue; if (!pairs.some(p => p[0] === c && p[1] === a)) pairs.push([c, a]); }
+  const g = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const correct = ([c, a]) => { const l = c[1] * a[1] / g(c[1], a[1]); return saltF(c[0], a[0], l / c[1], l / a[1]); };
+  const wrongF = ([c, a]) => { const x = l => saltF(c[0], a[0], ...l); const ok = correct([c, a]); for (const v of shuffle([[1, 1], [a[1], c[1]], [1, 2], [2, 1], [1, 3], [3, 2], [2, 3]])) { const s = x(v); if (s !== ok) return s; } return x([2, 2]); };
+  const o = pairs.map((p, i) => i === 0 ? correct(p) : wrongF(p));
+  const right = subF(o[0]), opts = shuffle(o.map(subF));
+  return { type: 'mc', q: 'Welche Verbindung ist am ehesten richtig formuliert?', o: opts, a: opts.indexOf(right), sol: `Ladungen müssen sich aufheben. ${pairs.map(([c, a]) => `${c[0]}${sup((c[1] > 1 ? c[1] : '') + '+')} + ${a[0]}${sup((a[1] > 1 ? a[1] : '') + '-')} → ${subF(correct([c, a]))}`).join('; ')}.` };
+};
+const ACIDSALT = [['Salpetersäure', 'NO3', 1], ['salpetrigen Säure', 'NO2', 1], ['Schwefelsäure', 'SO4', 2], ['schwefligen Säure', 'SO3', 2], ['Kohlensäure', 'CO3', 2], ['Phosphorsäure', 'PO4', 3], ['Salzsäure', 'Cl', 1]];
+G.saltOfAcid = () => {
+  const t = pick(ACIDSALT), cat = pick([['Na', 1], ['K', 1], ['Ca', 2]]);
+  const mk = (an, z) => { const g = (a, b) => { while (b) [a, b] = [b, a % b]; return a; }; const l = cat[1] * z / g(cat[1], z); return subF(saltF(cat[0], an, l / cat[1], l / z)); };
+  const right = mk(t[1], t[2]), wr = ACIDSALT.filter(x => x !== t && x[1] !== t[1]).map(x => mk(x[1], x[2]));
+  return mc4(`Was ist ein Salz der ${t[0]}?`, right, wr, 'Endungen: -säure → -at (Nitrat, Sulfat, Carbonat, Phosphat), -ige Säure → -it (Nitrit, Sulfit), Salzsäure → Chlorid. Nitrat NO₃⁻ vs. Nitrit NO₂⁻: ein O weniger.');
+};
+G.strongest = () => {
+  const ps = shuffle([-3, -1, 1, 2, 3, 4, 5, 7, 9, 10, 12]).slice(0, 5), min = Math.min(...ps);
+  const lab = p => Math.random() < .5 ? `pKs = ${p}` : `Ks = 10${sup(-p)} mol/l`;
+  const o = ps.map(lab), right = o[ps.indexOf(min)];
+  return { type: 'mc', q: 'Welche Säure ist am stärksten?', o, a: o.indexOf(right), sol: `pKs = −lg Ks. Je größer Ks bzw. je kleiner pKs, desto stärker. Umgerechnet: ${ps.map(p => 'pKs ' + p).join(', ')} → am kleinsten: ${min}.` };
+};
+const AMPH = ['H₂O', 'HCO₃⁻', 'H₂PO₄⁻', 'HPO₄²⁻', 'HSO₄⁻', 'HS⁻', 'Glycin (Aminosäure)'], NOAMPH = ['H₃O⁺', 'PO₄³⁻', 'CO₃²⁻', 'NH₄⁺', 'CH₃COO⁻', 'Cl⁻', 'H₃PO₄', 'OH⁻', 'Na⁺'];
+G.ampholyt = () => {
+  const neg = Math.random() < .5;
+  const right = neg ? pick(NOAMPH) : pick(AMPH), wr = shuffle(neg ? AMPH : NOAMPH).slice(0, 4);
+  const listForm = Math.random() < .4;
+  const q = neg ? 'Was ist in Wasser <b>kein</b> Ampholyt?' : 'Welcher Stoff ist am ehesten ein Ampholyt?';
+  const why = 'Ampholyt = kann H⁺ abgeben UND aufnehmen. Das sind Wasser, Aminosäuren und die Zwischenstufen mehrprotoniger Säuren (HCO₃⁻, H₂PO₄⁻, HPO₄²⁻, HSO₄⁻, HS⁻). H₃O⁺/H₃PO₄ können nur abgeben, PO₄³⁻/CO₃²⁻/OH⁻/Acetat nur aufnehmen.';
+  if (!listForm) return mc4(q, right, wr, why);
+  const items = shuffle([right].concat(wr)), L = 'ABCDE';
+  return { type: 'mc', q: q + '<br>' + items.map((x, i) => `${L[i]}: ${x}`).join('<br>'), o: [...L], a: items.indexOf(right), sol: why };
+};
+G.bronsted = () => {
+  const bases = ['Lactat', 'Acetat', 'NH₃', 'CO₃²⁻', 'OH⁻', 'F⁻', 'HPO₄²⁻'], acids = ['NH₄⁺', 'H₂CO₃', 'HNO₂', 'H₂SO₄', 'HCl', 'CH₃COOH', 'H₃PO₄', 'Milchsäure'];
+  const askBase = Math.random() < .6;
+  return mc4(`Was ist am ehesten eine ${askBase ? 'Base' : 'Säure'} nach Brønsted?`, pick(askBase ? bases : acids), askBase ? acids : bases, 'Base = nimmt H⁺ auf (meist Anionen schwacher Säuren, NH₃, OH⁻; Namen auf -at wie Lactat, Acetat). Säure = gibt H⁺ ab (H-haltige Säuren, NH₄⁺).');
+};
+G.bufferPair = () => {
+  const good = [['NaH₂PO₄ und Na₂HPO₄', 'H₂PO₄⁻/HPO₄²⁻'], ['NH₄Cl und NH₃', 'NH₄⁺/NH₃'], ['CH₃COOH und CH₃COONa', 'Essigsäure/Acetat'], ['H₂CO₃ und NaHCO₃', 'Kohlensäure/Hydrogencarbonat'], ['KH₂PO₄ und K₂HPO₄', 'Dihydrogen-/Hydrogenphosphat']];
+  const bad = ['HCl und NaCl', 'HNO₃ und KNO₃', 'NaOH und NaCl', 'H₂SO₄ und Na₂SO₄', 'Essigsäure und Ethansäure', 'KCl und HCl', 'NaCl und KCl', 'H₃PO₄ und Na₃PO₄'];
+  const g = pick(good);
+  return mc4('Welche Kombination ist am ehesten ein Säure-Base-Puffersystem?', g[0], bad, `Puffer = schwache Säure + ihre konjugierte Base (${g[1]}). Starke Säuren (HCl, HNO₃, H₂SO₄) mit ihrem Salz puffern nicht. Falle: „Essigsäure und Ethansäure“ ist zweimal derselbe Stoff.`);
+};
+QUIZ.saeure.push(
+  { q: 'Wie ändern sich molare Masse und Elektronenzahl, wenn eine Base ein H⁺ aufnimmt und zu ihrer konjugierten Säure wird?', o: ['Masse +1 g/mol, Elektronenzahl gleich', 'Masse +1 g/mol, Elektronen +1', 'Masse +1 g/mol, Elektronen −1', 'Masse −1 g/mol, Elektronen gleich', 'Masse gleich, Elektronen +1'], a: 0, e: 'H⁺ ist ein nacktes Proton: bringt 1 u Masse, aber kein Elektron mit. Nur die Ladung steigt um +1.' },
+  { q: 'Welcher Anteil der Wassermoleküle ist durch Autoprotolyse dissoziiert?', o: ['weniger als 0,00001 %', 'etwa 0,1 %', 'etwa 1 %', 'etwa 7 %', 'etwa 50 %'], a: 0, e: '[H₃O⁺] = 10⁻⁷ mol/l bei ca. 55 mol/l Wasser → etwa 2 · 10⁻⁹ ≈ 0,0000002 %.' },
+  { q: 'Was gilt für eine dreiprotonige Säure wie H₃PO₄?', o: ['pKs1 < pKs2 < pKs3', 'pKs1 > pKs2 > pKs3', 'pKs1 = pKs2 = pKs3', 'Ks1 < Ks2 < Ks3', 'Ks1 = Ks2 = Ks3'], a: 0, e: 'Jedes weitere H⁺ muss von einem negativeren Teilchen weg → schwerer → pKs steigt (2,1 → 7,2 → 12,3).' },
+  { q: 'Was trifft auf starke Säuren NICHT zu?', o: ['Ihre Anionen sind starke Basen', 'Sie liegen in Wasser fast vollständig dissoziiert vor', 'Sie können Salze bilden', 'Ihr pKs-Wert ist klein', 'pH = −lg c gilt näherungsweise'], a: 0, e: 'Starke Säure ↔ sehr schwache konjugierte Base (Cl⁻, NO₃⁻ nehmen praktisch kein H⁺ auf).' },
+  { q: 'Welche Ionen bestimmen am ehesten die Wasserhärte?', o: ['Mg²⁺', 'Na⁺', 'K⁺', 'Cl⁻', 'NO₃⁻'], a: 0, e: 'Härte = Ca²⁺ und Mg²⁺. HCO₃⁻ bestimmt nur die „temporäre“ (Carbonat-)Härte mit.' },
+  { q: 'Welches Wasser hat am ehesten die größte Härte?', o: ['Brunnenwasser aus Kalkgestein', 'Regenwasser', 'destilliertes Wasser', 'Gletscherschmelzwasser', 'Infusionslösung (NaCl)'], a: 0, e: 'Grundwasser löst Ca²⁺/Mg²⁺ aus dem Gestein. Regen und Destillat sind fast ionenfrei.' },
+  { q: 'Was passiert beim Erhitzen von Wasser mit Calciumhydrogencarbonat?', o: ['Die HCO₃⁻-Konzentration sinkt (Kalk fällt aus)', 'CO₂ löst sich besser', 'Es entsteht mehr Kohlensäure', 'Die Ca²⁺-Konzentration steigt', 'Die Härte nimmt zu'], a: 0, e: 'Ca(HCO₃)₂ → CaCO₃↓ + H₂O + CO₂↑. CO₂ entweicht beim Erwärmen, das Gleichgewicht verschiebt sich, Kalk fällt aus (temporäre Härte sinkt).' },
+  { q: 'Was ist am ehesten eine Kalkseife?', o: ['Calciumstearat', 'Calciumcarbonat', 'Calciumchlorid', 'Calciumoxalat', 'Calciumnitrat'], a: 0, e: 'Kalkseife = schwerlösliches Calciumsalz einer Fettsäure (Stearat, Palmitat). Entsteht, wenn Seife auf hartes Wasser trifft.' },
+  { q: 'Wie viele Esterbindungen kann Phosphorsäure (H₃PO₄) höchstens ausbilden?', o: ['3', '1', '2', '4', '5'], a: 0, e: 'Drei OH-Gruppen → bis zu drei Esterbindungen. In der DNA bildet Phosphat zwei (Phosphodiester).' },
+  { q: 'Welches Ion trägt eine stärkere negative Ladung als Sulfat (SO₄²⁻)?', o: ['Phosphat', 'Nitrat', 'Carbonat', 'Sulfit', 'Nitrit'], a: 0, e: 'PO₄³⁻ ist dreifach negativ. Carbonat und Sulfit sind wie Sulfat zweifach, Nitrat/Nitrit einfach negativ.' }
+);
+
 const SOURCES = {
   atombau: [{ label: 'Teilchen zählen', gen: G.isotope }, { label: 'Halbwertszeit', gen: G.half }, { label: 'Zerfälle', gen: G.decay }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.atombau) }],
   bindung: [{ label: 'Bindungsart', gen: G.bond }, { label: 'Kräfte zwischen Teilchen', gen: G.imf }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bindung) }],
   reaktion: [{ label: 'Ausgleichen', gen: G.balance }, { label: 'Le Chatelier', gen: G.chatelier }, { label: 'MWG', gen: G.mwg }, { label: 'ΔG', gen: G.gibbs }, { label: 'RGT-Regel', gen: G.rgt }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.reaktion) }],
-  rechnen: [{ label: 'n = m/M', gen: G.molar }, { label: 'Konzentration', gen: G.conc }, { label: 'Verdünnen', gen: G.dilute }, { label: 'Osmolarität', gen: G.osmo }, { label: 'Stöchiometrie', gen: G.stoich }, { label: 'Gasvolumen', gen: G.gas }, { label: 'Teilchenzahl', gen: G.particles }, { label: 'Prozent', gen: G.percent }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.rechnen) }],
-  saeure: [{ label: 'pH stark', gen: G.phStrong }, { label: 'pH schwach', gen: G.phWeak }, { label: 'Puffer', gen: G.buffer }, { label: 'Neutralisation', gen: G.neutral }, { label: 'Verdünnung & Faktor', gen: G.phDil }, { label: 'Konjugierte Paare', gen: G.conj }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.saeure) }],
+  rechnen: [{ label: 'n = m/M', gen: G.molar }, { label: 'Konzentration', gen: G.conc }, { label: 'Ionen in Salzlösungen', gen: G.saltIons }, { label: 'Molare Massen', gen: G.molarStem }, { label: 'Verdünnen', gen: G.dilute }, { label: 'Osmolarität', gen: G.osmo }, { label: 'Stöchiometrie', gen: G.stoich }, { label: 'Gasvolumen', gen: G.gas }, { label: 'Teilchenzahl', gen: G.particles }, { label: 'Prozent', gen: G.percent }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.rechnen) }],
+  saeure: [{ label: 'pH stark', gen: G.phStrong }, { label: 'pH schwach & Basen', gen: () => Math.random() < .5 ? G.phWeak() : G.weakBase() }, { label: 'Puffer', gen: () => pick([G.buffer, G.bufferPKB, G.bufferChoice, G.bufferPair])() }, { label: 'Neutralisation', gen: () => pick([G.neutral, G.neutCompare, G.neutCompare])() }, { label: 'Mischen', gen: G.mixPH }, { label: 'Wasser zugeben', gen: () => Math.random() < .7 ? G.addWater() : G.phDil() }, { label: 'Salze & Ionen', gen: () => pick([G.saltIons, G.saltPH, G.saltFormula, G.saltOfAcid])() }, { label: 'Molare Massen', gen: G.molarStem }, { label: 'Teilchen zählen', gen: G.ionCount }, { label: 'Brønsted & Ampholyte', gen: () => pick([G.conj, G.ampholyt, G.bronsted, G.strongest])() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.saeure) }],
   redox: [{ label: 'Oxidationszahlen', gen: G.oxz }, { label: 'Galvanisches Element', gen: G.galv }, { label: 'Wer wird oxidiert?', gen: G.redoxWho }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.redox) }],
   organik: [{ label: 'Moleküle benennen', gen: G.nameMol }, { label: 'Stoffklasse erkennen', gen: G.classMol }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.organik) }],
   bio: [{ label: 'Aminosäure-Gruppen', gen: G.aaClass }, { label: 'Peptide', gen: G.peptide }, { label: 'Fettsäuren', gen: G.fatty }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bio) }]
@@ -501,29 +714,11 @@ function toolPSE(box, pairMode) {
   draw();
 }
 function toolMolmass(box) {
-  const M = Object.assign({ He: 4, Li: 7, Be: 9, B: 11, Ne: 20, Mg: 24, Al: 27, Si: 28, P: 31, Ar: 40, Mn: 55, Fe: 56, Co: 59, Ni: 59, Cu: 64, Zn: 65, Ag: 108, Ba: 137, Pb: 207, Hg: 201, Au: 197, Cr: 52, Pt: 195, K: 39, Ca: 40, Na: 23, Br: 80, I: 127 }, C.MASS);
   box.innerHTML = `<label for="mm">Summenformel eingeben (z. B. C6H12O6, Ca(OH)2, CuSO4·5H2O)</label><div class="row" style="margin-top:6px"><input type="text" id="mm" value="C6H12O6" autocomplete="off" autocapitalize="off" spellcheck="false"></div><div id="mmo" style="margin-top:10px"></div><p class="muted">Massen wie im Testheft (Cl = 35).</p>`;
   const inp = $('#mm', box), out = $('#mmo', box);
-  function parse(s) {
-    s = s.replace(/\s/g, '').replace(/[₀-₉]/g, d => SUBD.indexOf(d));
-    const parts = s.split(/[·*.]/); const tot = {};
-    for (let p of parts) {
-      let mult = 1; const m0 = p.match(/^(\d+)(.*)$/); if (m0) { mult = +m0[1]; p = m0[2]; }
-      const stack = [{}]; let i = 0;
-      while (i < p.length) {
-        const ch = p[i];
-        if (ch === '(') { stack.push({}); i++; }
-        else if (ch === ')') { i++; let num = ''; while (/\d/.test(p[i] || '')) num += p[i++]; const t = stack.pop(), k = +(num || 1); for (const e in t) stack[stack.length - 1][e] = (stack[stack.length - 1][e] || 0) + t[e] * k; }
-        else { const m = p.slice(i).match(/^([A-Z][a-z]?)(\d*)/); if (!m) throw new Error('Unbekanntes Zeichen bei „' + p.slice(i) + '“'); if (!M[m[1]]) throw new Error('Element „' + m[1] + '“ nicht in der Tabelle'); const t = stack[stack.length - 1]; t[m[1]] = (t[m[1]] || 0) + +(m[2] || 1); i += m[0].length; }
-      }
-      if (stack.length !== 1) throw new Error('Klammern passen nicht');
-      for (const e in stack[0]) tot[e] = (tot[e] || 0) + stack[0][e] * mult;
-    }
-    return tot;
-  }
   function run() {
     try {
-      const t = parse(inp.value); const keys = Object.keys(t); if (!keys.length) { out.innerHTML = ''; return; }
+      const t = parseFormula(inp.value), M = MM; const keys = Object.keys(t); if (!keys.length) { out.innerHTML = ''; return; }
       const sum = keys.reduce((s, e) => s + t[e] * M[e], 0);
       out.innerHTML = `<div class="res"><div class="name">${fmt(sum)} g/mol</div></div><table class="scroll"><tbody>${keys.map(e => `<tr><td>${e}</td><td>${t[e]} · ${M[e]}</td><td>= ${fmt(t[e] * M[e])}</td></tr>`).join('')}</tbody></table>`;
     } catch (err) { out.innerHTML = `<p class="bad">${esc(err.message)}</p>`; }
@@ -811,5 +1006,5 @@ function route() {
 addEventListener('hashchange', route);
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
