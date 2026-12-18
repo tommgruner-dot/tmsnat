@@ -214,8 +214,65 @@ function mc(q, right, wrongs, sol, extra) { const o = shuffle([right].concat(wro
 // mc() mischt, aber nimmt die richtige Antwort sicher mit:
 function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4); const o = shuffle([right].concat(w)); if (o.length < 5 && o.length > 2) o.push(NONE); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
 
+// ================= KI fragen (Claude direkt in der Aufgabe) =================
+let samplerP = null;
+const getSampler = () => samplerP || (samplerP = (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null)));
+const plain = h => { const d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<sup>/gi, '^').replace(/<\/?(sub|sup)>/gi, ''); d.querySelectorAll('svg').forEach(s => s.remove()); return d.textContent.replace(/[ \t]+/g, ' ').trim(); };
+function askContext(q, st) {
+  const L = 'ABCDE';
+  let s = `Aufgabe: ${plain(q.q)}\n`;
+  if (q.mol) s += `(Das gezeichnete Molekül ist: ${plain(q.mol)})\n`;
+  if (q.type === 'mc') s += 'Antwortmöglichkeiten:\n' + q.o.map((o, i) => `${L[i]}) ${plain(o)}`).join('\n') + '\n';
+  if (st.answered) {
+    s += q.type === 'mc' ? `Richtige Antwort: ${L[q.a]}) ${plain(q.o[q.a])}\n` : q.type === 'num' ? `Richtige Lösung: ${fmt(q.ans, 4)} ${q.unit || ''}\n` : q.c ? `Richtige Koeffizienten: ${q.c.join(' : ')}\n` : '';
+    if (st.picked != null && q.type === 'mc') s += `Tom hat ${L[st.picked]}) gewählt – das war ${st.ok ? 'richtig' : 'falsch'}.\n`;
+    else s += `Tom lag ${st.ok ? 'richtig' : 'falsch'}.\n`;
+    if (q.sol) s += `Musterlösung der Plattform: ${plain(q.sol)}\n`;
+  } else s += 'Tom hat die Aufgabe noch NICHT beantwortet. Verrate die Lösung nicht, außer er verlangt sie ausdrücklich; gib lieber einen Denkanstoß.\n';
+  return s;
+}
+const ASK_SYS = 'Du bist ein geduldiger Tutor für den TMSnat (deutscher Medizinertest, Teil Naturwissenschaften und Mathe, ohne Taschenrechner). Antworte auf Deutsch, kurz (höchstens ca. 120 Wörter), in einfachen Sätzen, Schritt für Schritt, mit Kopfrechen-Tricks und Überschlag wo passend. Schreibe Formeln als einfachen Text (z. B. 10^-3, H2O), kein LaTeX, keine Tabellen. Wenn die Musterlösung der Plattform falsch wirkt, sag das ehrlich.';
+function attachAsk(card, getQ, getState) {
+  const bar = document.createElement('div'); bar.className = 'askbar';
+  bar.innerHTML = '<button class="chip askbtn" type="button">✦ KI fragen</button>';
+  card.appendChild(bar);
+  getSampler().then(s => { if (!s) bar.remove(); });
+  let hist = [], panel = null, ctrl = null;
+  bar.querySelector('.askbtn').addEventListener('click', () => {
+    if (panel) { panel.hidden = !panel.hidden; if (!panel.hidden) chipsFor(); return; }
+    panel = document.createElement('div'); panel.className = 'askpanel';
+    panel.innerHTML = `<div class="asklog" aria-live="polite"></div><div class="askq"></div><form class="askform"><input type="text" placeholder="Eigene Frage zur Aufgabe …" aria-label="Frage an die KI" autocomplete="off"><button class="btn p">Fragen</button></form><p class="muted">Antworten kommen von Claude und können Fehler enthalten.</p>`;
+    bar.after(panel);
+    chipsFor();
+    $('.askform', panel).addEventListener('submit', e => { e.preventDefault(); const i = $('input', panel); const t = i.value.trim(); if (t) { i.value = ''; send(t); } });
+  });
+  function chipsFor() {
+    const quick = getState().answered ? ['Warum ist das die richtige Antwort?', 'Erklär mir den Rechenweg Schritt für Schritt.', 'Was war meine Denkfalle?', 'Gib mir eine ähnliche Übungsaufgabe.'] : ['Gib mir einen Tipp, ohne die Lösung zu verraten.', 'Welche Formel oder Regel brauche ich hier?'];
+    const qd = $('.askq', panel); qd.textContent = ''; quick.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t; b.onclick = () => send(t); qd.appendChild(b); });
+  }
+  async function send(text) {
+    const s = await getSampler(); if (!s) return;
+    if (ctrl) ctrl.abort(); ctrl = new AbortController();
+    const log = $('.asklog', panel);
+    const me = document.createElement('div'); me.className = 'askme'; me.textContent = text; log.appendChild(me);
+    const ai = document.createElement('div'); ai.className = 'askai'; ai.textContent = '…'; log.appendChild(ai);
+    const first = hist.length === 0;
+    const userMsg = (first ? ASK_SYS + '\n\n' + askContext(getQ(), getState()) + '\nFrage von Tom: ' : (getState().answered && !hist.answeredSent ? 'Info: Tom hat die Aufgabe inzwischen beantwortet.\n' + askContext(getQ(), getState()) + '\nFrage: ' : '')) + text;
+    if (getState().answered) hist.answeredSent = true;
+    const msgs = hist.concat([{ role: 'user', content: userMsg }]);
+    try {
+      const r = await s(msgs, { cache: false, signal: ctrl.signal, onText: ({ text: t }) => { ai.textContent = t; } });
+      ai.textContent = r.text; hist = msgs.concat([{ role: 'assistant', content: r.text }]); hist.answeredSent = getState().answered;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      ai.textContent = e && e.code === 'not_granted' ? 'Die KI ist hier nicht freigegeben.' : e && e.code === 'rate_limited' ? 'Gerade zu viele Anfragen – versuch es in einer Minute nochmal.' : 'Das hat nicht geklappt. Versuch es bitte nochmal.';
+      if (e && e.code === 'not_granted') bar.remove();
+    }
+  }
+}
+
 function practice(el, sources, chap) {
-  let cur = null, srcIdx = -1, done = false, streak = 0;
+  let cur = null, srcIdx = -1, done = false, streak = 0, ast = {};
   el.innerHTML = `<div class="chips"></div><div class="qwrap"></div>`;
   const chips = $('.chips', el), wrap = $('.qwrap', el);
   chips.innerHTML = [['Alles gemischt', -1]].concat(sources.map((s, i) => [s.label, i])).map(([l, i]) => `<button class="chip${i === -1 ? ' on' : ''}" data-i="${i}">${esc(l)}</button>`).join('');
@@ -235,6 +292,7 @@ function practice(el, sources, chap) {
     const card = $('.qcard', wrap);
     card.addEventListener('click', e => { if (e.target.closest('.tmode')) { store.set('typeIn', !store.get('typeIn', false)); toast(store.get('typeIn', false) ? 'Rechenaufgaben: Ergebnis selbst eintippen' : 'Rechenaufgaben: 5 Antworten wie im TMSnat'); next(); return; } const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
     const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!done) answer(); });
+    ast = {}; attachAsk(card, () => cur, () => ast);
   }
   function answer(o) {
     const q = cur; let ok;
@@ -247,7 +305,7 @@ function practice(el, sources, chap) {
       const g = v.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; });
       if (ok && g > 1) q.sol = 'Stimmt – aber kürze noch durch ' + g + '. ' + q.sol;
     }
-    done = true; addStat(q.ch, ok); streak = ok ? streak + 1 : 0;
+    done = true; addStat(q.ch, ok); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
     $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
     $('.nx', wrap).addEventListener('click', next);
     $('.nx', wrap).focus({ preventScroll: true });
@@ -433,14 +491,14 @@ G.redoxWho = () => {
   return mc4(`<span class="f">${r[0]}</span><br>Welcher Stoff wird <b>oxidiert</b> (ist das Reduktionsmittel)?`, r[1], [r[1], r[2]].concat(r[0].split(/[+→]/).map(s => s.trim().replace(/^\d+\s*/, '')).filter(s => s !== r[1] && s !== r[2])), `${r[1]} gibt Elektronen ab (Oxidationszahl steigt), ${r[2]} nimmt sie auf und wird reduziert.`);
 };
 // Organik mit Molekül-Engine
-G.nameMol = () => { const st = randomMol(), R = C.nameMolecule(st); return { type: 'mc', ...(() => { const o = nameOptions(st, R.name); return { o, a: o.indexOf(R.name) }; })(), q: 'Wie heißt dieses Molekül nach IUPAC?', svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }), sol: C.steps(R).join('<br>') }; };
+G.nameMol = () => { const st = randomMol(), R = C.nameMolecule(st); return { type: 'mc', ...(() => { const o = nameOptions(st, R.name); return { o, a: o.indexOf(R.name) }; })(), q: 'Wie heißt dieses Molekül nach IUPAC?', mol: R.name + ', Summenformel ' + R.formula, svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }), sol: C.steps(R).join('<br>') }; };
 G.classMol = () => {
   let st, R; do { st = randomMol(); R = C.nameMolecule(st); } while (!R.ptype && Math.random() < .7);
   const cls = C.classify(R).filter(c => !/Löslichkeit|Ungesättigt/.test(c.title));
   const right = cls.length ? cls[0].title.replace(/ \(.*/, '') : 'Alkan';
   const all = ['Alkan', 'Alken', 'Alkin', 'Alkohol', 'Aldehyd', 'Keton', 'Carbonsäure', 'Ester', 'Amin', 'Amid', 'Ether', 'Halogenalkan'];
   const main = { acid: 'Carbonsäure', ester: 'Ester', amide: 'Amid', aldehyde: 'Aldehyd', ketone: 'Keton', alcohol: 'Alkohol', amine: 'Amin' }[R.ptype] || right;
-  return mc4(`Zu welcher Stoffklasse gehört <b>${R.name}</b> (wichtigste Gruppe)?`, main, all, C.classify(R).filter(c => c.title.startsWith(main.slice(0, 5)))[0]?.text || '', { svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }) });
+  return mc4(`Zu welcher Stoffklasse gehört <b>${R.name}</b> (wichtigste Gruppe)?`, main, all, C.classify(R).filter(c => c.title.startsWith(main.slice(0, 5)))[0]?.text || '', { mol: R.name + ', Summenformel ' + R.formula, svg: drawMol(st, R, { showMain: false, skel: Math.random() < .7 }) });
 };
 // Biomoleküle
 const AA = [
@@ -1125,18 +1183,19 @@ function runSession(el, steps, title, onDone) {
     el.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${esc(title)} · ${i + 1} / ${steps.length} · ${RTMODS.find(m => m.id === s.mod).name}</span><span class="score" id="tmr">0 s</span></div>
       <div class="q">${q.q}</div>${q.type === 'mc' ? `<div class="opts">${q.o.map((t, k) => `<button data-o="${k}"><span class="abc">${'ABCDE'[k]}</span>${t}</button>`).join('')}</div>` : `<form class="numin"><input type="text" inputmode="decimal" id="rt-in" autocomplete="off" aria-label="Antwort"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form>`}<div class="fbw"></div></div>`;
     const tm = setInterval(() => { const e = $('#tmr', el); if (!e) return clearInterval(tm); e.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 500);
-    const card = $('.qcard', el);
+    const card = $('.qcard', el); const ast = {};
     const answer = o => {
       clearInterval(tm); const sec = (Date.now() - t0) / 1000; let ok;
       if (q.type === 'mc') { ok = o === q.a; card.querySelectorAll('[data-o]').forEach((b, k) => { b.disabled = true; if (k === q.a) b.classList.add('right'); else if (k === o) b.classList.add('wrong'); }); }
       else { const v = parseNum($('#rt-in', el).value); if (isNaN(v)) { toast('Bitte eine Zahl eingeben.'); return; } ok = q.abs != null ? Math.abs(v - q.ans) <= q.abs : Math.abs(v - q.ans) <= Math.abs(q.ans) * (q.tol || 0.02) + 1e-12; }
-      log.push({ mod: s.mod, ok, sec });
+      log.push({ mod: s.mod, ok, sec }); ast.answered = true; ast.ok = ok; ast.picked = o;
       const tgt = RTMODS.find(m => m.id === s.mod).target;
       $('.fbw', el).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig' : 'Falsch'} · ${Math.round(sec)} s ${sec <= tgt ? '(im Zeitziel)' : `(Ziel ≤ ${tgt} s)`}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">${i + 1 < steps.length ? 'Weiter' : 'Auswertung'}</button></div>`;
       $('.nx', el).onclick = () => { i++; show(); }; $('.nx', el).focus({ preventScroll: true });
     };
     card.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && !b.disabled && !$('.nx', el)) answer(+b.dataset.o); });
     const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!$('.nx', el)) answer(); });
+    attachAsk(card, () => q, () => ast);
   }
   function finish() {
     const today = dayStr(), mins = Math.max(1, Math.round((Date.now() - start) / 60000));

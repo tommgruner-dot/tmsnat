@@ -155,3 +155,12 @@ svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cur
 .rtm{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer;min-height:48px}
 .rtm .muted{font-size:13px}
 .lv{display:flex;gap:3px;margin-top:4px}.lv i{width:18px;height:6px;border-radius:3px;background:var(--line)}.lv i.on{background:var(--c2)}
+/* KI fragen */
+.askbar{margin-top:12px;display:flex;justify-content:flex-end}
+.askbtn{font-weight:600}
+.askpanel{margin-top:10px;padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.asklog{display:grid;gap:8px;margin-bottom:8px}
+.askme{justify-self:end;max-width:85%;padding:8px 12px;border-radius:12px 12px 2px 12px;background:var(--c2);color:#fff;font-size:15px}
+.askai{max-width:95%;padding:8px 12px;border-radius:12px 12px 12px 2px;background:var(--card);white-space:pre-wrap;font-size:15px;line-height:1.45}
+.askq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.askform{display:flex;gap:8px}.askform input{flex:1;min-width:0}
