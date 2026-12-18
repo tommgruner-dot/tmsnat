@@ -329,3 +329,117 @@ window.QUIZ.bio.push(
   { q: 'Was entsteht bei der Verseifung eines Fettes mit KOH?', o: ['Glycerin und flüssige Schmierseife', 'Glycerin und feste Kernseife', 'Ester und Wasser', 'Fettsäuren und Glucose'], a: 0, e: 'NaOH → Kernseife (fest), KOH → Schmierseife (flüssig).' },
   { q: 'Was sind Transfette?', o: ['Fettsäuren mit trans-Doppelbindung, z. B. beim Härten entstanden', 'Fette mit nur Einfachbindungen', 'Fette aus Glycerin und Phosphat', 'Natürliche ω-3-Fette'], a: 0, e: 'In der Natur kommen ungesättigte Fettsäuren fast nur in cis-Form vor.' }
 );
+
+// ===== Chemie-Textbook (Säure/Base, Puffer, Redox, Osmose, Löslichkeit) – eigene Formulierungen =====
+window.THEORY.saeure = [
+  ['1 · Brønsted: Säure gibt, Base nimmt', `<ul><li><b>Säure</b> = Protonendonator (gibt H⁺ ab), <b>Base</b> = Protonenakzeptor (nimmt H⁺ auf). Ein H⁺ wird nie einfach frei, es landet immer bei einer Base (meist H₂O → H₃O⁺).</li>
+   <li><b>Konjugiertes Paar</b> = unterscheidet sich um genau <b>ein</b> H⁺: HCl/Cl⁻, H₃O⁺/H₂O, NH₄⁺/NH₃, H₃PO₄/H₂PO₄⁻. Nie zwei Schritte auf einmal (H₃PO₄/HPO₄²⁻ ist kein Paar).</li>
+   <li><b>Ampholyte</b> können beides: H₂O, HCO₃⁻, H₂PO₄⁻, HPO₄²⁻, Aminosäuren. Bei niedrigem pH nehmen sie eher H⁺ auf (wirken als Base), bei hohem pH geben sie ab (wirken als Säure).</li></ul>`],
+  ['2 · pH, pOH und Ionenprodukt', `<p class="f">pH = −lg[H₃O⁺] · pOH = −lg[OH⁻] · pH + pOH = 14 (bei 25 °C)</p>
+   <ul><li>Eine pH-Stufe = Faktor 10. 10⁻³ mol/l H₃O⁺ → pH 3. Über 1 mol/l wird der pH negativ (selten).</li>
+   <li>Reines Wasser: 10⁻⁷ mol/l H₃O⁺ und OH⁻ → pH 7. <b>Neutral heißt [H₃O⁺] = [OH⁻]</b>, nicht zwingend pH 7.</li>
+   <li><b>Altfrage-Typ:</b> Die Autoprotolyse ist endotherm. Wärmer → Ionenprodukt <b>größer</b> als 10⁻¹⁴ (z. B. 1,5 · 10⁻¹⁴ bei 30 °C), neutraler pH <b>unter</b> 7. Kälter → kleiner. Ist das Ionenprodukt 10⁻¹⁵, ist der neutrale pH 7,5; bei 10⁻¹² ist er 6. Achtung: 10⁻¹³ ist größer als 10⁻¹⁴.</li>
+   <li>Einen pH gibt es nur in <b>wässriger</b> Lösung.</li>
+   <li><b>Altfrage:</b> H⁺ verteilen sich in Wasser extrem schnell, weil nicht das Proton wandert, sondern Bindungen zwischen Wassermolekülen umklappen.</li></ul>`],
+  ['3 · Stark oder schwach? (auswendig)', `<p>Für den TMS zählt nur die Einteilung in <b>stark</b> und <b>schwach</b>, denn sie sagt dir, mit welcher Formel du rechnest und was als Puffer taugt.</p>
+   <table class="stack"><thead><tr><th></th><th>Stark (fast 100 % dissoziiert)</th><th>Schwach (nur teilweise)</th></tr></thead>
+   <tr><td data-l="">Säuren</td><td data-l="Stark">HCl, HBr, HI, HNO₃, H₂SO₄</td><td data-l="Schwach">HF, H₃PO₄, Essigsäure, Ameisensäure, H₂CO₃, NH₄⁺, H₂PO₄⁻, HCO₃⁻</td></tr>
+   <tr><td data-l="">Basen</td><td data-l="Stark">NaOH, KOH (OH⁻)</td><td data-l="Schwach">NH₃, Acetat, HCO₃⁻, CO₃²⁻, HPO₄²⁻</td></tr></table>
+   <ul><li>Je stärker die Säure, desto schwächer ihre konjugierte Base: Cl⁻, I⁻, NO₃⁻ sind praktisch keine Basen.</li>
+   <li>Falle HF: steht in manchen Tabellen unter „stark“, im Test rechnet man sie als schwache Säure.</li>
+   <li>Stärke als Zahl: Ks = [A⁻]·[H₃O⁺]/[HA], pKs = −lg Ks. <b>Kleiner pKs = starke Säure.</b> Für Basen genauso mit pKB. Im Paar gilt pKs + pKB = 14.</li></ul>`],
+  ['4 · pH berechnen', `<ul><li><b>Starke Säure:</b> pH = −lg c. H₂SO₄ gibt in verdünnter Lösung <b>beide</b> H⁺ ab: 5 · 10⁻⁵ mol/l → 10⁻⁴ mol/l H₃O⁺ → pH 4.</li>
+   <li><b>Starke Base:</b> pOH = −lg c, pH = 14 − pOH.</li>
+   <li><b>Schwache Säure:</b> pH = ½ · (pKs − lg c). <b>Schwache Base:</b> pOH = ½ · (pKB − lg c). Beispiel: Base, 0,001 mol/l, pKB 4,2 → pOH = ½ · 7,2 = 3,6 → pH 10,4. (Selten, aber schwere Aufgabe.)</li>
+   <li><b>Grenze:</b> Unter etwa 10⁻⁶ mol/l versagt die einfache Formel. Salzsäure mit 10⁻⁹ mol/l hat pH knapp unter 7, nicht 9.</li></ul>`],
+  ['5 · Puffer & Henderson-Hasselbalch', `<p><b>Puffer = schwache Säure + ihre konjugierte, ebenfalls schwache Base.</b> Häufige Frage: „Welches Paar bildet einen Puffer?“ Falsch sind immer Paare mit einer starken Säure (HCl/Cl⁻) oder Paare, die nicht konjugiert sind.</p>
+   <p class="f">pH = pKs + lg ( [A⁻] / [HA] )</p>
+   <ul><li>Zugegebene H⁺ fängt die Pufferbase ab, zugegebene OH⁻ die Puffersäure (statt des Wassers). Fehlt die jeweilige Pufferkomponente, reagiert das Wasser und der pH springt.</li>
+   <li><b>Größte Pufferkapazität bei pH = pKs</b>, also Verhältnis 1 : 1 (lg 1 = 0). Wird sehr gern gefragt.</li>
+   <li>Verhältnis 10 : 1 → pH = pKs + 1, 1 : 10 → pKs − 1. Essigsäure/Acetat: pKs 4,75.</li>
+   <li><b>Blut-pH 7,4</b> (arteriell), Puffer CO₂/HCO₃⁻. Schon 0,5 Abweichung ist lebensbedrohlich.</li></ul>`],
+  ['6 · Titration', `<ul><li>Bestimmt eine unbekannte Konzentration durch Zugabe einer starken Säure oder Base bekannter Konzentration.</li>
+   <li><b>Äquivalenzpunkt</b> = Wendepunkt mit der <b>größten Steigung</b>: n(Base) = n(Säure vorher). Rechnung: n = c · V, dann c = n / V.</li>
+   <li>HCl + NaOH: Äquivalenzpunkt bei pH 7. <b>Essigsäure + NaOH: bei ca. pH 9</b>, weil Acetat basisch ist.</li>
+   <li><b>Halbäquivalenzpunkt</b> (nur bei schwachen Säuren) = <b>geringste Steigung</b>, die Hälfte ist umgesetzt, [HA] = [A⁻] → <b>pH = pKs</b>, größte Pufferwirkung.</li>
+   <li>Mehrprotonige Säuren (H₃PO₄) haben mehrere Stufen mit je eigenem pKs. pKs1 &lt; pKs2 &lt; pKs3: Das erste Proton geht am leichtesten.</li>
+   <li>Typische Aufgabe: X mmol Stoff eingesetzt, Rest titriert (c · V) → verbraucht = X − Rest.</li></ul>`],
+  ['7 · Neutralisation, Indikator, isoelektrischer Punkt', `<ul><li><b>Neutralisation</b> = gleiche Stoffmengen Säure und Base haben reagiert. Das heißt nicht automatisch pH 7. Zweiprotonige Säure → doppelte Menge Base.</li>
+   <li><b>pH-Indikator</b> = Stoff, der durch Protonierung/Deprotonierung seine Farbe ändert (Umschlagpunkt).</li>
+   <li><b>Isoelektrischer Punkt</b> = der <b>pH-Wert</b>, bei dem eine Aminosäure gleich viele + und − Ladungen trägt (Zwitterion). Sie wandert dann im elektrischen Feld nicht. Saure/basische Aminosäuren haben andere Werte.</li>
+   <li>pH-Änderung → andere Ladungen an Aminosäuren → Protein faltet sich anders (Denaturierung).</li></ul>`],
+  ['8 · Salze & Anionen (auswendig)', `<ul><li>-<b>at</b> = mit O (Sulfat SO₄²⁻, Nitrat NO₃⁻, Phosphat PO₄³⁻, Carbonat CO₃²⁻), -<b>it</b> = ein O weniger (Sulfit SO₃²⁻, Nitrit NO₂⁻), -<b>id</b> = ohne O (Sulfid S²⁻, Chlorid Cl⁻).</li>
+   <li>Hydrogen- = ein H⁺ mehr: HSO₄⁻, HCO₃⁻, HPO₄²⁻, Dihydrogenphosphat H₂PO₄⁻. Acetat CH₃COO⁻, Formiat HCOO⁻, Ammonium NH₄⁺.</li>
+   <li>Alkalimetalle (Li, Na, K) → einfach positiv, Erdalkalimetalle (Be, Mg, Ca) → zweifach positiv. Formel = kleinstes neutrales Verhältnis: Ca(H₂PO₄)₂, Mg₃(PO₄)₂.</li>
+   <li>In Wasser lösen sich nur die Ionenbindungen: Na₂SO₄ → 2 Na⁺ + 1 SO₄²⁻ (Sulfat bleibt ganz).</li>
+   <li>Kalk (CaCO₃) ist unlöslich, löst sich aber in Säure unter CO₂-Bildung (schäumt). Deshalb kein Essigreiniger auf Marmor.</li></ul>`],
+  ['9 · Wasserhärte', `<ul><li>Härte = gelöste <b>Ca²⁺ und Mg²⁺</b>. Regen- und destilliertes Wasser sind weich, Brunnen- und Quellwasser eher hart.</li>
+   <li>Entstehung: H₂O + CO₂ ⇌ H₂CO₃; H₂CO₃ + CaCO₃ ⇌ Ca²⁺ + 2 HCO₃⁻ (Carbonathärte).</li>
+   <li><b>Altfrage:</b> Beim Erhitzen entweicht CO₂, Kalk fällt aus → die (temporäre) <b>Härte sinkt</b>. Deshalb Kalk in Wasserkocher und Waschmaschine. Sulfat- oder Phosphathärte bleibt (permanent).</li>
+   <li>Seife (Fettsäure-Anionen) + Ca²⁺ → schwer lösliche <b>Kalkseife</b>. <b>Altfrage:</b> Waschmittel enthalten deshalb kationische oder nichtionische Tenside.</li>
+   <li>Kalk entfernen: Säure (Essig). Enthärten: Ionenaustauscher, Destillation. Gase lösen sich in warmem Wasser schlechter (Fischsterben im Sommer).</li></ul>`]
+];
+window.THEORY.redox.push(
+  ['Edel & unedel (verstehen, nicht auswendig)', `<ul><li><b>Sehr unedel:</b> Alkali- und Erdalkalimetalle wollen unbedingt Elektronen loswerden (Na → Na⁺, Ca → Ca²⁺).</li>
+   <li><b>Unedel:</b> Zink, Eisen, Blei. <b>Edel:</b> Kupfer, Silber, Gold, Platin (rosten nicht). Halogene nehmen gern Elektronen auf und gelten deshalb auch als „edel“.</li>
+   <li>Der edlere Partner wird reduziert und muss vorher oxidiert vorliegen, der unedlere wird oxidiert. <b>Altfrage:</b> Zink- oder Eisenblech in Kupfersulfatlösung → Kupferüberzug. Kupferblech in Zink- oder Eisenlösung → nichts.</li>
+   <li>Bezug: Normal-Wasserstoffelektrode = 0 V. Positive Spannung = edler als Wasserstoff.</li>
+   <li>Hydrierung (H₂-Aufnahme) = Reduktion, Dehydrierung = Oxidation. Auch C + O₂ → CO₂ ist Redox (C: 0 → +IV).</li></ul>`],
+  ['Elektrolyse', `<ul><li>Elektrolyse <b>erzwingt</b> eine Redoxreaktion mit Strom (endergone Richtung). Nötig ist mindestens die <b>Zersetzungsspannung</b> = Spannung der passenden galvanischen Zelle.</li>
+   <li>Kathode = Reduktion, Anode = Oxidation. Beispiel ZnI₂: Zn²⁺ → Zn an der Kathode, I⁻ → I₂ an der Anode.</li>
+   <li>Mehrere Kationen: zuerst wird das edlere reduziert. In wässriger NaCl-Lösung entsteht an der Kathode <b>H₂</b> statt Natrium.</li>
+   <li><b>Altfrage:</b> Aus wässriger Lösung lässt sich Silber gewinnen, aber kein Alkali- oder Erdalkalimetall.</li></ul>`]
+);
+window.THEORY.rechnen.push(
+  ['Diffusion & Osmose', `<ul><li><b>Diffusion</b> = Ausgleich von Konzentrationsunterschieden durch zufällige Teilchenbewegung (Brownsche Bewegung), Entropie steigt.</li>
+   <li><b>Osmose</b> = Diffusion von Wasser durch eine <b>semipermeable</b> Membran (Wasser darf durch, gelöste Teilchen nicht). Wasser wandert zur Seite mit <b>mehr gelösten Teilchen</b>.</li>
+   <li>Es zählt nur die Teilchenzahl (kolligativ): 1 NaCl = 2 Teilchen = so viel wie 2 Glucose. Wie Siedepunktserhöhung und Gefrierpunktserniedrigung.</li>
+   <li><b>Isoton</b> = gleiche Teilchenkonzentration wie die Zelle, <b>hyperton</b> = mehr (Zelle schrumpft), <b>hypoton</b> = weniger (Zelle schwillt, kann platzen). Beispiele: Erdbeeren mit Zucker geben Wasser ab, Kirschen platzen im Regen.</li>
+   <li>Osmotischer Druck lässt den Pegel auf der konzentrierten Seite steigen. Druck von außen dagegen = <b>Umkehrosmose</b> (Meerwasserentsalzung).</li></ul>`],
+  ['Löslichkeitsprodukt', `<p class="f">AB ⇌ A⁺ + B⁻: K<sub>L</sub> = [A⁺] · [B⁻] · allgemein A<sub>x</sub>B<sub>y</sub>: [A]<sup>x</sup> · [B]<sup>y</sup></p>
+   <ul><li>Darüber fällt das Salz aus, darunter bleibt es gelöst. Kleines K<sub>L</sub> = schwer löslich. Temperaturabhängig.</li>
+   <li>Nur AB gelöst: [A⁺] = [B⁻] = √K<sub>L</sub>. <b>Altfrage:</b> PbSO₄, K<sub>L</sub> = 10⁻⁸ → [Pb²⁺] = 10⁻⁴ mol/l.</li>
+   <li><b>Altfrage:</b> Die Einheit verrät den Salztyp: mol²/l² → 2 Ionen (AB), mol³/l³ → 3 Ionen (AB₂), mol⁴/l⁴ → 4 Ionen (AB₃).</li>
+   <li><b>Fremdionen:</b> Ist schon viel A⁺ da (aus gut löslichem AC), passt weniger B⁻ hinein: [B⁻] = K<sub>L</sub> / [A⁺].</li></ul>`]
+);
+window.QUIZ.saeure.push(
+  { q: 'Welches Säure-Base-Paar eignet sich als Puffer?', o: ['NH₄⁺ / NH₃', 'HCl / Cl⁻', 'H₃PO₄ / HPO₄²⁻', 'HNO₃ / NO₃⁻', 'H₂CO₃ / CO₃²⁻'], a: 0, e: 'Puffer = schwache Säure + ihre konjugierte Base (ein H⁺ Unterschied). HCl und HNO₃ sind stark, H₃PO₄/HPO₄²⁻ und H₂CO₃/CO₃²⁻ unterscheiden sich um zwei H⁺.', alt: 1 },
+  { q: 'Wann hat ein Puffer die größte Pufferkapazität?', o: ['wenn pH = pKs', 'wenn pH = 7', 'wenn nur Pufferbase vorliegt', 'wenn pH = pKB', 'wenn die Säure stark ist'], a: 0, e: 'Bei [HA] = [A⁻] kann er H⁺ und OH⁻ gleich gut abfangen; HH-Gleichung: pH = pKs + lg 1 = pKs.', alt: 1 },
+  { q: 'Das Ionenprodukt von 0 °C kaltem Wasser ist 10-mal kleiner als bei 25 °C. Welchen pH-Wert hat neutrales Wasser dann?', o: ['7,5', '7', '6,5', '8', '15'], a: 0, e: 'Kw = 10⁻¹⁵ → [H₃O⁺] = [OH⁻] = 10⁻⁷·⁵ → pH = pOH = 7,5. pH + pOH = 15.', alt: 1 },
+  { q: 'Warum verteilen sich H⁺-Ionen in Wasser viel schneller als andere Ionen?', o: ['Bindungen zwischen Wassermolekülen klappen um, das H⁺ wird weitergereicht', 'H⁺ ist das kleinste Ion und schwimmt schneller', 'H⁺ ist ungeladen', 'Wasser stößt H⁺ elektrostatisch ab', 'H⁺ verdampft und kondensiert neu'], a: 0, e: 'Es wandert nicht ein bestimmtes Proton, sondern jedes H₂O gibt ein H⁺ an den Nachbarn weiter.', alt: 1 },
+  { q: 'Essigsäure wird mit Natronlauge bis zum Äquivalenzpunkt titriert. Welcher pH liegt dort ungefähr vor?', o: ['ca. 9', 'genau 7', 'ca. 4,75', 'ca. 2', 'ca. 13'], a: 0, e: 'Am Äquivalenzpunkt liegt nur noch Acetat vor, und das ist eine schwache Base. Nur bei starker Säure + starker Base liegt er bei 7.' },
+  { q: 'Was kennzeichnet den Äquivalenzpunkt einer Titrationskurve?', o: ['größte Steigung, n(Base) = n(Säure)', 'geringste Steigung, pH = pKs', 'immer pH 7', 'Beginn der Pufferwirkung', 'Hälfte der Säure umgesetzt'], a: 0, e: 'Wendepunkt mit der höchsten pH-Änderungsrate. Die geringste Steigung hat der Halbäquivalenzpunkt.' },
+  { q: 'Am Halbäquivalenzpunkt einer schwachen Säure gilt …', o: ['pH = pKs, größte Pufferkapazität', 'pH = 7', 'die Säure ist komplett neutralisiert', 'pH = 14 − pKs', 'größte Steigung'], a: 0, e: 'Die Hälfte ist zu A⁻ umgesetzt: [HA] = [A⁻].' },
+  { q: 'Phosphorsäure wird mit Natronlauge titriert. Was trifft zu?', o: ['Es gibt drei Pufferbereiche mit pKs1 < pKs2 < pKs3', 'Es gibt nur einen Äquivalenzpunkt', 'Das letzte Proton geht am leichtesten ab', 'pKs1 ist der größte Wert', 'Am Anfang liegt vor allem PO₄³⁻ vor'], a: 0, e: 'Dreiprotonig: H₃PO₄ → H₂PO₄⁻ → HPO₄²⁻ → PO₄³⁻. Jede Stufe hat ihren eigenen, immer größeren pKs.' },
+  { q: 'Der isoelektrische Punkt einer Aminosäure ist …', o: ['ein pH-Wert', 'eine Temperatur', 'eine Konzentration', 'eine Spannung', 'eine Masse'], a: 0, e: 'Der pH, bei dem die Aminosäure nach außen neutral ist (Zwitterion) und im elektrischen Feld nicht wandert.' },
+  { q: 'Was trifft auf eine Neutralisation zu?', o: ['Gleiche Stoffmengen Säure und Base haben reagiert, der pH muss nicht 7 sein', 'Der pH ist danach immer genau 7', 'Es entsteht immer nur Wasser', 'Es reagieren gleiche Volumina', 'Nur starke Säuren lassen sich neutralisieren'], a: 0, e: 'Neutralisation = Säure bzw. Base ist „weg“. Je nach Salz liegt der pH danach über oder unter 7.' },
+  { q: 'Wie viel Natronlauge braucht man, um 1 mol Schwefelsäure zu neutralisieren?', o: ['2 mol', '1 mol', '0,5 mol', '3 mol', '4 mol'], a: 0, e: 'H₂SO₄ ist zweiprotonig: doppelte Menge Base.' },
+  { q: 'Bei welchem arteriellen Blut-pH ist der Mensch gesund?', o: ['7,4', '7,0', '7,8', '6,8', '8,0'], a: 0, e: 'Schon 0,5 Abweichung ist gefährlich, 7,0 oder 7,8 sind dauerhaft nicht mit dem Leben vereinbar.' },
+  { q: 'Warum soll man Marmorböden nicht mit Essigreiniger putzen?', o: ['Säure löst Kalk (CaCO₃) unter CO₂-Bildung', 'Essig färbt Marmor gelb', 'Essig ist eine starke Base', 'Marmor oxidiert durch Essig', 'Essig macht Marmor härter'], a: 0, e: '2 HA + CaCO₃ → Ca²⁺ + 2 A⁻ + H₂O + CO₂.' },
+  { q: 'Hartes Wasser wird stark erhitzt. Was trifft zu?', o: ['Die Wasserhärte sinkt, Kalk fällt aus', 'Die Härte steigt', 'Mehr CO₂ löst sich', 'Ca²⁺ verdampft', 'Es entsteht Kalkseife'], a: 0, e: 'CO₂ entweicht → Gleichgewicht verschiebt sich → CaCO₃ fällt aus. Weniger gelöste Ionen.', alt: 1 },
+  { q: 'Warum enthalten moderne Waschmittel kationische oder nichtionische Tenside?', o: ['Sie bilden mit Ca²⁺/Mg²⁺ keine schwer löslichen Salze', 'Sie lösen sich nicht in Wasser', 'Sie sind stark sauer', 'Sie machen das Wasser hart', 'Sie haben keinen lipophilen Teil'], a: 0, e: 'Anionische Seife + Ca²⁺ → Kalkseife (wäscht nicht, lagert sich ab).', alt: 1 },
+  { q: 'Welche Säure rechnet man im TMS als schwache Säure, obwohl sie in manchen Tabellen „stark“ heißt?', o: ['HF', 'HCl', 'HNO₃', 'HI', 'HBr'], a: 0, e: 'Flusssäure dissoziiert nicht vollständig → pH mit der Formel für schwache Säuren.' }
+);
+window.QUIZ.redox.push(
+  { q: 'Ein Eisenblech wird in Kupfersulfatlösung getaucht. Was beobachtet man?', o: ['Einen Kupferüberzug auf dem Eisen', 'Einen Eisenüberzug', 'Nichts', 'Wasserstoffbläschen', 'Das Kupfer löst sich auf'], a: 0, e: 'Eisen ist unedler und reduziert Cu²⁺ direkt zu Cu: Fe + Cu²⁺ → Fe²⁺ + Cu.', alt: 1 },
+  { q: 'Welches Metall lässt sich durch Elektrolyse aus der wässrigen Lösung seiner Ionen gewinnen?', o: ['Silber', 'Natrium', 'Kalium', 'Calcium', 'Magnesium'], a: 0, e: 'Bei Alkali- und Erdalkalimetallen wird zuerst H⁺/H₂O zu H₂ reduziert. Silber ist edel und scheidet sich ab.', alt: 1 },
+  { q: 'Die Hydrierung (Anlagerung von H₂) einer C=C-Doppelbindung ist …', o: ['eine Reduktion', 'eine Oxidation', 'keine Redoxreaktion', 'eine Neutralisation', 'eine Hydrolyse'], a: 0, e: 'Der Kohlenstoff bekommt formal Elektronen vom H: Oxidationszahl sinkt.' },
+  { q: 'Welche Spannung braucht eine Elektrolyse mindestens?', o: ['Die Zersetzungsspannung, so groß wie die Spannung der passenden galvanischen Zelle', 'Immer 1,5 V', 'Immer 230 V', 'Keine, sie läuft freiwillig', 'Genau 0 V'], a: 0, e: 'Elektrolyse erzwingt die Umkehr der freiwilligen Reaktion.', alt: 1 },
+  { q: 'Ist C + O₂ → CO₂ eine Redoxreaktion?', o: ['Ja, C wird von 0 zu +IV oxidiert, O von 0 zu −II reduziert', 'Nein, es werden keine Ionen gebildet', 'Nein, es ist eine Säure-Base-Reaktion', 'Nur bei Strom', 'Ja, aber C wird reduziert'], a: 0, e: 'Auch formale Elektronenübertragung in kovalenten Bindungen zählt.' }
+);
+window.QUIZ.rechnen.push(
+  { q: 'Welche Lösung hat die gleiche osmotische Wirkung wie 0,2 mol/l Glucose?', o: ['0,1 mol/l NaCl', '0,2 mol/l NaCl', '0,1 mol/l Glucose', '0,2 mol/l CaCl₂', '0,4 mol/l Harnstoff'], a: 0, e: 'NaCl zerfällt in 2 Teilchen: 0,1 · 2 = 0,2 osmol/l.' },
+  { q: 'Rote Blutkörperchen kommen in destilliertes Wasser. Was passiert?', o: ['Wasser strömt ein, sie schwellen an und platzen', 'Sie schrumpfen', 'Nichts', 'Salz strömt ein', 'Sie werden sauer'], a: 0, e: 'Hypotone Umgebung: In der Zelle sind mehr gelöste Teilchen, Wasser folgt dorthin.' },
+  { q: 'Wie funktioniert eine Meerwasserentsalzungsanlage?', o: ['Umkehrosmose: Druck presst Wasser gegen den osmotischen Druck durch die Membran', 'Das Salz diffundiert von allein heraus', 'Durch Elektrolyse', 'Durch Zugabe von Säure', 'Durch Einfrieren des Salzes'], a: 0, e: 'Ohne Druck würde Wasser zur salzreichen Seite fließen.' },
+  { q: 'Ein Salz hat ein Löslichkeitsprodukt mit der Einheit mol³/l³. Welches kann es sein?', o: ['CaF₂', 'AgCl', 'BaSO₄', 'Al(OH)₃', 'CaCO₃'], a: 0, e: 'mol³/l³ → 3 Ionen pro Formeleinheit: Ca²⁺ + 2 F⁻.', alt: 1 },
+  { q: 'Das Löslichkeitsprodukt von PbSO₄ ist 10⁻⁸ mol²/l². Wie hoch ist [Pb²⁺] in gesättigter Lösung?', o: ['10⁻⁴ mol/l', '10⁻⁸ mol/l', '10⁻² mol/l', '10⁻¹⁶ mol/l', '10⁻⁶ mol/l'], a: 0, e: '[Pb²⁺] = [SO₄²⁻] = √10⁻⁸ = 10⁻⁴ mol/l.', alt: 1 }
+);
+window.QUIZ.atombau.push(
+  { q: 'Welche Quantenzahl bestimmt die Form eines Atomorbitals?', o: ['Nebenquantenzahl l', 'Hauptquantenzahl n', 'Magnetquantenzahl m', 'Spinquantenzahl s', 'Ordnungszahl Z'], a: 0, e: 'n = Schale/Größe, l = Form (s, p, d, f), m = Ausrichtung, s = Spin.', alt: 1 },
+  { q: 'In welcher Einheit gibt man die Aktivität einer radioaktiven Probe an?', o: ['Becquerel (Zerfälle pro Sekunde)', 'Sievert', 'Gray', 'Joule', 'Mol'], a: 0, e: '1 Bq = 1 Zerfall/s. Gray = absorbierte Energie pro kg, Sievert = biologisch gewichtete Dosis.', alt: 1 }
+);
+window.QUIZ.reaktion.push(
+  { q: 'In welcher Einheit wird die molare Reaktionsenthalpie ΔH angegeben?', o: ['J/mol (bzw. kJ/mol)', 'J/K', 'mol/l', 'J · mol', 'W/mol'], a: 0, e: 'Energie pro Stoffmenge. Die Entropie hat J/(mol·K).', alt: 1 },
+  { q: 'Bei einer Reaktion 0. Ordnung …', o: ['ist die Geschwindigkeit unabhängig von der Konzentration', 'halbiert sich die Geschwindigkeit mit der Konzentration', 'ist die Halbwertszeit konstant', 'steigt die Geschwindigkeit quadratisch', 'läuft gar nichts ab'], a: 0, e: 'Pro Zeit wird immer gleich viel umgesetzt: Umsatz = k · t (Altfrage-Rechnung).', alt: 1 },
+  { q: 'Ein Salz-Wasser-Gemisch wird erhitzt. Was trifft zu?', o: ['Es siedet höher als reines Wasser, und die Temperatur steigt beim Sieden weiter', 'Es siedet genau bei 100 °C', 'Es siedet niedriger als reines Wasser', 'Die Temperatur bleibt beim Sieden exakt konstant', 'Es kann nicht sieden'], a: 0, e: 'Gelöste Teilchen erhöhen den Siedepunkt (kolligativ). Beim Verdampfen wird die Lösung konzentrierter, deshalb kein flaches Plateau wie bei reinem Wasser.', alt: 1 }
+);
