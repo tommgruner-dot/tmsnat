@@ -32,7 +32,13 @@ const store = {
   set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
-function addStat(ch, ok) { const s = stats[ch] || (stats[ch] = { r: 0, n: 0 }); s.n++; if (ok) s.r++; store.set('stats', stats); }
+function addStat(ch, ok, alt) {
+  const s = stats[ch] || (stats[ch] = { r: 0, n: 0 }); s.n++; if (ok) s.r++;
+  if (alt) { const x = stats._alt || (stats._alt = { r: 0, n: 0 }); x.n++; if (ok) x.r++; }
+  store.set('stats', stats);
+  if (typeof TIME !== 'undefined') { const d = TIME.days[dayStr()] || (TIME.days[dayStr()] = { c: 0, m: 0 }); d.q = (d.q || 0) + 1; if (ok) d.qr = (d.qr || 0) + 1; store.set('time', TIME); }
+  const pe = document.getElementById('tmprog'); if (pe) pe.innerHTML = tmProg();
+}
 
 // ================= Molekül-Zeichnung =================
 const empty = n => ({ n, bonds: Array(Math.max(n - 1, 0)).fill(1), subs: Array.from({ length: n }, () => []) });
@@ -209,7 +215,7 @@ function nameOptions(st, correct) {
 // ================= Üben (Aufgaben-Engine) =================
 // Aufgabe: {type:'mc'|'num'|'coef', q, o, a, ans, tol, abs, unit, sol, svg}
 const NONE = 'Keine der genannten Antworten';
-function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); const o = order.map(i => it.o[i]); if (o.length === 4) o.push(NONE); return { type: 'mc', q: it.q, o, a: order.indexOf(it.a), sol: it.e, alt: !!it.alt }; }; }
+function fromQuiz(list) { return () => { const it = pick(list); const order = shuffle(it.o.map((t, i) => i)); const o = order.map(i => it.o[i]); if (o.length === 4) o.push(NONE); return { type: 'mc', q: it.q, o, a: order.indexOf(it.a), sol: it.e, alt: !!it.alt, lvl: it.lvl }; }; }
 function mc(q, right, wrongs, sol, extra) { const o = shuffle([right].concat(wrongs.filter((w, i, a) => w !== right && a.indexOf(w) === i)).slice(0, 4)); return Object.assign({ type: 'mc', q, o: o.slice(), a: o.indexOf(right), sol }, extra || {}); }
 // mc() mischt, aber nimmt die richtige Antwort sicher mit:
 function mc4(q, right, wrongs, sol, extra) { const w = shuffle(wrongs.filter(x => x !== right)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4); const o = shuffle([right].concat(w)); if (o.length < 5 && o.length > 2) o.push(NONE); return Object.assign({ type: 'mc', q, o, a: o.indexOf(right), sol }, extra || {}); }
@@ -279,7 +285,7 @@ function practice(el, sources, chap) {
   chips.innerHTML = [['Alles gemischt', -1]].concat(hasAlt ? [['★ Altfragen-Themen', -2]] : []).concat(sources.map((s, i) => [s.label, i]).filter(([, i]) => !sources[i].hide)).map(([l, i]) => `<button class="chip${i === -1 ? ' on' : ''}${i === -2 ? ' altchip' : ''}" data-i="${i}">${esc(l)}</button>`).join('');
   chips.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; srcIdx = +b.dataset.i; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); next(); });
   function next() {
-    const wpick = list => { const w = list.map(x => x.alt ? 3 : 1), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; } return list[0]; };
+    const wpick = list => { const w = list.map(x => (x.w || 1) * (x.alt ? 3 : 1)), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; } return list[0]; };
     const s = srcIdx === -1 ? wpick(sources) : srcIdx === -2 ? pick(sources.filter(x => x.alt)) : sources[srcIdx];
     cur = s.gen(); if (cur.type === 'num' && !store.get('typeIn', false)) cur = toMC(cur); cur.ch = s.ch || chap; cur.alt = cur.alt || s.alt; done = false; draw();
   }
@@ -307,7 +313,7 @@ function practice(el, sources, chap) {
       const g = v.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; });
       if (ok && g > 1) q.sol = 'Stimmt – aber kürze noch durch ' + g + '. ' + q.sol;
     }
-    done = true; addStat(q.ch, ok); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
+    done = true; addStat(q.ch, ok, q.alt); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
     $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
     $('.nx', wrap).addEventListener('click', next);
     $('.nx', wrap).focus({ preventScroll: true });
@@ -331,8 +337,8 @@ G.isotope = () => {
 };
 G.half = () => {
   const iso = pick([['¹³¹I', 8, 'Tage'], ['⁹⁹ᵐTc', 6, 'Stunden'], ['¹⁴C', 5730, 'Jahre'], ['¹⁸F', 110, 'Minuten'], ['³²P', 14, 'Tage'], ['⁶⁰Co', 5, 'Jahre']]);
-  const k = rnd(1, 5), N0 = pick([800, 640, 1600, 320, 1000, 512]);
-  if (Math.random() < .5) return { type: 'num', q: `${iso[0]} hat eine Halbwertszeit von ${fmt(iso[1])} ${iso[2]}. Von ${N0} mg sind nach ${fmt(iso[1] * k)} ${iso[2]} noch wie viele mg übrig?`, ans: N0 / 2 ** k, unit: 'mg', sol: `${fmt(iso[1] * k)} ÷ ${fmt(iso[1])} = ${k} Halbwertszeiten → ${N0} · (½)${sup(k)} = ${N0} ÷ ${2 ** k} = ${fmt(N0 / 2 ** k)} mg.` };
+  const dat = { Jahre: 'Jahren', Tage: 'Tagen' }[iso[2]] || iso[2], k = rnd(1, 5), N0 = pick([800, 640, 1600, 320, 1000, 512]);
+  if (Math.random() < .5) return { type: 'num', q: `${iso[0]} hat eine Halbwertszeit von ${fmt(iso[1])} ${dat}. Von ${N0} mg sind nach ${fmt(iso[1] * k)} ${dat} noch wie viele mg übrig?`, ans: N0 / 2 ** k, unit: 'mg', sol: `${fmt(iso[1] * k)} ÷ ${fmt(iso[1])} = ${k} Halbwertszeiten → ${N0} · (½)${sup(k)} = ${N0} ÷ ${2 ** k} = ${fmt(N0 / 2 ** k)} mg.` };
   return { type: 'num', q: `Nach wie vielen ${iso[2]} ist von ${iso[0]} (T½ = ${fmt(iso[1])} ${iso[2]}) nur noch 1/${2 ** k} der Anfangsmenge vorhanden?`, ans: iso[1] * k, unit: iso[2], sol: `1/${2 ** k} = (½)${sup(k)} → ${k} Halbwertszeiten · ${fmt(iso[1])} = ${fmt(iso[1] * k)} ${iso[2]}.` };
 };
 G.decay = () => {
@@ -393,7 +399,7 @@ G.chatelier = () => {
   else if (ch === 'prod') { ans = 'nach rechts'; why = 'Produkt wird entfernt → System bildet nach.'; }
   else { ans = 'nach rechts'; why = 'Mehr Edukt → wird verbraucht → nach rechts.'; }
   const txt = { 'T↑': 'die Temperatur erhöht', 'T↓': 'die Temperatur gesenkt', 'p↑': 'der Druck erhöht', 'p↓': 'der Druck gesenkt', cat: 'ein Katalysator zugegeben', prod: 'das Produkt laufend entfernt', ed: 'mehr vom ersten Edukt zugegeben' }[ch];
-  return mc4(`<span class="f">${f}</span>, ΔH ${dH < 0 ? '< 0' : '> 0'}. Wohin verschiebt sich das Gleichgewicht, wenn ${txt} wird?`, ans, ['nach rechts', 'nach links', 'keine Verschiebung'], why);
+  return mc4(`<span class="f">${f}</span>, ΔH ${dH < 0 ? '< 0' : '> 0'}. Wohin verschiebt sich das Gleichgewicht, wenn ${txt} wird?`, ans, ['nach rechts', 'nach links', 'keine Verschiebung', 'Das hängt nur von der Reaktionsgeschwindigkeit ab'], why);
 };
 G.rgt = () => { const k = rnd(1, 4), f = pick([2, 3]); return { type: 'num', q: `Die Temperatur steigt um ${k * 10} K. Um welchen Faktor wird die Reaktion schneller, wenn sie sich pro 10 K ${f === 2 ? 'verdoppelt' : 'verdreifacht'}?`, ans: f ** k, abs: 0, sol: `${k} · 10 K → ${f}${sup(k)} = ${f ** k}.` }; };
 G.mwg = () => {
@@ -1018,10 +1024,137 @@ QUIZ.rechnen.push(
   { q: 'Was bedeutet „isoton“?', o: ['Gleiche Osmolarität wie die Vergleichslösung (z. B. Blutplasma)', 'Gleiche Stoffmengenkonzentration', 'Gleicher pH-Wert', 'Gleiche Masse gelöster Stoffe'], a: 0, e: '0,9 % NaCl ≈ 0,15 mol/l · 2 Ionen ≈ 0,3 osmol/l ≈ Plasma.' }
 );
 
+// ================= Atombau, Bindung, Zustände, Reaktionen im TMSnat-Stil (Übersichts-Set) =================
+const ORB = ['1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p'], ORBC = { s: 2, p: 6, d: 10 };
+const TMN = { 21: 'Scandium', 22: 'Titan', 23: 'Vanadium', 24: 'Chrom', 25: 'Mangan', 26: 'Eisen', 27: 'Cobalt', 28: 'Nickel', 29: 'Kupfer', 30: 'Zink' };
+const elName = Z => (PSE.find(e => e.z === Z) || {}).nm || TMN[Z] || SYMS[Z - 1];
+function econfArr(N) { let left = N; const out = []; for (const o of ORB) { if (left <= 0) break; const c = Math.min(ORBC[o[1]], left); out.push([o, c]); left -= c; } if (N === 24 || N === 29) { out.find(x => x[0] === '4s')[1] = 1; out.find(x => x[0] === '3d')[1]++; } return out; }
+function econfStr(N, core) { const arr = econfArr(N); const cores = [[18, 'Ar'], [10, 'Ne'], [2, 'He']]; let skip = 0, pre = ''; const cc = core === undefined ? cores.find(([z]) => N > z) : core; if (cc) { skip = cc[0]; pre = `[${cc[1]}] `; } let cnt = 0; const parts = []; for (const [o, c] of arr) { if (cnt < skip) { cnt += c; continue; } parts.push(o + sup(c)); } return pre + parts.join(' '); }
+const shells = N => { const s = [0, 0, 0, 0]; econfArr(N).forEach(([o, c]) => s[+o[0] - 1] += c); return s; };
+G.econf = () => {
+  const t = rnd(0, 5);
+  if (t <= 1) {
+    const ions = [['O', -2], ['F', -1], ['Na', 1], ['Mg', 2], ['Cl', -1], ['S', -2], ['K', 1], ['Ca', 2], ['Al', 3], ['N', -3]];
+    const atoms = [6, 7, 8, 11, 12, 14, 15, 16, 17, 19, 20, 25, 26];
+    let label, N;
+    if (t === 0) { const [s, q] = pick(ions); N = Zof(s) - q; label = `<span class="f">${s}${sup((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-'))}</span>`; } else { const Z = pick(atoms); N = Z; label = `${elName(Z)} (Z = ${Z})`; }
+    const right = econfStr(N), wr = [N - 2, N - 1, N + 1, N + 2].filter(x => x > 2 && x <= 36).map(x => econfStr(x)).concat([econfStr(N, N > 10 ? [2, 'He'] : [10, 'Ne'])]).filter(x => x !== right);
+    return LV(mc4(`Welche Elektronenkonfiguration hat ${label}?`, right, wr, `${label} hat ${N} Elektronen → ${right}. Reihenfolge der Besetzung: 1s 2s 2p 3s 3p 4s 3d 4p. Bei Ionen erst die Ladung verrechnen (Anion: mehr e⁻, Kation: weniger).`), { lvl: t === 0 ? 1 : 2 });
+  }
+  if (t === 2) { const Z = pick([25, 26, 29, 30, 24, 33, 35, 20, 13, 16]); return LV(mc4(`Wie viele Elektronen hat ein neutrales ${elName(Z)}-Atom?`, String(Z), [Z + 5, Z - 2, Z * 2, Z + 30, shells(Z).filter(Boolean).pop(), Z + 1].map(String), `Neutral: Elektronen = Protonen = Ordnungszahl ${Z}. (Die Massenzahl spielt keine Rolle.)`), { lvl: 2 }); }
+  if (t === 3) {
+    for (let k = 0; k < 40; k++) { const Z = rnd(11, 30), n = Z > 18 ? 3 : 2, cnt = shells(Z)[n - 1]; const same = []; for (let z = 1; z <= 36; z++) if (shells(z)[n - 1] === cnt) same.push(z); if (same.length !== 1) continue;
+      const right = elName(Z); const wr = [Z - 2, Z - 1, Z + 1, Z + 2, Z + 8].filter(z => z > 0 && z <= 36).map(elName);
+      return LV(mc4(`Welches Atom hat im neutralen Zustand insgesamt ${cnt} Elektronen in der ${n === 3 ? 'dritten' : 'zweiten'} Schale?`, right, wr, `${right}: Schalenbesetzung ${shells(Z).filter(Boolean).join(', ')} (${econfStr(Z)}). Achtung: Ab Kalium wird erst 4s, dann 3d gefüllt, die 3. Schale wächst also nachträglich von 8 bis 18.`), { lvl: 2 }); }
+  }
+  const n = rnd(1, 4), sh = 'KLMN'[n - 1];
+  if (Math.random() < .5) return LV(mc4(`Wie viele Atomorbitale gibt es in der ${sh}-Schale (n = ${n}) insgesamt?`, String(n * n), [...new Set([2 * n * n, 2 * n, n, n * n + 1, 8, n + 1, 3, 6].filter(x => x !== n * n))].slice(0, 4).map(String), `Zahl der Orbitale = n² = ${n * n} (${['1s', '2s + 3 × 2p', '3s + 3 × 3p + 5 × 3d', '4s + 3 × 4p + 5 × 4d + 7 × 4f'][n - 1]}). Jedes Orbital fasst 2 Elektronen.`), { lvl: 1 });
+  return LV(mc4(`Wie viele Elektronen passen maximal in die ${['erste', 'zweite', 'dritte', 'vierte'][n - 1]} Schale?`, String(2 * n * n), [n * n, 8, 2 * n, 2 * n * n + 2, 18, 32].map(String), `Maximal 2n² = ${2 * n * n} Elektronen. Dass die äußerste Schale oft „nur 8“ hat (Oktett), ist kein Widerspruch.`), { lvl: 2 });
+};
+G.valence = () => { const e = pick(PSE.filter(x => x.z > 2 && x.g <= 8 && x.z < 55)); const v = e.g === 8 ? 8 : e.g; return LV(mc4(`Wie viele Außenelektronen hat ${e.nm} (Z = ${e.z})?`, String(v), [e.p, e.z, 8 - v || 2, v + 1, v - 1, e.z - v].filter(x => x > 0).map(String), `${e.nm} steht in der ${e.g}. Hauptgruppe → ${v} Valenzelektronen. Die Periode (${e.p}) gibt die Zahl der Schalen an.`), { lvl: 1 }); };
+G.decayChain = () => {
+  const t = rnd(0, 3);
+  if (t === 0) { const [s, A] = pick([['C', 11], ['N', 13], ['O', 15], ['F', 18], ['Na', 22], ['K', 40]]), Z = Zof(s); const r = nuc(A, SYMS[Z - 2]); return LV(mc4(`Zu welchem Kern wird ${nuc(A, s)} (Z = ${Z}) nach einem β⁺-Zerfall?`, r, [nuc(A, SYMS[Z]), nuc(A - 4, SYMS[Z - 3]), nuc(A - 1, s), nuc(A, s), nuc(A + 1, SYMS[Z - 2])], 'β⁺: Ein Proton wird zum Neutron, ein Positron geht weg → Z − 1, A bleibt gleich.'), { lvl: 2 }); }
+  if (t === 1) return LV(mc4('Was entsteht beim β⁻-Zerfall von Tritium (³H)?', `${nuc(3, 'He')} + Elektron (+ Antineutrino)`, [`${nuc(2, 'H')} + Neutron`, `${nuc(4, 'He')} + Elektron`, `${nuc(3, 'Li')} + Positron`, `${nuc(1, 'H')} + 2 Neutronen`], 'Im Kern wird ein Neutron zum Proton: Z 1 → 2 (Helium), A bleibt 3.'), { lvl: 2, alt: 1 });
+  const start = pick([['Pu', 242], ['U', 238], ['Th', 232], ['Ra', 226], ['Rn', 222], ['Pu', 239], ['U', 235]]), Z0 = Zof(start[0]);
+  const steps = shuffle(pick([['α', 'α'], ['α', 'β⁻'], ['β⁻', 'α'], ['α', 'α', 'β⁻'], ['α', 'β⁻', 'β⁻']]).slice());
+  let Z = Z0, A = start[1]; steps.forEach(s => { if (s === 'α') { Z -= 2; A -= 4; } else Z += 1; });
+  const right = nuc(A, SYMS[Z - 1]); const wr = [[Z - 2, A - 4], [Z + 1, A], [Z - 1, A], [Z + 2, A + 4], [Z, A - 4], [Z - 2, A], [Z + 2, A]].map(([z, a]) => nuc(a, SYMS[z - 1]));
+  return LV(mc4(`${nuc(start[1], start[0])} (Ordnungszahl ${Z0}) zerfällt nacheinander durch ${steps.map(s => s + '-Zerfall').join(', dann ')}. Welcher Kern entsteht am Ende?`, right, wr, `${steps.map(s => s === 'α' ? 'α: Z − 2, A − 4' : 'β⁻: Z + 1, A gleich').join(' → ')}. Insgesamt Z = ${Z}, A = ${A} → ${SYMS[Z - 1]}-${A}.`), { lvl: 2, alt: steps.length > 1 ? 1 : 0 });
+};
+G.halfBack = () => {
+  if (Math.random() < .45) { const k = rnd(1, 4), fr = 2 ** k, age = 5730 * k; return LV({ type: 'num', q: `Mit der Radiokarbonmethode wird das Alter von Fossilien bestimmt (Halbwertszeit von ¹⁴C: 5730 Jahre). Wie alt ist ein Fossil ungefähr, wenn sein ¹⁴C-Anteil nur noch ${k === 1 ? 'die Hälfte' : '1/' + fr} des ursprünglichen beträgt?`, ans: age, unit: 'Jahre', wrong: [...new Set([5730 * fr, 5730 * (k + 1), 5730 * fr / 2, 5730 * k / 2, 5730 * (k + 2)].filter(x => x !== age))].slice(0, 4), sol: `1/${fr} = (½)${sup(k)} → ${k} Halbwertszeiten · 5730 = ${fmt(age)} Jahre.` }, { lvl: 1, alt: 1 }); }
+  const k = rnd(2, 5), T = pick([2, 4, 5, 8, 10]), t = k * T, N0 = pick([3, 5, 6, 1.5]) * 2 ** k, N = N0 / 2 ** k;
+  return LV({ type: 'num', q: `Von ${fmt(N0)} mol einer radioaktiven Substanz sind nach ${t} Tagen nur noch ${fmt(N)} mol übrig. Wie groß ist die Halbwertszeit?`, ans: T, unit: 'Tage', wrong: [t / 2, t / (2 ** k), t, T * 2, t / (N0 / N) * 2].filter(x => x !== T), sol: `${fmt(N0)} → ${fmt(N)} ist 1/${2 ** k} = (½)${sup(k)}, also ${k} Halbwertszeiten in ${t} Tagen → T½ = ${t} / ${k} = ${T} Tage.` }, { lvl: 1 });
+};
+const ENV = { H: 2.1, C: 2.5, N: 3.0, O: 3.5, F: 4.0, Cl: 3.0, Br: 2.8, I: 2.5, S: 2.5, P: 2.1, Na: 0.9, K: 0.8, Li: 1.0 };
+const MOLP = [['HF', 'H', 'F'], ['H₂O', 'O', 'H'], ['NH₃', 'N', 'H'], ['CH₄', 'C', 'H'], ['HCl', 'H', 'Cl'], ['HBr', 'H', 'Br'], ['HI', 'H', 'I'], ['H₂S', 'H', 'S'], ['PH₃', 'P', 'H'], ['CO₂', 'C', 'O'], ['CCl₄', 'C', 'Cl'], ['Cl₂', 'Cl', 'Cl'], ['OF₂', 'O', 'F'], ['CS₂', 'C', 'S']];
+G.polarity = () => {
+  const d = m => Math.round(Math.abs(ENV[m[1]] - ENV[m[2]]) * 10) / 10;
+  const bond = Math.random() < .4;
+  for (let k = 0; k < 50; k++) {
+    const set = shuffle(MOLP).slice(0, 5), ds = set.map(d), mx = Math.max(...ds), mn = Math.min(...ds), hi = Math.random() < .7;
+    const target = hi ? mx : mn; if (ds.filter(x => x === target).length !== 1) continue;
+    const lab = m => bond ? `${m[1]}–${m[2]}` : m[0];
+    const r = set[ds.indexOf(target)];
+    return LV(mc4(bond ? `Welche Bindung hat das ${hi ? 'größte' : 'kleinste'} Dipolmoment?` : `Welches Molekül hat die ${hi ? 'stärkste' : 'schwächste'} Bindungspolarität?`, lab(r), set.filter(m => m !== r).map(lab), set.map(m => `${lab(m)}: ΔEN = ${fmt(d(m))}`).join(', ') + `. Bindungspolarität = EN-Differenz der Bindungspartner (H 2,1 · C 2,5 · S 2,5 · I 2,5 · Br 2,8 · N 3,0 · Cl 3,0 · O 3,5 · F 4,0).${!bond ? ' Gefragt ist die Bindung, nicht ob das ganze Molekül polar ist.' : ''}`), { lvl: 1 });
+  }
+};
+G.unpolar = () => {
+  const up = ['CO₂', 'CH₄', 'CCl₄', 'N₂', 'Cl₂', 'Hexan (C₆H₁₄)', 'BF₃', 'O₂'], po = ['H₂O', 'NH₃', 'HCl', 'Chlormethan (CH₃Cl)', 'Dichlormethan (CH₂Cl₂)', 'SO₂', 'H₂S', 'Ethanol', 'Aceton', 'HF'];
+  const q = Math.random() < .6; const right = pick(q ? up : po);
+  return LV(mc4(`Welcher Stoff ist ${q ? 'unpolar' : 'polar (Dipolmolekül)'}?`, right, shuffle(q ? po : up).slice(0, 4), q ? `${right} ist unpolar: entweder gleiche Atome/kaum EN-Unterschied oder symmetrischer Bau, bei dem sich die Teildipole aufheben (CO₂ linear, CCl₄/CH₄ tetraedrisch, BF₃ trigonal-planar).` : `${right} ist polar: polare Bindungen und unsymmetrischer (gewinkelter/pyramidaler) Bau, die Ladungsschwerpunkte fallen nicht zusammen.`), { lvl: 2 });
+};
+G.ionicOnly = () => {
+  const ion = ['NaCl', 'KBr', 'MgO', 'CaF₂', 'LiF', 'MgCl₂', 'Na₂O', 'CaCl₂'], mixed = ['K₂HPO₄', 'Na₂SO₄', 'NH₄Cl', 'CaCO₃', 'NaOH', 'KNO₃', 'HCl', 'CO₂', 'CH₃COONa', 'Glucose'];
+  const r = pick(ion);
+  return LV(mc4('Welche Verbindung besteht nur aus Ionenbindungen?', r, shuffle(mixed).slice(0, 4), `${r} besteht nur aus einatomigen Ionen (Metall + Nichtmetall). Salze mit mehratomigen Ionen wie HPO₄²⁻, SO₄²⁻, NH₄⁺, CO₃²⁻, OH⁻ oder NO₃⁻ haben im Ion zusätzlich kovalente Bindungen; HCl und CO₂ sind rein kovalent.`), { lvl: 1 });
+};
+const PHASE = [['Schmelzen', 'fest', 'flüssig', 1], ['Erstarren', 'flüssig', 'fest', 0], ['Verdampfen', 'flüssig', 'gasförmig', 1], ['Kondensieren', 'gasförmig', 'flüssig', 0], ['Sublimieren', 'fest', 'gasförmig', 1], ['Resublimieren', 'gasförmig', 'fest', 0]];
+G.phase = () => {
+  const t = rnd(0, 2);
+  if (t === 0) { const p = pick(PHASE); return LV(mc4(`Wie heißt der direkte Übergang von ${p[1]} zu ${p[2]}?`, p[0], PHASE.map(x => x[0]), `${p[1]} → ${p[2]} = ${p[0]}. Dabei wird Energie ${p[3] ? 'aufgenommen' : 'frei'}.`), { lvl: 1 }); }
+  const free = t === 1, right = pick(PHASE.filter(x => x[3] === (free ? 0 : 1)));
+  return LV(mc4(`Bei welchem Phasenübergang wird Energie ${free ? 'frei' : 'aufgenommen'}?`, `${right[0]} (${right[1]} → ${right[2]})`, PHASE.filter(x => x[3] === (free ? 1 : 0)).map(x => `${x[0]} (${x[1]} → ${x[2]})`), `Energie wird frei, wenn Teilchen enger zusammenrücken (gasförmig → flüssig → fest): Kondensieren, Erstarren, Resublimieren. Aufgenommen wird sie in die Gegenrichtung.`), { lvl: 1 });
+};
+const CHAT = [
+  { f: 'CO + 3 H₂ ⇌ CH₄ + H₂O (alle gasförmig)', ed: ['Kohlenstoffmonoxid', 'Wasserstoff'], pr: ['Methan', 'Wasser'], exo: 1, gl: 4, gr: 2, ziel: 'die Methanausbeute' },
+  { f: 'N₂ + 3 H₂ ⇌ 2 NH₃', ed: ['Stickstoff', 'Wasserstoff'], pr: ['Ammoniak'], exo: 1, gl: 4, gr: 2, ziel: 'die Ammoniakausbeute' },
+  { f: '2 SO₂ + O₂ ⇌ 2 SO₃', ed: ['Schwefeldioxid', 'Sauerstoff'], pr: ['Schwefeltrioxid'], exo: 1, gl: 3, gr: 2, ziel: 'die SO₃-Ausbeute' },
+  { f: 'CH₄ + H₂O ⇌ CO + 3 H₂ (alle gasförmig)', ed: ['Methan', 'Wasserdampf'], pr: ['Wasserstoff', 'Kohlenstoffmonoxid'], exo: 0, gl: 2, gr: 4, ziel: 'die Wasserstoffausbeute' },
+  { f: 'H₂ + I₂ ⇌ 2 HI (alle gasförmig)', ed: ['Wasserstoff', 'Iod'], pr: ['Iodwasserstoff'], exo: 1, gl: 2, gr: 2, ziel: 'die HI-Ausbeute' }
+];
+G.chatelierMulti = () => {
+  const r = pick(CHAT), help = [], no = [];
+  (r.exo ? help : no).push('Senkung der Temperatur'); (r.exo ? no : help).push('Erhöhung der Temperatur');
+  if (r.gl !== r.gr) { (r.gr < r.gl ? help : no).push('Erhöhung des Drucks'); (r.gr < r.gl ? no : help).push('Senkung des Drucks'); } else no.push('Erhöhung des Drucks');
+  r.pr.forEach(p => help.push(`Ständiges Entfernen von ${p}`)); r.ed.forEach(e => help.push(`Erhöhung der Konzentration von ${e}`));
+  no.push('Zugabe eines Katalysators');
+  const neg = Math.random() < .6, right = pick(neg ? no : help);
+  return LV(mc4(`Aus ${r.ed.join(' und ')} entsteht ${r.pr.join(' und ')}: <span class="f">${r.f}</span>. Die Hinreaktion ist ${r.exo ? 'exotherm' : 'endotherm'}. Was hilft ${neg ? '<b>nicht</b>' : ''}, ${r.ziel} zu erhöhen, also das Gleichgewicht nach rechts zu verschieben?`, right, neg ? help : no, `Le Chatelier: ${r.exo ? 'Exotherm → Kälte' : 'Endotherm → Wärme'} begünstigt die Hinreaktion. ${r.gl === r.gr ? 'Links und rechts gleich viele Gasteilchen → Druck ändert nichts.' : `Links ${r.gl}, rechts ${r.gr} Gasteilchen → ${r.gr < r.gl ? 'hoher' : 'niedriger'} Druck begünstigt rechts.`} Edukt zugeben oder Produkt entfernen schiebt nach rechts. Ein Katalysator beschleunigt nur die Einstellung, die Lage bleibt.`), { lvl: 1 });
+};
+const FUEL = [['C₄H₁₀O', 4, 10, 1, 'Butanol'], ['C₃H₈O', 3, 8, 1, 'Propanol'], ['C₂H₆O', 2, 6, 1, 'Ethanol'], ['C₃H₈', 3, 8, 0, 'Propan'], ['C₄H₁₀', 4, 10, 0, 'Butan'], ['C₅H₁₂', 5, 12, 0, 'Pentan'], ['C₆H₁₂O₆', 6, 12, 6, 'Glucose'], ['C₂H₂', 2, 2, 0, 'Ethin']];
+G.balanceABC = () => {
+  const [f, c, h, o] = pick(FUEL); let a = 2, b = 2 * c + h / 2 - o, C = 2 * c, D = h; const g = [a, b, C, D].reduce((x, y) => { while (y) [x, y] = [y, x % y]; return x; }); a /= g; b /= g; C /= g; D /= g;
+  const k = pick([1, 2, 3]); const A = a * k, B = b * k, CC = C * k, DD = D * k;
+  const s = (x, y, z) => `a = ${x}, c = ${y}, d = ${z}`;
+  return LV(mc4(`Welche Koeffizienten müssen für a, c und d eingesetzt werden, damit die Gleichung stimmt?<br><span class="f">a ${f} + ${B} O₂ → c CO₂ + d H₂O</span>`, s(A, CC, DD), [s(A, CC, DD * 2), s(A, CC * 2, DD), s(A * 2, CC * 2, DD * 2), s(A, DD, CC), s(A + 1, CC + c, DD + h / 2)], `Pro ${f}: ${c} CO₂ und ${h / 2} H₂O, Sauerstoffbedarf ${fmt(b / a)} O₂ pro Molekül. ${B} O₂ ÷ ${fmt(b / a)} = ${A} → a = ${A}, c = ${A} · ${c} = ${CC}, d = ${A} · ${h / 2} = ${DD}. Probe O: ${2 * B} = ${2 * CC} + ${DD}${o ? ' − ' + A * o + ' (O im Brennstoff)' : ''}.`), { lvl: 1 });
+};
+QUIZ.atombau.push(
+  { q: 'Warum ähneln sich die chemischen Eigenschaften der Elemente einer Hauptgruppe?', o: ['Sie haben gleich viele Valenzelektronen', 'Sie haben die gleiche Atommasse', 'Sie haben gleich viele Schalen', 'Sie haben gleich viele Neutronen'], a: 0, e: 'Chemie spielt sich in der Außenschale ab. Gleiche Hauptgruppe = gleich viele Außenelektronen = ähnliches Reaktionsverhalten.' },
+  { q: 'Wonach sind die Elemente im Periodensystem geordnet?', o: ['Nach steigender Ordnungszahl (Protonenzahl)', 'Nach steigender Atommasse', 'Nach steigender Elektronegativität', 'Nach Häufigkeit in der Erdkruste'], a: 0, e: 'Die Ordnungszahl (Zahl der Protonen) bestimmt den Platz. Die Masse steigt meist mit, aber nicht immer (Ar 40 vor K 39).' },
+  { q: 'Was gibt bei Hauptgruppenelementen die Zahl der Außenelektronen an?', o: ['Die Hauptgruppennummer', 'Die Periodennummer', 'Die Ordnungszahl', 'Die Massenzahl'], a: 0, e: 'Hauptgruppe = Valenzelektronen, Periode = Zahl der Schalen.' },
+  { q: 'Was passiert, wenn man aus dem Kern eines Kohlenstoffatoms ein Proton entfernt?', o: ['Es entsteht ein Atom eines anderen Elements (Bor)', 'Es entsteht ein anderes Kohlenstoff-Isotop', 'Es entsteht ein C⁻-Ion', 'Es entsteht Stickstoff'], a: 0, e: 'Die Protonenzahl legt das Element fest: 6 → 5 Protonen = Bor. (Neutronen ändern nur das Isotop, Elektronen nur die Ladung.)' },
+  { q: 'Fluoreszenz: Ein Stoff nimmt Lichtenergie auf und …', o: ['gibt sie kurz darauf als Licht mit größerer Wellenlänge (energieärmer) wieder ab', 'gibt sie als Licht mit kleinerer Wellenlänge (energiereicher) ab', 'speichert sie dauerhaft im Kern', 'gibt sie als radioaktive Strahlung ab'], a: 0, e: 'Elektronen werden angeregt und fallen über Zwischenstufen zurück. Ein Teil der Energie geht als Wärme verloren, das ausgesandte Licht ist energieärmer (längerwellig, z. B. UV → sichtbar). Spätes Nachleuchten heißt Phosphoreszenz.', alt: 1, lvl: 3 },
+  { q: 'Was bestimmt die Form eines Atomorbitals (kugelförmig, hantelförmig …)?', o: ['Die Nebenquantenzahl l', 'Die Hauptquantenzahl n', 'Die Spinquantenzahl s', 'Die Zahl der Neutronen'], a: 0, e: 'n = Schale/Größe und Energie, l = Form (s, p, d, f), m = Ausrichtung im Raum, s = Spin.', alt: 1, lvl: 3 },
+  { q: 'Wie viele Neutronen hat Tritium (³H)?', o: ['2', '1', '3', '0'], a: 0, e: 'Wasserstoff hat 1 Proton, Massenzahl 3 → 2 Neutronen. Deuterium (²H) hat 1 Neutron.' }
+);
+QUIZ.bindung.push(
+  { q: 'Van-der-Waals-Kräfte gehören am ehesten zu den …', o: ['zwischenmolekularen Kräften', 'Ionenbindungen', 'Elektronenpaarbindungen', 'Metallbindungen'], a: 0, e: 'Sie wirken zwischen Molekülen (kurzzeitige Dipole) und sind die schwächste Wechselwirkung.' },
+  { q: 'Welche Ladung tragen in Wasser gelöste Erdalkalimetall-Ionen?', o: ['2+', '1+', '2−', '3+'], a: 0, e: '2. Hauptgruppe → 2 Valenzelektronen werden abgegeben → Mg²⁺, Ca²⁺, Ba²⁺.' },
+  { q: 'Was trifft auf die Elemente der 2. Hauptgruppe am ehesten zu?', o: ['Sie geben leicht 2 Elektronen ab und bilden zweifach positive Ionen', 'Sie nehmen 2 Elektronen auf', 'Sie sind reaktionsträge Gase', 'Sie bilden bevorzugt kovalente Bindungen untereinander'], a: 0, e: 'Erdalkalimetalle: unedle Metalle, geben 2 e⁻ ab (Oktett), bilden mit Nichtmetallen Salze.' },
+  { q: 'In K₂HPO₄ liegen vor …', o: ['Ionenbindungen (K⁺ ↔ HPO₄²⁻) und polare kovalente Bindungen im Phosphat-Ion', 'nur Ionenbindungen', 'nur kovalente Bindungen', 'Metallbindungen und Ionenbindungen'], a: 0, e: 'Zwischen Kalium-Kationen und dem Hydrogenphosphat-Anion herrscht Ionenbindung. Innerhalb von HPO₄²⁻ sind P–O und O–H kovalent (polar).', alt: 1 },
+  { q: 'Zwischen welchen Elementen bilden sich am ehesten Ionenbindungen?', o: ['1./2. Hauptgruppe mit 6./7. Hauptgruppe', '4. mit 4. Hauptgruppe', 'Zwischen zwei Halogenen', 'Zwischen Edelgasen'], a: 0, e: 'Großer EN-Unterschied (> 1,7): Metalle links geben Elektronen ab, Nichtmetalle rechts nehmen sie auf.' },
+  { q: 'Wie viele Natrium-Ionen berühren im NaCl-Kristallgitter ein Chlorid-Ion direkt?', o: ['6', '4', '8', '12', '2'], a: 0, e: 'Kochsalzgitter: Jedes Ion ist oktaedrisch von 6 Gegenionen umgeben (Koordinationszahl 6).', alt: 1, lvl: 2 },
+  { q: 'Welche Wechselwirkung ist am stärksten?', o: ['Ionenbindung', 'Wasserstoffbrücke', 'Dipol-Dipol-Wechselwirkung', 'Van-der-Waals-Kraft'], a: 0, e: 'Ionenbindung ≫ H-Brücke > Dipol-Dipol > Van-der-Waals.', lvl: 2 }
+);
+QUIZ.zustand = [
+  { q: 'Du füllst flüssigen Stickstoff (Siedepunkt −196 °C) aus einem Druckbehälter in ein offenes Gefäß. Er zischt und brodelt. Was passiert?', o: ['Er siedet, weil die Umgebung viel wärmer ist als sein Siedepunkt', 'Er reagiert mit dem Sauerstoff der Luft', 'Er sublimiert', 'Er erstarrt'], a: 0, e: 'Raumtemperatur liegt ~220 K über dem Siedepunkt: Der Stickstoff nimmt Wärme auf und verdampft heftig.' },
+  { q: 'Was geschieht, während Eis bei 0 °C zu Wasser schmilzt?', o: ['Es wird Energie aufgenommen, die Temperatur bleibt gleich', 'Es wird Energie frei', 'Die Temperatur steigt gleichmäßig an', 'Die Wassermoleküle zerfallen in H und O'], a: 0, e: 'Die Schmelzwärme löst die Gitterordnung, die Temperatur steigt erst, wenn alles geschmolzen ist.' },
+  { q: 'Was trifft auf den Übergang gasförmig → fest zu?', o: ['Er heißt Resublimation, dabei wird Energie frei', 'Er heißt Sublimation, dabei wird Energie aufgenommen', 'Er heißt Kondensation', 'Er ist nur bei Wasser möglich'], a: 0, e: 'Sublimation = fest → gasförmig (z. B. Trockeneis). Die Gegenrichtung (Resublimation, z. B. Raureif) setzt Energie frei.' },
+  { q: 'Wo liegt der Siedepunkt von Wasser (H₂O) bei einem Luftdruck von etwa 100 000 Pa?', o: ['bei etwa 100 °C', 'bei etwa 0 °C', 'bei etwa 373 °C', 'bei etwa 80 °C'], a: 0, e: '100 000 Pa = 1 bar ≈ Normaldruck → ca. 100 °C (373 K, nicht 373 °C!). Bei niedrigerem Druck (Gebirge) siedet Wasser früher.', alt: 1 },
+  { q: 'Was ist ein Beispiel für eine Suspension?', o: ['Schlammwasser (feste Erde in Wasser)', 'Milch', 'Salzwasser', 'Nebel', 'Luft'], a: 0, e: 'Suspension = fest in flüssig. Milch = Emulsion (flüssig in flüssig), Salzwasser = echte Lösung, Nebel = Aerosol (flüssig in Gas), Luft = Gasgemisch.', alt: 1 },
+  { q: 'Wobei wird Energie frei?', o: ['Wenn Wasserdampf kondensiert', 'Wenn Eis schmilzt', 'Wenn Wasser verdampft', 'Wenn Trockeneis sublimiert'], a: 0, e: 'Kondensieren, Erstarren, Resublimieren geben Energie ab (Teilchen rücken zusammen).' },
+  { q: 'Was ist Sublimation?', o: ['Direkter Übergang von fest zu gasförmig', 'Übergang von flüssig zu gasförmig', 'Übergang von gasförmig zu fest', 'Übergang von fest zu flüssig'], a: 0, e: 'Beispiel: Trockeneis (festes CO₂) bei Normaldruck, Iod beim Erwärmen.' }
+];
+QUIZ.reaktion.push(
+  { q: 'Eine Stoffwechselreaktion hat unter Standardbedingungen ΔG°′ = +24 kJ/mol, läuft in der Zelle aber trotzdem ab. Was ist am ehesten der Grund?', o: ['Die Produkte werden laufend weiterverbraucht, so bleibt ihre Konzentration klein und das tatsächliche ΔG wird negativ', 'Bei der Reaktion werden 24 kJ/mol frei', 'Das Enzym macht ΔG°′ negativ', 'Bei 37 °C wird jede Reaktion exergon', 'Die Reaktion ist exotherm'], a: 0, e: 'Entscheidend ist ΔG = ΔG°′ + R·T·ln([Produkte]/[Edukte]). Ist das Verhältnis klein (Produkte werden abgezogen), wird ΔG < 0. Enzyme ändern ΔG nicht.', alt: 1, lvl: 3 }
+);
+
 const SOURCES = {
-  atombau: [{ label: 'Teilchen zählen', gen: G.isotope }, { label: 'Halbwertszeit', gen: G.half }, { label: 'Zerfälle', gen: G.decay }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.atombau) }],
-  bindung: [{ label: 'Bindungsart', gen: G.bond }, { label: 'Kräfte zwischen Teilchen', gen: G.imf }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bindung) }],
-  reaktion: [{ label: 'Ausgleichen', gen: G.balance }, { label: 'Le Chatelier', gen: G.chatelier }, { label: 'MWG', gen: G.mwg }, { label: 'ΔG', gen: G.gibbs }, { label: 'RGT-Regel', gen: G.rgt }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.reaktion) }],
+  atombau: [{ label: 'Teilchen zählen', gen: G.isotope }, { label: 'Elektronenkonfiguration & Schalen', gen: G.econf }, { label: 'Außenelektronen', gen: G.valence }, { label: 'Halbwertszeit', gen: () => pick([G.half, G.halfBack])() }, { label: 'Radiokarbon & Zerfallsreihen', gen: () => pick([G.halfBack, G.decayChain])(), alt: 1 }, { label: 'Zerfälle', gen: () => pick([G.decay, G.decayChain])() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.atombau) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.atombau.filter(x => x.alt)), alt: 1, hide: 1 }],
+  bindung: [{ label: 'Bindungsart', gen: G.bond }, { label: 'Bindungspolarität', gen: G.polarity }, { label: 'Polar oder unpolar?', gen: G.unpolar }, { label: 'Ionenverbindungen', gen: G.ionicOnly }, { label: 'Kräfte zwischen Teilchen', gen: G.imf }, { label: 'Zustandsformen & Gemische', gen: () => Math.random() < .5 ? G.phase() : fromQuiz(QUIZ.zustand)() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bindung) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.bindung.concat(QUIZ.zustand).filter(x => x.alt)), alt: 1, hide: 1 }],
+  reaktion: [{ label: 'Ausgleichen', gen: () => Math.random() < .5 ? G.balance() : G.balanceABC() }, { label: 'Le Chatelier', gen: () => Math.random() < .5 ? G.chatelier() : G.chatelierMulti() }, { label: 'MWG', gen: G.mwg }, { label: 'ΔG', gen: G.gibbs }, { label: 'RGT-Regel', gen: G.rgt }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.reaktion) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.reaktion.filter(x => x.alt)), alt: 1, hide: 1 }],
   rechnen: [{ label: 'n = m/M', gen: G.molar }, { label: 'Konzentration', gen: () => pick([G.conc, G.rcFraction, G.rcCyl])() }, { label: 'Mischen', gen: G.rcMix }, { label: 'Ionen & Ladungsbilanz', gen: () => pick([G.saltIons, G.rcCharge, G.rcCharge])(), alt: 1 }, { label: 'Molare Massen & Elementmassen', gen: () => pick([G.molarStem, G.rcElemMass, G.rcElemMass])(), alt: 1 }, { label: 'Verdünnen & Verdünnungsreihen', gen: () => pick([G.dilute, G.rcPctDilute, G.rcSerial, G.rcDrop, G.rcDrug, G.rcSerialMol])(), alt: 1 }, { label: 'Osmolarität & isoton', gen: () => pick([G.osmo, G.rcOsmoPct, G.rcIsoton, G.rcFromOsm])(), alt: 1 }, { label: 'Verbrennung & Stöchiometrie', gen: () => pick([G.stoich, G.rcBurn, G.rcBurn, G.rcEster])() }, { label: 'Gase', gen: () => pick([G.gas, G.rcGasLaw, G.rcGasRatio])() }, { label: 'Teilchenzahl', gen: () => pick([G.particles, G.rcAtoms])() }, { label: 'Verhältnisformel', gen: G.rcFormula, alt: 1 }, { label: 'Löslichkeitsprodukt', gen: G.rcKsp, alt: 1 }, { label: 'Klinik: mg/dl, Proteine, Inulin', gen: () => pick([G.rcMgdl, G.rcProtein, G.rcInulin])(), alt: 1 }, { label: 'Drehwinkel-Mischungen', gen: G.rcRotation, alt: 1 }, { label: 'Lange Textaufgaben', gen: () => pick([G.rcSerial, G.rcStory, G.rcInulin, G.rcProtein, G.rcCyl, G.rcBurn])(), alt: 1 }, { label: 'Prozent', gen: G.percent }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.rechnen) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.rechnen.filter(x => x.alt)), alt: 1, hide: 1 }],
   saeure: [{ label: 'pH stark', gen: G.phStrong }, { label: 'pH schwach & Basen', gen: () => Math.random() < .5 ? G.phWeak() : G.weakBase() }, { label: 'Puffer', gen: () => pick([G.buffer, G.bufferPKB, G.bufferChoice, G.bufferPair])() }, { label: 'Neutralisation', gen: () => pick([G.neutral, G.neutCompare, G.neutCompare])() }, { label: 'Mischen', gen: G.mixPH }, { label: 'Wasser zugeben', gen: () => Math.random() < .7 ? G.addWater() : G.phDil() }, { label: 'Salze & Ionen', gen: () => pick([G.saltIons, G.saltPH, G.saltFormula, G.saltOfAcid])() }, { label: 'Molare Massen', gen: G.molarStem }, { label: 'Teilchen zählen', gen: G.ionCount }, { label: 'Brønsted & Ampholyte', gen: () => pick([G.conj, G.ampholyt, G.bronsted, G.strongest])() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.saeure) }],
   redox: [{ label: 'Oxidationszahlen', gen: () => pick([G.oxz, G.oxSpecial, G.oxHighestEl])() }, { label: 'Galvanisches Element', gen: () => pick([G.galv, G.cellU, G.cellMax, G.cellFacts])() }, { label: 'Wer wird oxidiert?', gen: G.redoxWho }, { label: 'Oxidations- & Reduktionsmittel', gen: G.oxAgent, alt: 1 }, { label: 'Ist das Redox?', gen: G.isRedox, alt: 1 }, { label: 'Zersetzungsspannung', gen: G.decomp, alt: 1 }, { label: 'Elektrolyse & Korrosion', gen: () => pick([G.electroMetal, G.corrosion])(), alt: 1 }, { label: 'Volumenarbeit', gen: G.gasWork, alt: 1 }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.redox) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.redox.filter(x => x.alt)), alt: 1, hide: 1 }],
@@ -1531,7 +1664,7 @@ function trainerView(root) {
 }
 
 // ================= Lernzeit & Statistik =================
-let TIME = store.get('time', { days: {}, goal: 45, block: 25 });
+let TIME = store.get('time', { days: {}, goal: 60, block: 25 });
 
 // ---- Fortschritt dauerhaft speichern (Artifact-Datenbank, über Geräte und Versionen hinweg) ----
 const SYNC = { db: null, ref: null, dirty: false, timer: null, ready: false };
@@ -1541,7 +1674,7 @@ function mergeAll(remote) {
   const st = Object.assign({}, stats); for (const [k, v] of Object.entries(remote.stats || {})) if (!st[k] || (v.n || 0) > (st[k].n || 0)) st[k] = v; stats = st;
   const rr = remote.rt || {}, mods = Object.assign({}, RTS.mods); for (const [k, v] of Object.entries(rr.mods || {})) if (!mods[k] || (v.seen || 0) > (mods[k].seen || 0)) mods[k] = v;
   RTS = { mods, days: mergeMax(RTS.days, rr.days, ['min', 'n', 'r']) };
-  const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
+  const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
 function markDirty() { SYNC.dirty = true; if (!SYNC.timer) SYNC.timer = setTimeout(flushSync, 15000); }
@@ -1608,22 +1741,55 @@ function statsView() {
   const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
   view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
   <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
+  ${standHTML()}
   <h2>Lernzeit pro Tag</h2><div class="chartwrap">${svg}<div class="tip" hidden></div></div>
   <p class="muted">Gezählt wird nur aktive Zeit in dieser Lernplattform (Seite offen und du tippst oder scrollst). Tippe auf eine Säule für Details. Grün = Tagesziel erreicht.</p>
   <details class="th"><summary>Als Tabelle</summary><div><table class="scroll"><thead><tr><th>Tag</th><th>Chemie</th><th>Mathe</th><th>Gesamt</th></tr></thead><tbody>${days.slice().reverse().map(x => `<tr><td>${wd(x.d)} ${x.d.slice(8)}.${x.d.slice(5, 7)}.</td><td>${Math.round(x.c)} min</td><td>${Math.round(x.m)} min</td><td>${Math.round(x.t)} min</td></tr>`).join('')}</tbody></table></div></details>
   <h2>Dein Ziel</h2><div class="box"><p>Tagesziel in dieser Plattform:</p><div class="row">${[30, 45, 60, 90].map(g => `<button class="chip${g === goal ? ' on' : ''}" data-goal="${g}">${g} min</button>`).join('')}</div>
   <p style="margin-top:12px">Pausen-Erinnerung nach:</p><div class="row">${[25, 45].map(b => `<button class="chip${b === TIME.block ? ' on' : ''}" data-block="${b}">${b} min</button>`).join('')}</div></div>
   <h2>Was ist optimal?</h2><div class="box rec">
-  <p><b>Täglich statt am Wochenende pauken.</b> Viele kurze Einheiten über Monate bringen deutlich mehr als wenige lange (verteiltes Lernen, einer der am besten belegten Effekte der Lernforschung). Bis Mai sind es rund 5 Monate. Für diese Plattform sind <b>45 min am Tag</b> ein guter Richtwert: 15 min Rechentrainer und 30 min Chemie. Die anderen TMS-Untertests kommen noch dazu.</p>
+  <p><b>Täglich statt am Wochenende pauken.</b> Viele kurze Einheiten über Monate bringen deutlich mehr als wenige lange (verteiltes Lernen, einer der am besten belegten Effekte der Lernforschung). Bis Mai sind es rund 5 Monate. Für diese Plattform sind <b>etwa 60 min am Tag</b> ein guter Richtwert: 15 min Rechentrainer und rund 40 min Tagesmix (30 Aufgaben), dazu kurz die schwächsten Kapitel. Die anderen TMS-Untertests kommen noch dazu.</p>
   <p><b>Pausen:</b> Nach 25 bis 45 min konzentriertem Lernen 5 min Pause, nach etwa 90 min eine längere von 15 bis 30 min. Kurze Pausen machen nachweislich wacher und weniger müde. Am besten bewegst du dich in der Pause und schaust nicht aufs Handy.</p>
   <p><b>Wann lernen?</b> Neues und Schweres dann, wenn du am wachsten bist. Der TMS läuft morgens, also mach Probe-Simulationen ab März auch morgens. Wiederholen klappt gut am Abend, weil Schlaf das Gelernte festigt. 7 bis 9 Stunden Schlaf sind Teil des Lernplans.</p>
   <p><b>Ein freier Tag pro Woche ist okay.</b> Die Wiederholungsabstände im Rechentrainer fangen das auf.</p></div>
-  ${chs.length ? `<h2>Trefferquote Chemie</h2><div class="acc">${chs.map(({ c, s }) => `<div><span>${c.name}</span><i class="pbar"><i style="width:${s.r / s.n * 100}%"></i></i><b>${Math.round(s.r / s.n * 100)} %</b><small>${s.n} Aufg.</small></div>`).join('')}</div>` : ''}
   ${mods.length ? `<h2>Rechentrainer</h2><div class="acc">${mods.map(({ m, s }) => `<div><span>${m.name}</span><i class="pbar"><i style="width:${s.ok / s.seen * 100}%"></i></i><b>${Math.round(s.ok / s.seen * 100)} %</b><small>Stufe ${s.lvl}</small></div>`).join('')}</div>` : ''}`;
   const wrap = $('.chartwrap', view), tip = $('.tip', wrap);
   wrap.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (!r) { tip.hidden = true; return; } const x = days[+r.dataset.i]; tip.innerHTML = `<b>${wd(x.d)} ${x.d.slice(8)}.${x.d.slice(5, 7)}.</b><br>Chemie ${Math.round(x.c)} min · Mathe ${Math.round(x.m)} min<br>Gesamt ${Math.round(x.t)} min${x.t >= goal ? ' ✓ Ziel' : ''}`; tip.hidden = false; const bb = r.getBoundingClientRect(), wb = wrap.getBoundingClientRect(); tip.style.left = Math.min(wb.width - 170, Math.max(0, bb.left - wb.left + bb.width / 2 - 85)) + 'px'; });
   view.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { TIME.goal = +b.dataset.goal; TIME.goalSet = 1; store.set('time', TIME); statsView(); });
   view.querySelectorAll('[data-block]').forEach(b => b.onclick = () => { TIME.block = +b.dataset.block; TIME.blockSet = 1; store.set('time', TIME); statsView(); });
+}
+
+
+// ================= Tagesmix & Stand =================
+const TM_GOAL = 30, TM_CH = ['atombau', 'bindung', 'reaktion', 'rechnen', 'saeure', 'redox', 'organik', 'bio'];
+function chLevel(s) { if (!s || s.n < 10) return ['neu', 'Neu', 2]; const q = s.r / s.n; if (q >= .9 && s.n >= 30) return ['ok', 'Sicher', .6]; if (q >= .75) return ['mid', 'Fast', 1.4]; return ['low', 'Üben', 2.5]; }
+function tmToday() { const d = TIME.days[dayStr()] || {}; return { q: d.q || 0, r: d.qr || 0 }; }
+function tmProg() { const t = tmToday(), pct = Math.min(100, t.q / TM_GOAL * 100); return `<div class="tmrow"><b>${t.q} / ${TM_GOAL}</b> Aufgaben heute${t.q ? ` · ${Math.round(t.r / t.q * 100)} % richtig` : ''}${t.q >= TM_GOAL ? ' · <b>Tagesziel geschafft!</b>' : ''}</div><i class="pbar"><i style="width:${pct}%"></i></i>`; }
+function tagesmixView() {
+  const weak = TM_CH.map(id => ({ id, l: chLevel(stats[id]) })).sort((x, y) => y.l[2] - x.l[2]);
+  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">★</div><div><h1>Tagesmix</h1><p>${TM_GOAL} gemischte Aufgaben pro Tag, Schwächen und Altfragen öfter</p></div></div>
+  <div class="box tmbox" id="tmprog">${tmProg()}</div>
+  <p class="muted" style="max-width:65ch">Kapitel, in denen du noch unsicher bist, kommen öfter dran (gerade: ${weak.slice(0, 2).map(x => CHAPTERS.find(c => c.id === x.id).name).join(' und ')}). Altfragen-Themen zählen dreifach. Plane etwa 1,5 min pro Aufgabe ein, so viel Zeit hast du auch im Test.</p><div id="pm"></div>`;
+  const wp = list => { const w = list.map(x => x.alt ? 3 : 1), t = w.reduce((p, q) => p + q, 0); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; } return list[0]; };
+  const src = TM_CH.map(id => ({ label: CHAPTERS.find(c => c.id === id).name, ch: id, w: chLevel(stats[id])[2], gen: () => { const s = wp(SOURCES[id]); const q = s.gen(); q.alt = q.alt || s.alt; return q; } }));
+  practice($('#pm'), src, 'mix');
+}
+function standHTML() {
+  const rows = TM_CH.map(id => ({ c: CHAPTERS.find(x => x.id === id), s: stats[id], l: chLevel(stats[id]) }));
+  const all = rows.reduce((t, x) => ({ r: t.r + (x.s ? x.s.r : 0), n: t.n + (x.s ? x.s.n : 0) }), { r: 0, n: stats.mix ? 0 : 0 });
+  const alt = stats._alt, ready = rows.filter(x => x.l[0] === 'ok').length;
+  const days = Object.values(TIME.days).filter(d => (d.q || 0) > 0 || (d.c || 0) > 60).length;
+  const weak = rows.slice().sort((x, y) => y.l[2] - x.l[2] || ((x.s ? x.s.r / x.s.n : 0) - (y.s ? y.s.r / y.s.n : 0))).slice(0, 2);
+  const t = tmToday();
+  return `<h2>Dein Stand</h2>
+  <div class="kpis"><div><span>Chemie gesamt</span><b>${all.n ? Math.round(all.r / all.n * 100) + ' %' : '–'}</b><small>${all.n} Aufgaben</small></div><div><span>Altfragen</span><b>${alt && alt.n ? Math.round(alt.r / alt.n * 100) + ' %' : '–'}</b><small>${alt ? alt.n : 0} Aufgaben</small></div><div><span>Kapitel sicher</span><b>${ready} / ${TM_CH.length}</b><small>ab 90 %, 30 Aufg.</small></div><div><span>Lerntage</span><b>${days}</b></div></div>
+  <div class="acc stand">${rows.map(({ c, s, l }) => `<div><span>${c.name}</span><i class="pbar"><i style="width:${s && s.n ? s.r / s.n * 100 : 0}%"></i></i><b>${s && s.n ? Math.round(s.r / s.n * 100) + ' %' : '–'}</b><small><span class="lv ${l[0]}">${l[1]}</span> ${s ? s.n : 0}</small></div>`).join('')}</div>
+  <p class="muted">Ziel für 90 % im Test: jedes Kapitel auf „Sicher“ (mindestens 90 % richtig bei mindestens 30 Aufgaben). Die Quote zählt alle Aufgaben seit Beginn.</p>
+  <h2>Empfehlung für heute</h2><div class="box rec">
+  <p><b>1. Rechentrainer-Tagesplan</b> (ca. 15 min) ${RTS.days[dayStr()] ? '✓ heute erledigt' : '· <a href="#rechentrainer" data-nav="rechentrainer">jetzt starten</a>'}</p>
+  <p><b>2. Tagesmix: ${TM_GOAL} Aufgaben</b> (ca. 40 min) · heute ${t.q} / ${TM_GOAL} · <a href="#tagesmix" data-nav="tagesmix">${t.q ? 'weitermachen' : 'starten'}</a></p>
+  <p><b>3. Gezielt nacharbeiten</b> (ca. 10 min): ${weak.map(x => `<a href="#${x.c.id}" data-nav="${x.c.id}">${x.c.name}</a>`).join(' und ')}. Erst „Verstehen“ lesen, dann dort üben.</p>
+  <p class="muted">Zusammen etwa 65 min. An vollen Tagen reicht auch nur 1 + 2.</p></div>`;
 }
 
 // ================= Seiten =================
@@ -1642,7 +1808,8 @@ function home() {
     <div class="stnums"><div><span>Heute</span><b>${Math.round(tm)}<small> / ${TIME.goal} min</small></b></div><div><span>Ø 7 Tage</span><b>${Math.round(avg)}<small> min</small></b></div><div><span>Serie</span><b>${ser}<small> ${ser === 1 ? 'Tag' : 'Tage'}</small></b></div></div>
     <div class="spark" aria-hidden="true">${t7.map((x, i) => `<i style="height:${Math.max(4, x.t / mx * 100)}%"${i === 6 ? ' class="now"' : ''}></i>`).join('')}</div>
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
-  view.innerHTML = rtBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
+  view.innerHTML = rtBlock + tmBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
 }
@@ -1656,10 +1823,11 @@ const TOOLS = {
   bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' || id === 'statistik' ? {} : null); if (!c) return home();
+  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }
+  if (id === 'tagesmix') { $('#crumb').textContent = 'Tagesmix'; tagesmixView(); return; }
   if (id === 'rechentrainer') {
     $('#crumb').textContent = 'Rechentrainer';
     view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c2)">∑</div><div><h1>Rechentrainer</h1><p>Mathe für den TMSnat: täglich kurz, mit Zeitziel, nach der Formelsammlung</p></div></div><div id="rtv"></div>`;

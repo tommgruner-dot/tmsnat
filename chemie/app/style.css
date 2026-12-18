@@ -190,3 +190,9 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .chip.altchip{border-color:var(--c2);color:var(--c2)}
 .lvbadge{display:inline-block;margin:2px 6px 6px 0;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;color:#fff;background:#5b6b7f}
 .lvbadge.l2{background:#1d7a46}.lvbadge.l3{background:#c25e00}
+.rtbanner.tmb{background:var(--c5);margin-top:-6px}
+.tmbox{margin:8px 0 12px}.tmbox .tmrow{margin-bottom:8px;font-size:15px}
+.kpis small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.acc.stand small{display:flex;gap:6px;align-items:center}
+.lv{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#fff;background:#5b6b7f}
+.lv.ok{background:#1d7a46}.lv.mid{background:#b07d00}.lv.low{background:#c0392b}
