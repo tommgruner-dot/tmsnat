@@ -168,8 +168,6 @@ svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cur
 #backbtn[hidden]{display:none}
 .backrow{margin:28px 0 12px;display:flex;justify-content:center}
 /* Statistik */
-.stbanner{display:flex;align-items:center;gap:10px;margin:-6px 0 16px;padding:10px 14px;border-radius:10px;background:var(--card);text-decoration:none;color:inherit;font-size:14px}
-.stbanner span{font-weight:700}.stbanner b{font-weight:600;white-space:nowrap}
 .pbar{display:block;flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:40px}.pbar>i{display:block;height:100%;background:var(--ok,#1e8e3e);border-radius:4px}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 6px}@media(min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
 .kpis>div{background:var(--card);border-radius:10px;padding:12px 14px;display:grid;gap:4px}.kpis span{font-size:13px;color:var(--mut)}.kpis b{font:700 24px "Space Grotesk",sans-serif}
@@ -183,3 +181,7 @@ svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cur
 #pausebar{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:grid;gap:6px;padding:14px 16px;border-radius:12px;background:var(--c5);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:520px;margin:auto}
 #pausebar span{font-size:14px;opacity:.92}#pausebar .btn{justify-self:start;background:#fff;color:#15181d;border-color:#fff}
 #pausebar[hidden]{display:none}
+.stcard{display:grid;grid-template-columns:1fr;gap:14px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;max-width:640px;margin-bottom:24px}
+.stnums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stnums span{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}.stnums b{font:700 24px "Space Grotesk",sans-serif;white-space:nowrap}.stnums small{font:500 13px Inter,sans-serif;color:var(--mut)}
+.spark{display:flex;align-items:flex-end;gap:6px;height:40px}.spark i{flex:1;background:var(--line);border-radius:2px}.spark i.now{background:var(--ink)}
+.stgo{grid-column:1/-1;font-size:14px;font-weight:600;border-top:1px solid var(--line);padding-top:10px}

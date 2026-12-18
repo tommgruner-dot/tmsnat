@@ -1320,10 +1320,15 @@ function home() {
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
   const tm = minsOf(TIME.days[dayStr()]);
-  const stBlock = `<a class="stbanner" href="#statistik"><span>Lernstatistik</span><i class="pbar"><i style="width:${Math.min(100, tm / TIME.goal * 100)}%"></i></i><b>${Math.round(tm)} / ${TIME.goal} min heute</b></a>`;
-  view.innerHTML = rtBlock + stBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  const t7 = Array.from({ length: 7 }, (_, k) => { const d = addDays(dayStr(), k - 6); return { d, t: minsOf(TIME.days[d]) }; }), mx = Math.max(TIME.goal, ...t7.map(x => x.t));
+  const avg = t7.reduce((s, x) => s + x.t, 0) / 7; let ser = 0; { let d = dayStr(); if (minsOf(TIME.days[d]) < 1) d = addDays(d, -1); while (minsOf(TIME.days[d]) >= 1) { ser++; d = addDays(d, -1); } }
+  const stBlock = `<h2>Dein Fortschritt</h2><a class="stcard" href="#statistik" aria-label="Lernstatistik öffnen">
+    <div class="stnums"><div><span>Heute</span><b>${Math.round(tm)}<small> / ${TIME.goal} min</small></b></div><div><span>Ø 7 Tage</span><b>${Math.round(avg)}<small> min</small></b></div><div><span>Serie</span><b>${ser}<small> ${ser === 1 ? 'Tag' : 'Tage'}</small></b></div></div>
+    <div class="spark" aria-hidden="true">${t7.map((x, i) => `<i style="height:${Math.max(4, x.t / mx * 100)}%"${i === 6 ? ' class="now"' : ''}></i>`).join('')}</div>
+    <span class="stgo">Lernstatistik öffnen →</span></a>`;
+  view.innerHTML = rtBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
-  <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>`;
+  <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
 }
 const TOOLS = {
   atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],
