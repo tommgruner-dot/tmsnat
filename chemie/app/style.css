@@ -200,3 +200,18 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .subj button{border:0;border-radius:7px;padding:9px 6px;font:600 15px inherit;font-family:inherit;color:#c9ced8;background:transparent;cursor:pointer}
 .subj button[aria-selected="true"]{background:#fff;color:#15181d}
 .soon{background:rgba(255,255,255,.06);border-radius:10px;padding:16px;max-width:60ch}.soon p{margin:.4em 0 0}
+.geowrap{display:flex;justify-content:flex-end;margin-bottom:6px}
+.geo{max-width:100%;font-size:.86rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 9px}
+.geo[open]{width:100%}
+.geo summary{cursor:pointer;list-style:none;display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.geo summary::-webkit-details-marker{display:none}
+.geo summary::after{content:'ⓘ';color:var(--mut)}
+.geo>div{margin-top:6px}
+.geo .gl{margin:3px 0;line-height:1.35}
+.hy{display:inline-block;border-radius:6px;padding:0 6px;font-weight:600;font-size:.8rem}
+.hy.h3{background:light-dark(#dfe8ff,#1d2a4a)}
+.hy.h2{background:light-dark(#dff5e3,#173a22)}
+.hy.h1{background:light-dark(#ffe9c2,#3a2f12)}
+.mcard{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:center;text-align:center;width:100%;min-height:130px;padding:16px;margin:6px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:1.02rem;cursor:pointer}
+.mcard.back{background:light-dark(#eef7ee,#16261a)}
+.mcard b{font-size:1.08rem}

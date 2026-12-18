@@ -103,45 +103,89 @@ window.THEORY = {
     ['Redox im Stoffwechsel', `<p>NAD⁺ + 2 e⁻ + H⁺ → NADH (NAD⁺ wird reduziert). In der Atmungskette geben NADH und FADH₂ Elektronen ab, die am Ende auf O₂ übertragen werden → O₂ wird zu H₂O reduziert. Glucose wird dabei insgesamt zu CO₂ oxidiert.</p>`]
   ],
   organik: [
-    ['Kohlenstoff & Benennung', `<ul><li>Kohlenstoff ist <b>vierbindig</b> und bildet Ketten, Verzweigungen und Ringe.</li>
-     <li>Stämme: Meth (1), Eth (2), Prop (3), But (4), Pent (5), Hex (6), Hept (7), Oct (8), Non (9), Dec (10).</li>
-     <li>Endung: -an (nur Einfachbindungen), -en (C=C), -in (C≡C). Homologe Reihe: jedes Glied hat ein CH₂ mehr.</li>
-     <li>Name = <b>Seitengruppen (alphabetisch) + Stamm + Mehrfachbindungen + Endung der wichtigsten Gruppe</b>, z. B. 2-Methylbut-3-en-2-ol. Probiere es im Baukasten aus.</li></ul>`],
-    ['Funktionelle Gruppen (Rangfolge)', `<table class="stack"><thead><tr><th>Klasse</th><th>Gruppe</th><th>Endung</th><th>Präfix</th></tr></thead><tbody>
-     <tr><td>Carbonsäure</td><td>–COOH</td><td>-säure</td><td>Carboxy-</td></tr>
-     <tr><td>Ester</td><td>–COO–R</td><td>-oat</td><td>–</td></tr>
-     <tr><td>Amid</td><td>–CO–NH₂</td><td>-amid</td><td>Carbamoyl-</td></tr>
-     <tr><td>Aldehyd</td><td>–CHO</td><td>-al</td><td>Oxo-/Formyl-</td></tr>
-     <tr><td>Keton</td><td>C–CO–C</td><td>-on</td><td>Oxo-</td></tr>
-     <tr><td>Alkohol</td><td>–OH</td><td>-ol</td><td>Hydroxy-</td></tr>
-     <tr><td>Amin</td><td>–NH₂</td><td>-amin</td><td>Amino-</td></tr>
-     <tr><td>Ether</td><td>R–O–R′</td><td>–</td><td>Alkoxy-</td></tr>
-     <tr><td>Halogenalkan</td><td>–F, –Cl, –Br, –I</td><td>–</td><td>Fluor-, Chlor-…</td></tr></tbody></table>`],
-    ['Isomerie', `<ul><li><b>Konstitutionsisomere:</b> gleiche Summenformel, andere Verknüpfung (Butan / 2-Methylpropan; Ethanol / Dimethylether).</li>
-     <li><b>cis/trans-Isomere:</b> an C=C (nicht drehbar), wenn jedes C der Doppelbindung zwei verschiedene Reste trägt. cis = gleiche Seite.</li>
-     <li><b>Enantiomere:</b> Bild und Spiegelbild, nicht deckungsgleich. Voraussetzung: <b>chirales C</b> mit vier verschiedenen Substituenten. Sie drehen polarisiertes Licht in entgegengesetzte Richtung; Enzyme unterscheiden sie (L-Aminosäuren, D-Zucker).</li></ul>`],
-    ['Mesomerie & Aromaten', `<ul><li><b>Mesomerie:</b> Elektronen sind über mehrere Atome verteilt (delokalisiert). Man zeichnet Grenzformeln mit ↔; die echte Struktur liegt dazwischen. Das ist <i>kein</i> Gleichgewicht. Mesomerie stabilisiert (Carboxylat-Anion, Peptidbindung).</li>
-     <li><b>Benzol C₆H₆:</b> Ring aus 6 C mit 6 delokalisierten π-Elektronen (aromatisch). Alle Bindungen gleich lang. Reagiert lieber durch <b>Substitution</b> als durch Addition, weil das aromatische System erhalten bleibt.</li>
-     <li>Abkömmlinge: Toluol (Methylbenzol), Phenol (schwach sauer), Anilin, Benzoesäure. Aromatische Aminosäuren: Phe, Tyr, Trp.</li></ul>`],
-    ['Typische Reaktionen', `<ul><li><b>Addition:</b> an C=C (Alkene entfärben Bromwasser; Hydrierung mit H₂).</li>
-     <li><b>Substitution:</b> Atom wird ersetzt (Alkane + Halogen im Licht: radikalische Substitution).</li>
-     <li><b>Eliminierung:</b> kleines Molekül wird abgespalten, es entsteht eine Doppelbindung (Alkohol → Alken + H₂O).</li>
-     <li><b>Kondensation:</b> zwei Moleküle verbinden sich unter Wasserabspaltung (Ester, Peptid, glykosidische Bindung). Umkehrung: <b>Hydrolyse</b>.</li>
-     <li><b>Oxidation:</b> primärer Alkohol → Aldehyd → Carbonsäure; sekundärer → Keton; tertiärer → nicht oxidierbar.</li></ul>`]
+    ['1 · Kohlenwasserstoffe & Namen', `<ul><li>Kohlenstoff hat 4 Außenelektronen → immer <b>4 Bindungen</b>. Daraus entstehen Ketten, Verzweigungen und Ringe (über 40 Mio. bekannte Verbindungen: im Test die größte nicht absurde Zahl wählen).</li>
+     <li><b>Alkane</b> (nur Einfachbindungen, „gesättigt“): CₙH₂ₙ₊₂, Endung <b>-an</b>. <b>Alkene</b> (eine C=C): CₙH₂ₙ, <b>-en</b>. <b>Alkine</b> (eine C≡C): CₙH₂ₙ₋₂, <b>-in</b>. Jede weitere Mehrfachbindung oder ein Ring: 2 H weniger. Cyclohexan = C₆H₁₂.</li>
+     <li>Stämme: Meth 1, Eth 2, Prop 3, But 4, Pent 5, Hex 6, Hept 7, Oct 8, Non 9, Dec 10.</li>
+     <li>Name: <b>längste Kette</b> (auch „um die Ecke“ zählen) = Stamm. So nummerieren, dass Mehrfachbindungen und Gruppen die <b>kleinsten Zahlen</b> bekommen. Zahlen = Positionen, di/tri/tetra = Anzahl (2,5-Dimethylhexa-2,4-dien).</li>
+     <li><b>Skelettformel:</b> jeder Knick, Anfang und Ende = ein C; H werden weggelassen. Steht am Ende OH, ist das Ende <i>kein</i> C.</li>
+     <li>Siedepunkt steigt mit der <b>Kettenlänge</b> und sinkt mit <b>Verzweigung</b> (weniger Kontaktfläche, schwächere Van-der-Waals-Kräfte). Pentan ist das kürzeste bei Raumtemperatur flüssige Alkan. Alkane sind unpolar, wasserunlöslich und leichter als Wasser.</li></ul>`],
+    ['2 · Funktionelle Gruppen (auswendig!)', `<table class="stack"><thead><tr><th>Klasse</th><th>Gruppe</th><th>Endung</th><th>Beispiel</th></tr></thead><tbody>
+     <tr><td>Alkohol</td><td>–OH (Hydroxy)</td><td>-ol</td><td>Ethanol</td></tr>
+     <tr><td>Aldehyd</td><td>–CHO, endständig</td><td>-al</td><td>Ethanal</td></tr>
+     <tr><td>Keton</td><td>C–CO–C, nicht endständig</td><td>-on</td><td>Propanon (erst ab 3 C)</td></tr>
+     <tr><td>Carbonsäure</td><td>–COOH (Carboxy)</td><td>-säure</td><td>Ethansäure</td></tr>
+     <tr><td>Ester</td><td>R–COO–R′</td><td>-ester / -oat</td><td>Essigsäureethylester</td></tr>
+     <tr><td>Ether</td><td>R–O–R′</td><td>-ether</td><td>Dimethylether</td></tr>
+     <tr><td>Amin</td><td>–NH₂ / –NH– / –N&lt;</td><td>-amin</td><td>Methylamin</td></tr>
+     <tr><td>Amid</td><td>R–CO–NH₂</td><td>-amid</td><td>Peptidbindung!</td></tr>
+     <tr><td>Thiol</td><td>–SH</td><td>-thiol</td><td>Ethanthiol, Cystein</td></tr>
+     <tr><td>Halogenalkan</td><td>–F, –Cl, –Br, –I</td><td>Chlor- …</td><td>Chlormethan</td></tr></tbody></table>
+     <ul><li><b>Carbonylgruppe</b> = C=O. Endständig → Aldehyd, mittendrin → Keton. Aldehyd = „dehydrierter Alkohol“ (2 H weniger).</li>
+     <li>Alkohole und Amine: <b>primär</b> (1 C-Rest am C–OH bzw. am N), <b>sekundär</b> (2), <b>tertiär</b> (3).</li>
+     <li>Amine reagieren <b>basisch</b> (freies Elektronenpaar am N nimmt H⁺ auf). Thiole sind wie Alkohole, nur mit S statt O („Thio-“ = Schwefel).</li>
+     <li><b>Ester</b> = Carbonsäure + Alkohol unter Wasserabspaltung (<b>Kondensation</b>, „Veresterung“, säurekatalysiert). Rückweg mit Wasser = <b>Hydrolyse</b>, mit Lauge = Verseifung.</li></ul>`],
+    ['3 · Trivialnamen & Oxidationsreihe', `<table class="stack"><thead><tr><th>Systematisch</th><th>Trivialname</th></tr></thead><tbody>
+     <tr><td>Methanal</td><td>Formaldehyd</td></tr><tr><td>Ethanal</td><td>Acetaldehyd</td></tr><tr><td>Methansäure</td><td>Ameisensäure</td></tr><tr><td>Ethansäure</td><td>Essigsäure</td></tr>
+     <tr><td>Propansäure</td><td>Propionsäure</td></tr><tr><td>Butansäure</td><td>Buttersäure</td></tr><tr><td>Propanon</td><td>Aceton</td></tr><tr><td>Propan-1,2,3-triol</td><td>Glycerin (Glycerol)</td></tr></tbody></table>
+     <ul><li><b>Primärer Alkohol → Aldehyd → Carbonsäure.</b> Bei jedem Schritt steigt die Oxidationszahl des C (Ethanol −I → Ethanal +I → Ethansäure +III; Methanol −II → Methanal 0 → Methansäure +II).</li>
+     <li><b>Sekundärer Alkohol → Keton</b>, dann Schluss. <b>Tertiärer Alkohol:</b> nicht oxidierbar (kein H am C–OH).</li>
+     <li>Rückweg: Aldehyde und Ketone werden zu Alkoholen <b>reduziert</b>.</li>
+     <li>Löslichkeit: OH, C=O und COOH machen wasserlöslich (H-Brücken mit Wasser); je länger die Kette, desto schlechter. Alkohole sieden höher als gleich lange Aldehyde/Ketone, diese höher als Alkane.</li></ul>`],
+    ['4 · Geometrie & Hybridisierung', `<p><b>Reste zählen:</b> Bindungspartner + freie Elektronenpaare am Zentralatom. Eine Doppel- oder Dreifachbindung zählt nur als <b>ein</b> Rest. Die Reste gehen so weit wie möglich auseinander.</p>
+     <table class="stack"><thead><tr><th>Reste</th><th>Hybrid</th><th>Form</th><th>Winkel</th><th>Beispiel</th></tr></thead><tbody>
+     <tr><td>4</td><td>sp³</td><td>Tetraeder (räumlich)</td><td>109,5°</td><td>Methan, Ethan, jede CH₃</td></tr>
+     <tr><td>3</td><td>sp²</td><td>trigonal-planar (platt)</td><td>120°</td><td>Ethen, Benzol, C=O</td></tr>
+     <tr><td>2</td><td>sp</td><td>linear</td><td>180°</td><td>Ethin, CO₂</td></tr></tbody></table>
+     <ul><li>Mit freien Elektronenpaaren: <b>Wasser</b> 2 Partner + 2 Paare = 4 Reste → gewinkelt, 104,5° (freie Paare brauchen mehr Platz). <b>Ammoniak</b> 3 + 1 = 4 → trigonal-pyramidal, also <b>nicht platt</b>.</li>
+     <li><b>Planar</b> ist ein Molekül, wenn <b>jedes</b> Zentralatom höchstens 3 Reste hat. Ein einziges C mit 4 Resten (z. B. eine CH₃-Gruppe) macht es räumlich. Diese Frage kam im TMSnat schon öfter.</li>
+     <li>Kurzregel für C: nur Einfachbindungen → sp³; eine Doppelbindung → sp²; Dreifachbindung oder zwei Doppelbindungen → sp.</li>
+     <li><b>σ-Bindung:</b> Orbitale überlappen direkt auf der Verbindungslinie. Jede Einfachbindung ist σ. Doppelbindung = 1 σ + 1 π, Dreifachbindung = 1 σ + 2 π. <b>π-Bindung:</b> Überlappung ober- und unterhalb.</li>
+     <li>Einfachbindungen sind frei drehbar, Mehrfachbindungen nicht (→ cis/trans).</li>
+     <li>VSEPR gilt für kovalente Bindungen, nicht für Ionen- oder Metallbindungen.</li></ul>`],
+    ['5 · Aromaten', `<ul><li><b>Benzol</b> C₆H₆: Sechsring, abwechselnd Einfach- und Doppelbindungen (<b>konjugiert</b>). Jedes C hat 3 Reste → sp², das ganze Molekül ist <b>planar</b>.</li>
+     <li>Die π-Elektronen sind <b>delokalisiert</b>: zwei Grenzformeln mit Mesomeriepfeil ↔, oder Ring mit Kreis. Alle C–C-Bindungen sind gleich lang.</li>
+     <li>Aromat, wenn: Ringsystem mit konjugierten Doppelbindungen, planar, und (bei einem Ring) <b>Hückel-Regel</b> 4n+2 π-Elektronen (Benzol: 6). 4n π-Elektronen → instabiler Antiaromat.</li>
+     <li>Abkömmlinge: <b>Toluol</b> = Methylbenzol: Ring planar, aber die CH₃ ist sp³ → Molekül nicht planar. Toluol ist <b>unpolar</b> (nur C und H) und löst Fette gut (Altfrage!). „-ol“ heißt hier nicht Alkohol. <b>Phenol</b> = Hydroxybenzol, <b>Anilin</b> = Aminobenzol, <b>Thiophenol</b> (–SH), Chlorbenzol, Benzaldehyd (–CHO).</li>
+     <li>Mehrere Ringe = polyzyklische Aromaten (PAK, oft krebserregend). Mit N, O oder S im Ring = Heteroaromaten (z. B. Pyridin).</li>
+     <li>Benzol reagiert lieber durch <b>Substitution</b> als durch Addition, weil das aromatische System erhalten bleibt.</li></ul>`],
+    ['6 · Isomerie', `<ul><li><b>Konstitutions- (Struktur-)isomere:</b> gleiche Summenformel, andere Verknüpfung (Butan / 2-Methylpropan; Ethanol / Dimethylether; <b>Glucose / Fructose</b>). Sie unterscheiden sich in chemischen <i>und</i> physikalischen Eigenschaften (z. B. Siedepunkt).</li>
+     <li>Anzahl Alkan-Isomere: C₄ 2, C₅ 3, C₆ 5, C₇ 9, C₈ 18. Bis C₇ solltest du alle finden können (Baukasten → „Isomere jagen“). 1-Chlorpropan und 2-Chlorpropan sind auch Isomere.</li>
+     <li><b>Stereoisomere:</b> gleiche Verknüpfung, andere räumliche Anordnung.
+       <ul><li><b>Konformationsisomere:</b> nur durch Drehen um eine C–C-Einfachbindung ineinander überführbar.</li>
+       <li><b>Konfigurationsisomere:</b> nicht durch Drehen überführbar. <b>Enantiomere</b> = Bild und Spiegelbild (alle chiralen Zentren gespiegelt, z. B. D- und L-Glucose). Alle anderen = <b>Diastereomere</b>: cis/trans-Isomere, <b>Epimere</b> (unterscheiden sich an genau einem chiralen C, z. B. Glucose/Mannose), <b>Anomere</b> (am anomeren C nach Ringschluss: α/β-Glucose).</li></ul></li>
+     <li><b>Chiral</b> = C mit 4 verschiedenen Resten (der ganze Rest zählt). Chirale Stoffe sind <b>optisch aktiv</b>: sie drehen polarisiertes Licht. Enantiomere drehen um genau den gleichen Winkel in entgegengesetzte Richtung. <b>Racemat</b> = 1:1-Gemisch → dreht gar nicht.</li>
+     <li><b>cis</b> = gleiche Seite der C=C, <b>trans</b> = gegenüber. Möglich, weil C=C nicht drehbar ist.</li></ul>`],
+    ['7 · Mesomerie & Reaktionen', `<ul><li><b>Mesomerie (Resonanz):</b> Elektronen sind verteilt, man zeichnet Grenzformeln mit ↔ (nicht mit dem Gleichgewichtspfeil ⇌). Die echte Struktur liegt dazwischen. Beispiele: Benzol, Carboxylat, <b>Peptidbindung</b> (partieller Doppelbindungscharakter → nicht frei drehbar).</li>
+     <li><b>Addition</b> an C=C (Alkene entfärben Bromwasser; Hydrierung mit H₂). <b>Substitution</b>: ein Atom wird ersetzt. <b>Eliminierung</b>: kleines Molekül geht weg, Doppelbindung entsteht.</li>
+     <li><b>Kondensation</b>: zwei Moleküle verbinden sich, Wasser wird frei (Ester, Peptid, glykosidische Bindung). Umkehrung: <b>Hydrolyse</b>.</li></ul>`]
   ],
   bio: [
-    ['Aminosäuren & Proteine', `<ul><li>Bauplan: H₂N–CH(R)–COOH, alles am α-C. 20 proteinogene, alle L-Form (außer Glycin nicht chiral).</li>
-     <li>In Wasser als <b>Zwitterion</b> H₃N⁺–CH(R)–COO⁻. Am <b>isoelektrischen Punkt</b> ist die Nettoladung 0.</li>
-     <li><b>Peptidbindung</b> –CO–NH– entsteht durch Kondensation (H₂O wird frei), ist planar (Mesomerie). n Aminosäuren → n−1 Peptidbindungen.</li>
-     <li>Struktur: primär = Sequenz; sekundär = α-Helix, β-Faltblatt (H-Brücken im Rückgrat); tertiär = 3D-Faltung (Disulfidbrücken zwischen Cys, ionische, hydrophobe Wechselwirkungen); quartär = mehrere Untereinheiten (Hämoglobin).</li></ul>`],
-    ['Fette & Lipide', `<ul><li><b>Triglycerid</b> = Glycerin + 3 Fettsäuren über <b>Esterbindungen</b> (3 H₂O werden frei).</li>
-     <li>Gesättigte Fettsäuren (Palmitin- C16:0, Stearinsäure C18:0) → fest. Ungesättigte (Öl- C18:1, Linol- C18:2) haben cis-Knicke → flüssig (Öle).</li>
-     <li>Essentiell: Linolsäure (ω-6) und α-Linolensäure (ω-3). ω zählt vom Methyl-Ende, Δ vom COOH-C.</li>
-     <li><b>Verseifung:</b> Fett + NaOH → Glycerin + Seifen (Natriumsalze der Fettsäuren). <b>Phospholipide</b> sind amphiphil → Membran-Doppelschicht.</li></ul>`],
-    ['Kohlenhydrate', `<ul><li>Summenformel meist Cₙ(H₂O)ₙ. <b>Aldosen</b> (Aldehydgruppe: Glucose, Galactose, Ribose) und <b>Ketosen</b> (Ketogruppe: Fructose).</li>
-     <li>Glucose C₆H₁₂O₆, 180 g/mol, liegt in Wasser meist als Ring vor (α und β).</li>
-     <li>Disaccharide: Maltose = Glc + Glc, Saccharose = Glc + Fru, Lactose = Glc + Gal. Verknüpfung über <b>glykosidische Bindung</b> (Kondensation).</li>
-     <li>Polysaccharide: Stärke und Glykogen (α-1,4 und α-1,6), Cellulose (β-1,4, für Menschen unverdaulich).</li></ul>`]
+    ['1 · Kohlenhydrate', `<ul><li>Meist Cₙ(H₂O)ₙ („Kohlen-Hydrat“), z. B. Glucose C₆H₁₂O₆. Mehrwertige Alkohole mit Aldehyd- (<b>Aldose</b>) oder Ketogruppe (<b>Ketose</b>). Endung <b>-ose</b>.</li>
+     <li>Hexosen (6 C): Glucose, Fructose, Galactose. Pentosen (5 C): Ribose (RNA/DNA). Glucose (Aldehyd) und Fructose (Keton) sind <b>Strukturisomere</b>.</li>
+     <li><b>Ringschluss:</b> bei Glucose reagiert die Aldehydgruppe mit der OH am C5 → Sechsring, Summenformel bleibt. Dabei wird C1 chiral = <b>anomeres C</b> → α- und β-Glucose. Haworth-Projektion: „FLOH“ = Fischer links, oben Haworth.</li>
+     <li><b>Glykosidische Bindung</b>: R–OH + HO–R → R–O–R + H₂O (Kondensation). Daher Saccharose C₁₂H₂₂O₁₁ = 2 × C₆H₁₂O₆ − H₂O.</li></ul>
+     <table class="stack"><thead><tr><th>Zucker</th><th>Bausteine</th><th>Verknüpfung</th></tr></thead><tbody>
+     <tr><td>Saccharose</td><td>Glucose + Fructose</td><td>α,β-1,2</td></tr><tr><td>Lactose</td><td>Glucose + Galactose</td><td>β-1,4</td></tr>
+     <tr><td>Maltose</td><td>Glucose + Glucose</td><td>α-1,4</td></tr><tr><td>Isomaltose</td><td>Glucose + Glucose</td><td>α-1,6</td></tr>
+     <tr><td><b>Amylose</b> (Stärke)</td><td>viele Glucose</td><td><b>α-1,4</b> (Altfrage), unverzweigt</td></tr><tr><td>Amylopektin (Stärke)</td><td>viele Glucose</td><td>α-1,4 + α-1,6</td></tr>
+     <tr><td>Glykogen</td><td>viele Glucose</td><td>α-1,4 + α-1,6 (stark verzweigt)</td></tr><tr><td>Cellulose</td><td>viele Glucose</td><td>β-1,4 → für Menschen unverdaulich</td></tr></tbody></table>
+     <ul><li><b>Amylase</b> (Speicheldrüsen, Bauchspeicheldrüse) spaltet Amylose und Amylopektin durch <b>Hydrolyse</b> (Altfrage).</li>
+     <li>Mono- und Disaccharide sind gut wasserlöslich → osmotisch wirksam. Polysaccharide kaum → gute Speicher.</li></ul>`],
+    ['2 · Aminosäuren & Proteine', `<ul><li>Aminosäure = Aminogruppe + Carboxygruppe am <b>α-C</b>, dazu ein Rest R. Im Körper fast nur <b>L-α-Aminosäuren</b>. 21 proteinogene (20 direkt codiert).</li>
+     <li>Nach dem Rest: unpolar (Alanin), <b>aromatisch</b> (Phenylalanin, Tyrosin, Tryptophan; Altfrage), <b>sauer</b> (Glutaminsäure, Asparaginsäure: zweite COOH), <b>basisch</b> (Lysin, Arginin: zweite NH₂), schwefelhaltig (Cystein –SH, Methionin), mit OH (Serin).</li>
+     <li><b>Glycin</b> (Rest = H) ist die einzige achirale, also nicht optisch aktive Aminosäure.</li>
+     <li>Essenziell = muss mit der Nahrung kommen. In Wasser oft <b>Zwitterion</b> (NH₃⁺ und COO⁻), insgesamt neutral.</li>
+     <li><b>Peptidbindung</b> (Amidbindung –CO–NH–) entsteht durch Kondensation. Rückgrat –N–C–C–N–C–C–: <b>C : N = 2 : 1</b> (Altfrage). Enden: N-Terminus (NH₂) und C-Terminus (COOH). n Aminosäuren → n−1 Peptidbindungen.</li>
+     <li>Die Peptidbindung ist wegen <b>Resonanz/Mesomerie</b> partiell doppelt → <b>nicht frei drehbar</b> und planar (Altfrage).</li>
+     <li>Struktur: <b>primär</b> = Reihenfolge; <b>sekundär</b> = α-Helix, β-Faltblatt (H-Brücken im Rückgrat); <b>tertiär</b> = 3D-Faltung durch H-Brücken, Ionenbindungen, Van-der-Waals, Dipol-Dipol und <b>Disulfidbrücken</b> (zwei Cystein-SH → –S–S–, kovalent; Altfrage); <b>quartär</b> = mehrere Ketten (Hämoglobin: 4).</li>
+     <li>Im wässrigen Körper liegen geladene Gruppen (COO⁻, NH₃⁺) außen, unpolare innen.</li>
+     <li><b>Denaturierung</b>: Hitze, Säuren, Basen, Schwermetalle zerstören die Faltung → Funktionsverlust. Säuren/Basen stören vor allem die <b>Ionenbindungen</b> (Altfrage). Fieber denaturiert Erreger-Proteine.</li></ul>`],
+    ['3 · Fette & Seifen', `<ul><li><b>Fett (Triglycerid, Triacylglycerin)</b> = <b>Glycerin</b> (Propan-1,2,3-triol) + 3 Fettsäuren über <b>Esterbindungen</b>, 3 H₂O werden frei.</li>
+     <li><b>Gesättigt</b> (nur Einfachbindungen): <b>Palmitinsäure</b> (C16) und <b>Stearinsäure</b> (C18) → tierische Fette, fest. <b>Ungesättigt</b> (C=C): pflanzlich, meist flüssig, weil die cis-Doppelbindung einen Knick macht (schwächere Van-der-Waals-Kräfte). Ölsäure (C18, ω-9), <b>Linolsäure</b> (C18, 2 C=C, <b>ω-6</b>), α-Linolensäure (ω-3).</li>
+     <li><b>ω-Zählung</b>: vom letzten C (ω-1) rückwärts; die Nummer der ersten Doppelbindung von hinten gibt den Namen.</li>
+     <li>In der Natur fast nur <b>cis</b>. Beim Härten (Hydrieren) für Margarine können ungewollt <b>Transfette</b> entstehen (ungesund).</li>
+     <li><b>Verseifung</b> = Esterspaltung mit Lauge → Glycerin + Fettsäure-Anionen (irreversibel). NaOH → feste <b>Kernseife</b>, KOH → flüssige <b>Schmierseife</b>.</li>
+     <li>Seifen/Tenside sind <b>amphiphil</b>: unpolarer Schwanz in den Fettschmutz, geladener Kopf ins Wasser.</li></ul>`]
   ]
 };
 
@@ -240,3 +284,48 @@ window.QUIZ = {
     { q: 'Was entsteht bei der Verseifung eines Fettes mit NaOH?', o: ['Glycerin und Seifen (Na-Salze der Fettsäuren)', 'Glucose', 'Aminosäuren', 'Ester'], a: 0, e: 'Alkalische Hydrolyse der Esterbindungen.' }
   ]
 };
+
+// Organik & Biomoleküle aus dem Textbook (eigene Formulierungen)
+window.QUIZ.organik.push(
+  { q: 'Welches dieser Moleküle ist planar?', o: ['Ethen', 'Ethan', 'Toluol', 'Ammoniak'], a: 0, e: 'Planar nur, wenn jedes Zentralatom höchstens 3 Reste hat. Ethen: jedes C hat 3 Reste (sp²). Ethan und die CH₃ im Toluol haben 4 Reste, NH₃ hat 3 Partner + 1 freies Paar.', alt: 1 },
+  { q: 'Welches dieser Moleküle ist nicht planar?', o: ['Propen', 'Benzol', 'Ethen', 'Methanal'], a: 0, e: 'Im Propen hat das CH₃-Ende 4 Reste → Tetraeder. Benzol, Ethen und Methanal haben nur C mit 3 Resten.', alt: 1 },
+  { q: 'Wie viele Reste hat das C-Atom in Methanal (H₂C=O) im Sinne des Elektronenpaarmodells?', o: ['3', '4', '2', '5'], a: 0, e: '2 H + das O. Die Doppelbindung zählt als ein Rest → sp², trigonal-planar, 120°.' },
+  { q: 'Warum ist Ammoniak nicht platt?', o: ['N hat 3 Bindungspartner und 1 freies Elektronenpaar = 4 Reste', 'N hat eine Doppelbindung', 'NH₃ ist ein Ion', 'Die H-Atome stoßen sich nicht ab'], a: 0, e: 'Gedachter Tetraeder mit einem unsichtbaren Rest → trigonal-pyramidal.' },
+  { q: 'Warum ist der H–O–H-Winkel im Wasser kleiner als 109,5°?', o: ['Freie Elektronenpaare brauchen mehr Platz und drücken die H zusammen', 'Weil O sp-hybridisiert ist', 'Wegen der Wasserstoffbrücken', 'Weil Wasser linear ist'], a: 0, e: '4 Reste (2 H + 2 freie Paare) → eigentlich Tetraeder, gestaucht auf 104,5°.' },
+  { q: 'Aus welchen Bindungen besteht eine C≡C-Dreifachbindung?', o: ['1 σ- und 2 π-Bindungen', '3 σ-Bindungen', '2 σ- und 1 π-Bindung', '3 π-Bindungen'], a: 0, e: 'Immer genau eine σ-Bindung pro Bindung zwischen zwei Atomen, der Rest π.' },
+  { q: 'Welche Hybridisierung haben die beiden C-Atome einer C=C-Doppelbindung?', o: ['beide sp²', 'beide sp³', 'eins sp², eins sp³', 'beide sp'], a: 0, e: 'Je 3 σ-Bindungen + 1 π-Bindung → sp².' },
+  { q: 'In welchem Stoff löst sich ein unpolares Fett am besten?', o: ['Toluol', 'Wasser', 'Ethanol', 'Essigsäure'], a: 0, e: 'Toluol besteht nur aus C und H und ist unpolar. Die Endung „-ol“ täuscht: Toluol ist kein Alkohol.', alt: 1 },
+  { q: 'Was ist Anilin?', o: ['Aminobenzol', 'Hydroxybenzol', 'Methylbenzol', 'Benzolthiol'], a: 0, e: 'Phenol = Hydroxybenzol, Toluol = Methylbenzol, Thiophenol = Benzol mit –SH.' },
+  { q: 'Was gehört nicht zu den Bedingungen für einen Aromaten?', o: ['Mindestens ein sp³-C im Ring', 'Ringsystem mit konjugierten Doppelbindungen', 'Planares Doppelbindungssystem', 'Bei einem Ring 4n+2 π-Elektronen'], a: 0, e: 'Ein sp³-C würde die Konjugation unterbrechen und den Ring unplanar machen.' },
+  { q: 'Wie heißt Propanon mit Trivialnamen?', o: ['Aceton', 'Acetaldehyd', 'Glycerin', 'Formaldehyd'], a: 0, e: 'Methanal = Formaldehyd, Ethanal = Acetaldehyd, Propan-1,2,3-triol = Glycerin.' },
+  { q: 'Was ist Ameisensäure?', o: ['Methansäure', 'Ethansäure', 'Butansäure', 'Propansäure'], a: 0, e: 'Essigsäure = Ethansäure, Propionsäure = Propansäure, Buttersäure = Butansäure.' },
+  { q: 'Ab wie vielen C-Atomen gibt es Ketone?', o: ['3', '1', '2', '4'], a: 0, e: 'Die C=O muss mittendrin sitzen, also zwischen zwei C. Bei 1 oder 2 C ist sie immer endständig (Aldehyd).' },
+  { q: 'Wozu wird ein sekundärer Alkohol oxidiert?', o: ['Keton', 'Aldehyd', 'Carbonsäure', 'Ester'], a: 0, e: 'Primär → Aldehyd → Carbonsäure; sekundär → Keton; tertiär → gar nicht.' },
+  { q: 'Wie ändert sich die Oxidationszahl des C von Ethanal zu Ethansäure?', o: ['+I → +III', '−I → +I', '0 → +II', '+III → +I'], a: 0, e: 'Ethanol −I → Ethanal +I → Ethansäure +III.' },
+  { q: 'Welche Aussage zu Aminen trifft zu?', o: ['Sie reagieren basisch, weil N ein freies Elektronenpaar hat', 'Sie reagieren sauer', 'Trimethylamin ist ein primäres Amin', 'Amine enthalten Schwefel'], a: 0, e: 'Das freie Paar nimmt H⁺ auf. Trimethylamin ist tertiär (3 C-Reste am N).' },
+  { q: 'Woran erkennt man ein Thiol?', o: ['–SH-Gruppe', '–OH-Gruppe', '–NH₂-Gruppe', '–CHO-Gruppe'], a: 0, e: 'Wie ein Alkohol mit S statt O, z. B. Ethanthiol oder Cystein.' },
+  { q: 'Glucose und Fructose sind …', o: ['Konstitutionsisomere', 'Enantiomere', 'Anomere', 'Konformationsisomere'], a: 0, e: 'Gleiche Summenformel C₆H₁₂O₆, aber Aldehyd- bzw. Ketogruppe → andere Verknüpfung.' },
+  { q: 'Wie viele Konstitutionsisomere hat C₆H₁₄?', o: ['5', '3', '4', '9'], a: 0, e: 'C₄: 2, C₅: 3, C₆: 5, C₇: 9.' },
+  { q: 'Was ist ein Racemat?', o: ['1:1-Gemisch zweier Enantiomere, optisch inaktiv', 'Ein reines Enantiomer', 'Ein Gemisch aus cis- und trans-Form', 'Ein Diastereomer'], a: 0, e: 'Die Drehungen heben sich auf.' },
+  { q: 'Welche Isomere lassen sich durch Drehung um eine C–C-Einfachbindung ineinander überführen?', o: ['Konformationsisomere', 'Enantiomere', 'cis/trans-Isomere', 'Konstitutionsisomere'], a: 0, e: 'Alle anderen Stereoisomere sind Konfigurationsisomere.' },
+  { q: 'α- und β-Glucose sind …', o: ['Anomere', 'Enantiomere', 'Konstitutionsisomere', 'cis/trans-Isomere'], a: 0, e: 'Sie unterscheiden sich nur am anomeren C1, das beim Ringschluss chiral wird.' },
+  { q: 'Warum verzweigte Alkane niedriger sieden als unverzweigte gleicher Masse:', o: ['Kleinere Kontaktfläche, schwächere Van-der-Waals-Kräfte', 'Sie bilden H-Brücken', 'Sie sind polarer', 'Sie sind schwerer'], a: 0, e: 'Kettenlänge ↑ → Siedepunkt ↑, Verzweigung ↑ → Siedepunkt ↓.' }
+);
+window.QUIZ.bio.push(
+  { q: 'Welches Enzym spaltet Amylose und Amylopektin?', o: ['Amylase', 'Lipase', 'Pepsin', 'Lactase'], a: 0, e: 'Amylase aus Speicheldrüsen und Bauchspeicheldrüse hydrolysiert die glykosidischen Bindungen der Stärke.', alt: 1 },
+  { q: 'Wie sind die Glucosebausteine in Amylose verknüpft?', o: ['α-1,4-glykosidisch', 'β-1,4-glykosidisch', 'α-1,6-glykosidisch', 'α,β-1,2-glykosidisch'], a: 0, e: 'Amylose α-1,4 (unverzweigt); Amylopektin und Glykogen zusätzlich α-1,6; Cellulose β-1,4.', alt: 1 },
+  { q: 'Lactose besteht aus …', o: ['Glucose und Galactose', 'Glucose und Fructose', 'Glucose und Glucose', 'Galactose und Fructose'], a: 0, e: 'β-1,4-glykosidisch verknüpft.' },
+  { q: 'Welche Summenformel hat Saccharose?', o: ['C₁₂H₂₂O₁₁', 'C₁₂H₂₄O₁₂', 'C₆H₁₂O₆', 'C₁₂H₂₀O₁₀'], a: 0, e: '2 × C₆H₁₂O₆ minus H₂O (Kondensation).' },
+  { q: 'In welchem Verhältnis stehen C und N im Rückgrat eines Proteins?', o: ['2 : 1', '1 : 1', '3 : 1', '1 : 2'], a: 0, e: 'Wiederholungseinheit –N–Cα–C(=O)–: zwei C pro N.', alt: 1 },
+  { q: 'Warum ist die Peptidbindung nicht frei drehbar?', o: ['Wegen Resonanzstrukturen mit partiellem Doppelbindungscharakter', 'Weil sie eine Ionenbindung ist', 'Wegen der Disulfidbrücken', 'Weil N sp³-hybridisiert ist'], a: 0, e: 'Das freie Elektronenpaar des N wird zum C gezogen → C–N teilweise doppelt.', alt: 1 },
+  { q: 'Welche Wechselwirkung wird bei Denaturierung durch Säuren oder Basen am stärksten gestört?', o: ['Ionenbindungen', 'Peptidbindungen', 'Disulfidbrücken', 'Van-der-Waals-Kräfte'], a: 0, e: 'Säuren/Basen ändern den Protonierungszustand von COO⁻ und NH₃⁺; die Anziehung zwischen ihnen bricht weg.', alt: 1 },
+  { q: 'Welche Aminosäure ist aromatisch?', o: ['Phenylalanin', 'Alanin', 'Lysin', 'Glutaminsäure'], a: 0, e: 'Aromatisch: Phenylalanin, Tyrosin, Tryptophan (Ring im Rest).', alt: 1 },
+  { q: 'Welche Aminosäure ist nicht optisch aktiv?', o: ['Glycin', 'Alanin', 'Cystein', 'Lysin'], a: 0, e: 'Glycin hat als Rest ein H → am α-C zwei gleiche Reste → achiral.' },
+  { q: 'Welche Aussage zu Disulfidbrücken trifft zu?', o: ['Sie entstehen aus den SH-Gruppen zweier Cysteine und stabilisieren die Tertiärstruktur', 'Sie verbinden zwei Lysine', 'Sie sind Wasserstoffbrücken', 'Sie bestimmen die Primärstruktur'], a: 0, e: 'Auch Cystin-Brücken genannt; neben der Peptidbindung die einzige kovalente Bindung zwischen Aminosäuren.', alt: 1 },
+  { q: 'Wie falten sich Proteine im wässrigen Körpermilieu meist?', o: ['Geladene/polare Gruppen außen, unpolare innen', 'Unpolare Gruppen außen', 'Ganz gestreckt', 'Nur als α-Helix'], a: 0, e: 'So können die Außenseiten mit Wasser wechselwirken und das Protein bleibt gelöst.' },
+  { q: 'Welche Fettsäure ist gesättigt?', o: ['Stearinsäure', 'Linolsäure', 'Ölsäure', 'α-Linolensäure'], a: 0, e: 'Palmitinsäure (C16) und Stearinsäure (C18) sind gesättigt.' },
+  { q: 'Warum sind ungesättigte Fette bei Raumtemperatur meist flüssig?', o: ['cis-Doppelbindungen machen Knicke, die Moleküle lagern sich schlechter an', 'Sie haben mehr H-Atome', 'Sie sind polarer', 'Sie sind kürzer'], a: 0, e: 'Schlechtere Anlagerung → schwächere Van-der-Waals-Kräfte → niedrigerer Schmelzpunkt.' },
+  { q: 'Linolsäure ist eine …', o: ['ω-6-Fettsäure', 'ω-3-Fettsäure', 'ω-9-Fettsäure', 'gesättigte Fettsäure'], a: 0, e: 'Die erste Doppelbindung von hinten beginnt am 6. C (vom ω-Ende gezählt).' },
+  { q: 'Was entsteht bei der Verseifung eines Fettes mit KOH?', o: ['Glycerin und flüssige Schmierseife', 'Glycerin und feste Kernseife', 'Ester und Wasser', 'Fettsäuren und Glucose'], a: 0, e: 'NaOH → Kernseife (fest), KOH → Schmierseife (flüssig).' },
+  { q: 'Was sind Transfette?', o: ['Fettsäuren mit trans-Doppelbindung, z. B. beim Härten entstanden', 'Fette mit nur Einfachbindungen', 'Fette aus Glycerin und Phosphat', 'Natürliche ω-3-Fette'], a: 0, e: 'In der Natur kommen ungesättigte Fettsäuren fast nur in cis-Form vor.' }
+);

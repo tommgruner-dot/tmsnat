@@ -1151,6 +1151,69 @@ QUIZ.reaktion.push(
   { q: 'Eine Stoffwechselreaktion hat unter Standardbedingungen ΔG°′ = +24 kJ/mol, läuft in der Zelle aber trotzdem ab. Was ist am ehesten der Grund?', o: ['Die Produkte werden laufend weiterverbraucht, so bleibt ihre Konzentration klein und das tatsächliche ΔG wird negativ', 'Bei der Reaktion werden 24 kJ/mol frei', 'Das Enzym macht ΔG°′ negativ', 'Bei 37 °C wird jede Reaktion exergon', 'Die Reaktion ist exotherm'], a: 0, e: 'Entscheidend ist ΔG = ΔG°′ + R·T·ln([Produkte]/[Edukte]). Ist das Verhältnis klein (Produkte werden abgezogen), wird ΔG < 0. Enzyme ändern ΔG nicht.', alt: 1, lvl: 3 }
 );
 
+// ---- Auswendig-Wissen Organik & Biomoleküle (Textbook-Struktur) ----
+const FG = [['Alkohol', '–OH', '-ol', 'CH₃–CH₂–OH'], ['Aldehyd', '–CHO (endständig)', '-al', 'CH₃–CHO'], ['Keton', 'C–CO–C', '-on', 'CH₃–CO–CH₃'], ['Carbonsäure', '–COOH', '-säure', 'CH₃–COOH'], ['Ester', 'R–COO–R′', '-ester', 'CH₃–COO–CH₂–CH₃'], ['Ether', 'R–O–R′', '-ether', 'CH₃–O–CH₃'], ['Amin', '–NH₂', '-amin', 'CH₃–NH₂'], ['Amid', 'R–CO–NH₂', '-amid', 'CH₃–CO–NH₂'], ['Thiol', '–SH', '-thiol', 'CH₃–CH₂–SH'], ['Halogenalkan', '–Cl, –Br …', 'Chlor- …', 'CH₃–Cl']];
+const TRIV = [['Methanal', 'Formaldehyd'], ['Ethanal', 'Acetaldehyd'], ['Methansäure', 'Ameisensäure'], ['Ethansäure', 'Essigsäure'], ['Propansäure', 'Propionsäure'], ['Butansäure', 'Buttersäure'], ['Propanon', 'Aceton'], ['Propan-1,2,3-triol', 'Glycerin'], ['Methylbenzol', 'Toluol'], ['Hydroxybenzol', 'Phenol'], ['Aminobenzol', 'Anilin']];
+const SUG = [['Saccharose', 'Glucose + Fructose', 'α,β-1,2-glykosidisch'], ['Lactose', 'Glucose + Galactose', 'β-1,4-glykosidisch'], ['Maltose', 'Glucose + Glucose', 'α-1,4-glykosidisch'], ['Isomaltose', 'Glucose + Glucose', 'α-1,6-glykosidisch'], ['Amylose', 'viele Glucose', 'α-1,4-glykosidisch'], ['Amylopektin', 'viele Glucose', 'α-1,4 und α-1,6'], ['Glykogen', 'viele Glucose', 'α-1,4 und α-1,6'], ['Cellulose', 'viele Glucose', 'β-1,4-glykosidisch']];
+G.groupMem = () => {
+  const f = pick(FG), m = rnd(0, 2), others = FG.filter(x => x !== f);
+  if (m === 0) return mc4(`Zu welcher Stoffklasse gehört <span class="f">${f[3]}</span>?`, f[0], others.map(x => x[0]), `${f[3]}: ${f[0]}, erkennbar an ${f[1]}, Endung ${f[2]}.`);
+  if (m === 1) return mc4(`Welche funktionelle Gruppe hat ein <b>${f[0]}</b>?`, f[1], others.map(x => x[1]), `${f[0]} = ${f[1]}, Endung ${f[2]}, z. B. ${f[3]}.`);
+  return mc4(`Welche Namensendung zeigt ein <b>${f[0]}</b> an?`, f[2], others.map(x => x[2]), `${f[0]} → ${f[2]}. Merke: -ol Alkohol, -al Aldehyd, -on Keton, -säure Carbonsäure, -amin Amin.`);
+};
+G.trivial = () => {
+  const t = pick(TRIV), o = TRIV.filter(x => x !== t);
+  return Math.random() < .5 ? mc4(`Wie lautet der Trivialname von <b>${t[0]}</b>?`, t[1], o.map(x => x[1]), `${t[0]} = ${t[1]}.`) : mc4(`Welcher systematische Name gehört zu <b>${t[1]}</b>?`, t[0], o.map(x => x[0]), `${t[1]} = ${t[0]}.`);
+};
+G.sugarMem = () => {
+  const s = pick(SUG), o = SUG.filter(x => x !== s), poly = s[1] === 'viele Glucose';
+  if (!poly && Math.random() < .5) return mc4(`Aus welchen Bausteinen besteht <b>${s[0]}</b>?`, s[1], ['Glucose + Fructose', 'Glucose + Galactose', 'Glucose + Glucose', 'Fructose + Galactose', 'Galactose + Galactose'], `${s[0]} = ${s[1]}, ${s[2]}.`);
+  const alt = s[0] === 'Amylose';
+  return mc4(`Wie sind die Bausteine in <b>${s[0]}</b> verknüpft?`, s[2], [...new Set(o.map(x => x[2]))], `${s[0]}: ${s[1]}, ${s[2]}.${s[0] === 'Cellulose' ? ' β-1,4 kann der Mensch nicht spalten.' : ''}`, alt ? { alt: 1 } : null);
+};
+const PLAN = [['Ethen', 1], ['Benzol', 1], ['Methanal', 1], ['Buta-1,3-dien', 1], ['Ethan', 0, 'beide C haben 4 Reste'], ['Toluol', 0, 'die CH₃-Gruppe hat 4 Reste'], ['Propen', 0, 'das CH₃-Ende hat 4 Reste'], ['Ammoniak', 0, 'N hat 3 Partner + 1 freies Paar'], ['Methan', 0, 'C hat 4 Reste'], ['Cyclohexan', 0, 'jedes C hat 4 Reste'], ['Ethanol', 0, 'die C haben 4 Reste']];
+G.planar = () => {
+  const yes = Math.random() < .6, r = pick(PLAN.filter(x => !!x[1] === yes)), w = shuffle(PLAN.filter(x => !!x[1] !== yes)).slice(0, 4);
+  const o = shuffle([r, ...w]);
+  return { type: 'mc', q: `Welches Molekül ist ${yes ? '' : '<b>nicht</b> '}planar?`, o: o.map(x => x[0]), a: o.indexOf(r), alt: 1, sol: yes ? `${r[0]}: Jedes Zentralatom hat höchstens 3 Reste (sp²) → platt. Die anderen enthalten ein Atom mit 4 Resten (${w.map(x => x[0] + ': ' + x[2]).join('; ')}).` : `${r[0]}: ${r[2]} → räumlich. Planar sind ${w.map(x => x[0]).join(', ')} (nur Atome mit höchstens 3 Resten).` };
+};
+const RESTE = [['das C in CH₄', 4, '4 H'], ['ein C in Ethen (H₂C=CH₂)', 3, '2 H + 1 C (Doppelbindung = 1 Rest)'], ['ein C in Ethin (HC≡CH)', 2, '1 H + 1 C'], ['das C in CO₂', 2, '2 O (zwei Doppelbindungen)'], ['das O in H₂O', 4, '2 H + 2 freie Elektronenpaare'], ['das N in NH₃', 4, '3 H + 1 freies Elektronenpaar'], ['das C in Methanal (H₂C=O)', 3, '2 H + 1 O'], ['der Carbonyl-C in Aceton', 3, '2 C + 1 O'], ['der mittlere C in Propadien (H₂C=C=CH₂)', 2, '2 C'], ['das C der CH₃-Gruppe in Toluol', 4, '3 H + 1 C'], ['ein Ring-C in Benzol', 3, '1 H + 2 C']];
+G.reste = () => {
+  const [w, n, why] = pick(RESTE), hy = GEO[n], m = rnd(0, 1);
+  if (m === 0) return mc4(`Wie viele Reste (Bindungspartner + freie Elektronenpaare) hat ${w}?`, String(n), ['1', '2', '3', '4', '5'], `${why} = ${n} Reste → ${hy[0]}, ${hy[1]}, ${hy[2]}.`);
+  const geo = { 4: n === 4 && /H₂O/.test(w) ? 'gewinkelt' : /NH₃/.test(w) ? 'trigonal-pyramidal' : 'tetraedrisch', 3: 'trigonal-planar', 2: 'linear' }[n];
+  return mc4(`Welche Anordnung der Reste ergibt sich um ${w}?`, geo, ['tetraedrisch', 'trigonal-planar', 'linear', 'gewinkelt', 'trigonal-pyramidal'], `${why} = ${n} Reste${n === 4 && geo !== 'tetraedrisch' ? ', davon freie Paare unsichtbar' : ''} → ${geo}.`);
+};
+const AROM = [['Toluol', 'Methylbenzol', 'C₆H₅–CH₃'], ['Phenol', 'Hydroxybenzol', 'C₆H₅–OH'], ['Anilin', 'Aminobenzol', 'C₆H₅–NH₂'], ['Thiophenol', 'Benzolthiol', 'C₆H₅–SH'], ['Benzaldehyd', 'Benzol mit CHO', 'C₆H₅–CHO'], ['Chlorbenzol', 'Benzol mit Cl', 'C₆H₅–Cl']];
+G.aromMem = () => { const a = pick(AROM), o = AROM.filter(x => x !== a); return mc4(`Welcher Name gehört zu <span class="f">${a[2]}</span>?`, a[0], o.map(x => x[0]), `${a[2]} = ${a[0]} (${a[1]}).${a[0] === 'Toluol' ? ' Unpolar, löst Fette (Altfrage). Wegen der CH₃ nicht planar.' : ''}`, a[0] === 'Toluol' ? { alt: 1 } : null); };
+// Merkkarten: Vorderseite → Rückseite
+const CARDS = {
+  organik: [...FG.map(f => [`Stoffklasse mit <b>${f[1]}</b>?`, `${f[0]} · Endung ${f[2]} · z. B. ${f[3]}`]), ...TRIV.map(t => [`Trivialname von <b>${t[0]}</b>?`, t[1]]),
+    ['4 Reste am Zentralatom?', 'sp³ · Tetraeder · 109,5°'], ['3 Reste am Zentralatom?', 'sp² · trigonal-planar (platt) · 120°'], ['2 Reste am Zentralatom?', 'sp · linear · 180°'], ['Wann ist ein Molekül planar?', 'Wenn jedes Zentralatom höchstens 3 Reste hat (freie Paare mitgezählt)'],
+    ['Primärer Alkohol oxidiert zu …', 'Aldehyd → weiter zur Carbonsäure'], ['Sekundärer Alkohol oxidiert zu …', 'Keton (dann Schluss)'], ['Tertiärer Alkohol oxidiert zu …', 'gar nicht'],
+    ['Alkane / Alkene / Alkine Summenformel?', 'CₙH₂ₙ₊₂ / CₙH₂ₙ / CₙH₂ₙ₋₂'], ['Isomere von C₄, C₅, C₆, C₇ (Alkane)?', '2, 3, 5, 9'], ['Toluol: polar oder unpolar?', 'unpolar (nur C und H), löst Fette, nicht planar'],
+    ['Enantiomere?', 'Bild und Spiegelbild, drehen Licht gleich weit in entgegengesetzte Richtung'], ['Racemat?', '1:1-Gemisch von Enantiomeren, optisch inaktiv'], ['Epimere?', 'unterscheiden sich an genau einem chiralen C (Glucose/Mannose)'], ['Anomere?', 'unterscheiden sich am anomeren C nach Ringschluss (α/β-Glucose)']],
+  bio: [...SUG.map(s => [`<b>${s[0]}</b>?`, `${s[1]} · ${s[2]}`]), ['Welches Enzym spaltet Stärke?', 'Amylase (Hydrolyse)'], ['Glucose vs. Fructose?', 'Aldose vs. Ketose, Strukturisomere, beide C₆H₁₂O₆'],
+    ['Aromatische Aminosäuren?', 'Phenylalanin, Tyrosin, Tryptophan'], ['Saure Aminosäuren?', 'Glutaminsäure, Asparaginsäure'], ['Basische Aminosäuren?', 'Lysin, Arginin (Histidin)'], ['Schwefelhaltige Aminosäuren?', 'Cystein (–SH), Methionin'], ['Einzige achirale Aminosäure?', 'Glycin'],
+    ['C : N im Proteinrückgrat?', '2 : 1'], ['Warum ist die Peptidbindung starr?', 'Resonanz → partieller Doppelbindungscharakter'], ['Was stabilisiert die Tertiärstruktur?', 'H-Brücken, Ionenbindungen, Van-der-Waals, Dipol-Dipol, Disulfidbrücken'], ['Säure/Base-Denaturierung stört vor allem …', 'Ionenbindungen'],
+    ['Gesättigte Fettsäuren (Namen)?', 'Palmitinsäure (C16), Stearinsäure (C18)'], ['Linolsäure?', 'C18, 2 Doppelbindungen, ω-6'], ['Fett =', 'Glycerin + 3 Fettsäuren (Esterbindungen)'], ['Kernseife / Schmierseife?', 'mit NaOH (fest) / mit KOH (flüssig)'], ['Transfette?', 'trans-Doppelbindungen, beim Härten entstanden, ungesund']]
+};
+function toolCards(deck) {
+  return b => {
+    const cards = CARDS[deck]; let order = shuffle(cards.map((c, i) => i)), k = 0, back = false;
+    function draw() {
+      const c = cards[order[k]];
+      b.innerHTML = `<p class="muted">Karte ${k + 1} / ${cards.length}. Erst selbst überlegen, dann umdrehen.</p>
+        <button class="mcard${back ? ' back' : ''}" id="mc">${back ? `<span class="muted">${c[0]}</span><b>${c[1]}</b>` : `<b>${c[0]}</b><span class="muted">Tippen zum Umdrehen</span>`}</button>
+        <div class="row"><button class="btn sm" id="mc-p">← Zurück</button><button class="btn sm a" id="mc-n">Weiter →</button><button class="btn sm" id="mc-s">Mischen</button></div>`;
+      $('#mc', b).onclick = () => { back = !back; draw(); };
+      $('#mc-n', b).onclick = () => { k = (k + 1) % cards.length; back = false; draw(); };
+      $('#mc-p', b).onclick = () => { k = (k - 1 + cards.length) % cards.length; back = false; draw(); };
+      $('#mc-s', b).onclick = () => { order = shuffle(order); k = 0; back = false; draw(); };
+    }
+    draw();
+  };
+}
 const SOURCES = {
   atombau: [{ label: 'Teilchen zählen', gen: G.isotope }, { label: 'Elektronenkonfiguration & Schalen', gen: G.econf }, { label: 'Außenelektronen', gen: G.valence }, { label: 'Halbwertszeit', gen: () => pick([G.half, G.halfBack])() }, { label: 'Radiokarbon & Zerfallsreihen', gen: () => pick([G.halfBack, G.decayChain])(), alt: 1 }, { label: 'Zerfälle', gen: () => pick([G.decay, G.decayChain])() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.atombau) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.atombau.filter(x => x.alt)), alt: 1, hide: 1 }],
   bindung: [{ label: 'Bindungsart', gen: G.bond }, { label: 'Bindungspolarität', gen: G.polarity }, { label: 'Polar oder unpolar?', gen: G.unpolar }, { label: 'Ionenverbindungen', gen: G.ionicOnly }, { label: 'Kräfte zwischen Teilchen', gen: G.imf }, { label: 'Zustandsformen & Gemische', gen: () => Math.random() < .5 ? G.phase() : fromQuiz(QUIZ.zustand)() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bindung) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.bindung.concat(QUIZ.zustand).filter(x => x.alt)), alt: 1, hide: 1 }],
@@ -1158,8 +1221,8 @@ const SOURCES = {
   rechnen: [{ label: 'n = m/M', gen: G.molar }, { label: 'Konzentration', gen: () => pick([G.conc, G.rcFraction, G.rcCyl])() }, { label: 'Mischen', gen: G.rcMix }, { label: 'Ionen & Ladungsbilanz', gen: () => pick([G.saltIons, G.rcCharge, G.rcCharge])(), alt: 1 }, { label: 'Molare Massen & Elementmassen', gen: () => pick([G.molarStem, G.rcElemMass, G.rcElemMass])(), alt: 1 }, { label: 'Verdünnen & Verdünnungsreihen', gen: () => pick([G.dilute, G.rcPctDilute, G.rcSerial, G.rcDrop, G.rcDrug, G.rcSerialMol])(), alt: 1 }, { label: 'Osmolarität & isoton', gen: () => pick([G.osmo, G.rcOsmoPct, G.rcIsoton, G.rcFromOsm])(), alt: 1 }, { label: 'Verbrennung & Stöchiometrie', gen: () => pick([G.stoich, G.rcBurn, G.rcBurn, G.rcEster])() }, { label: 'Gase', gen: () => pick([G.gas, G.rcGasLaw, G.rcGasRatio])() }, { label: 'Teilchenzahl', gen: () => pick([G.particles, G.rcAtoms])() }, { label: 'Verhältnisformel', gen: G.rcFormula, alt: 1 }, { label: 'Löslichkeitsprodukt', gen: G.rcKsp, alt: 1 }, { label: 'Klinik: mg/dl, Proteine, Inulin', gen: () => pick([G.rcMgdl, G.rcProtein, G.rcInulin])(), alt: 1 }, { label: 'Drehwinkel-Mischungen', gen: G.rcRotation, alt: 1 }, { label: 'Lange Textaufgaben', gen: () => pick([G.rcSerial, G.rcStory, G.rcInulin, G.rcProtein, G.rcCyl, G.rcBurn])(), alt: 1 }, { label: 'Prozent', gen: G.percent }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.rechnen) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.rechnen.filter(x => x.alt)), alt: 1, hide: 1 }],
   saeure: [{ label: 'pH stark', gen: G.phStrong }, { label: 'pH schwach & Basen', gen: () => Math.random() < .5 ? G.phWeak() : G.weakBase() }, { label: 'Puffer', gen: () => pick([G.buffer, G.bufferPKB, G.bufferChoice, G.bufferPair])() }, { label: 'Neutralisation', gen: () => pick([G.neutral, G.neutCompare, G.neutCompare])() }, { label: 'Mischen', gen: G.mixPH }, { label: 'Wasser zugeben', gen: () => Math.random() < .7 ? G.addWater() : G.phDil() }, { label: 'Salze & Ionen', gen: () => pick([G.saltIons, G.saltPH, G.saltFormula, G.saltOfAcid])() }, { label: 'Molare Massen', gen: G.molarStem }, { label: 'Teilchen zählen', gen: G.ionCount }, { label: 'Brønsted & Ampholyte', gen: () => pick([G.conj, G.ampholyt, G.bronsted, G.strongest])() }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.saeure) }],
   redox: [{ label: 'Oxidationszahlen', gen: () => pick([G.oxz, G.oxSpecial, G.oxHighestEl])() }, { label: 'Galvanisches Element', gen: () => pick([G.galv, G.cellU, G.cellMax, G.cellFacts])() }, { label: 'Wer wird oxidiert?', gen: G.redoxWho }, { label: 'Oxidations- & Reduktionsmittel', gen: G.oxAgent, alt: 1 }, { label: 'Ist das Redox?', gen: G.isRedox, alt: 1 }, { label: 'Zersetzungsspannung', gen: G.decomp, alt: 1 }, { label: 'Elektrolyse & Korrosion', gen: () => pick([G.electroMetal, G.corrosion])(), alt: 1 }, { label: 'Volumenarbeit', gen: G.gasWork, alt: 1 }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.redox) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.redox.filter(x => x.alt)), alt: 1, hide: 1 }],
-  organik: [{ label: 'Moleküle benennen', gen: G.nameMol }, { label: 'Stoffklasse erkennen', gen: G.classMol }, { label: 'Was trifft zu?', gen: G.molFacts }, { label: 'Strukturformeln lesen', gen: G.condensed }, { label: 'Isomere zählen', gen: G.isoCount }, { label: 'Chiralität', gen: G.chiral }, { label: 'Reaktionstypen', gen: () => Math.random() < .6 ? G.rxType() : G.alcOx() }, { label: 'Oxidationszahlen am C', gen: () => Math.random() < .6 ? G.oxNumC() : G.oxHighest(), alt: 1 }, { label: 'Hybridisierung & Winkel', gen: G.hybrid, alt: 1 }, { label: 'Siedepunkte', gen: G.boil }, { label: 'Rechnen mit Molekülen', gen: G.orgCalc }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.organik) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.organik.filter(x => x.alt)), alt: 1, hide: 1 }],
-  bio: [{ label: 'Aminosäure-Gruppen', gen: G.aaClass }, { label: 'Peptide', gen: G.peptide }, { label: 'Fettsäuren', gen: G.fatty }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bio) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.bio.filter(x => x.alt)), alt: 1, hide: 1 }]
+  organik: [{ label: 'Gruppen auswendig', gen: G.groupMem }, { label: 'Trivialnamen', gen: G.trivial }, { label: 'Planar? Reste zählen', gen: () => Math.random() < .5 ? G.planar() : G.reste(), alt: 1 }, { label: 'Aromaten', gen: G.aromMem }, { label: 'Moleküle benennen', gen: G.nameMol }, { label: 'Stoffklasse erkennen', gen: G.classMol }, { label: 'Was trifft zu?', gen: G.molFacts }, { label: 'Strukturformeln lesen', gen: G.condensed }, { label: 'Isomere zählen', gen: G.isoCount }, { label: 'Chiralität', gen: G.chiral }, { label: 'Reaktionstypen', gen: () => Math.random() < .6 ? G.rxType() : G.alcOx() }, { label: 'Oxidationszahlen am C', gen: () => Math.random() < .6 ? G.oxNumC() : G.oxHighest(), alt: 1 }, { label: 'Hybridisierung & Winkel', gen: G.hybrid, alt: 1 }, { label: 'Siedepunkte', gen: G.boil }, { label: 'Rechnen mit Molekülen', gen: G.orgCalc }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.organik) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.organik.filter(x => x.alt)), alt: 1, hide: 1 }],
+  bio: [{ label: 'Zucker & Verknüpfungen', gen: G.sugarMem }, { label: 'Aminosäure-Gruppen', gen: G.aaClass }, { label: 'Peptide', gen: G.peptide }, { label: 'Fettsäuren', gen: G.fatty }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bio) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.bio.filter(x => x.alt)), alt: 1, hide: 1 }]
 };
 
 // ================= Physik (eigene Aufgaben nach dem Textbook-Stoff) =================
@@ -1565,6 +1628,41 @@ if (!B || !B.st || !Array.isArray(B.st.subs)) B = { st: P(4, [], { 1: ['CH3'] })
 B.sel = -1; B.hist = []; B.task = B.task ?? null; B.iso = B.iso ?? 0; B.found = B.found || [];
 const saveB = () => { store.set('builder', { st: B.st, skel: B.skel, mode: B.mode, task: B.task, iso: B.iso, found: B.found }); window.claude?.hot?.snapshot?.(() => ({ B: { st: B.st, mode: B.mode, task: B.task, iso: B.iso, found: B.found } })); };
 
+// ---- Hybridisierung & Geometrie im Baukasten ----
+const GEO = { 4: ['sp³', 'Tetraeder', '109,5°'], 3: ['sp²', 'trigonal-planar (platt)', '120°'], 2: ['sp', 'linear', '180°'] }, HYC = { 'sp³': 3, 'sp²': 2, 'sp': 1 };
+function geoInfo(st) {
+  const SUBN = { CH3: 'CH₃', C2H5: 'C₂H₅', C3H7: 'C₃H₇', iPr: 'CH(CH₃)₂', OH: 'OH', O: '=O', NH2: 'NH₂', OCH3: 'OCH₃', OC2H5: 'OC₂H₅', F: 'F', Cl: 'Cl', Br: 'Br', I: 'I' };
+  const atoms = [];
+  for (let i = 0; i < st.n; i++) {
+    const p = [];
+    if (i > 0) p.push(['–', '=', '≡'][st.bonds[i - 1] - 1] + 'C' + i);
+    if (i < st.n - 1) p.push(['–', '=', '≡'][st.bonds[i] - 1] + 'C' + (i + 2));
+    st.subs[i].forEach(g => p.push(SUBN[g] || g));
+    const h = 4 - C.usedValence(st, i); for (let k = 0; k < h; k++) p.push('H');
+    atoms.push({ i, p, r: p.length, hy: GEO[p.length] || GEO[4] });
+  }
+  const subs = st.subs.flat();
+  const sp3 = atoms.filter(a => a.r === 4), sp2 = atoms.filter(a => a.r === 3), sp = atoms.filter(a => a.r === 2);
+  const alkyl = subs.some(g => ['CH3', 'C2H5', 'C3H7', 'iPr', 'OCH3', 'OC2H5'].includes(g)), amine = subs.includes('NH2');
+  let shape, why;
+  if (sp3.length) { shape = 'nicht planar'; why = `C${sp3[0].i + 1} hat 4 Reste → Tetraeder. Ein Atom mit 4 Resten macht das Molekül räumlich.`; }
+  else if (alkyl) { shape = 'nicht planar'; why = 'Die angehängte Alkylgruppe enthält ein C mit 4 Resten (Tetraeder), wie die CH₃-Gruppe im Toluol.'; }
+  else if (amine) { shape = 'nicht planar'; why = 'Das N der NH₂-Gruppe hat 3 Bindungspartner + 1 freies Elektronenpaar = 4 Reste → pyramidal wie Ammoniak.'; }
+  else if (sp.length && !sp2.length) { shape = 'linear'; why = 'Alle C haben nur 2 Reste → alles liegt auf einer Linie (180°).'; }
+  else if (sp.length) { shape = 'schwer vorhersagbar'; why = 'Gemisch aus sp und sp²: ob das planar ist, geht über das TMSnat-Niveau hinaus.'; }
+  else { shape = 'planar'; why = 'Jedes C hat höchstens 3 Reste → alles liegt in einer Ebene (wie Ethen oder Benzol).'; }
+  return { atoms, shape, why };
+}
+function geoBox(st, open) {
+  const G = geoInfo(st), cnt = {};
+  G.atoms.forEach(a => cnt[a.hy[0]] = (cnt[a.hy[0]] || 0) + 1);
+  const chips = ['sp³', 'sp²', 'sp'].filter(k => cnt[k]).map(k => `<span class="hy h${HYC[k]}">${cnt[k] > 1 ? cnt[k] + '× ' : ''}${k}</span>`).join('');
+  return `<details class="geo"${open ? ' open' : ''}><summary>${chips}<b>${G.shape}</b></summary><div>
+    <p class="muted" style="margin:0 0 6px">Reste = Bindungspartner + freie Elektronenpaare. Eine Doppel- oder Dreifachbindung zählt als <b>ein</b> Rest.</p>
+    ${G.atoms.map(a => `<div class="gl"><b>C${a.i + 1}</b> ${a.r} Reste <span class="muted">(${a.p.join(', ')})</span> → <span class="hy h${HYC[a.hy[0]]}">${a.hy[0]}</span> ${a.hy[1]}, ${a.hy[2]}</div>`).join('')}
+    <p style="margin:6px 0 0"><b>Gesamt: ${G.shape}.</b> ${G.why}</p>
+    <p class="muted" style="margin:6px 0 0">4 Reste → sp³, Tetraeder 109,5° · 3 Reste → sp², platt 120° · 2 Reste → sp, linear 180°. O in OH hat 2 Partner + 2 freie Paare = 4 Reste (gewinkelt wie Wasser, 104,5°).</p></div></details>`;
+}
 function builderView(root) {
   const modes = [['frei', 'Frei bauen'], ['auftrag', 'Bau-Auftrag'], ['benennen', 'Benennen'], ['isomere', 'Isomere jagen']];
   root.innerHTML = `<div class="tabs" role="tablist">${modes.map(([k, l]) => `<button role="tab" data-m="${k}" class="${B.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="bk"></div>`;
@@ -1581,7 +1679,7 @@ function builderView(root) {
     head = `<div class="box"><label for="isosel" class="muted">Summenformel</label><div class="row"><select id="isosel">${ISOMERS.map((x, i) => `<option value="${i}" ${i === B.iso ? 'selected' : ''}>${x[0]} – ${x[2]}</option>`).join('')}</select></div>
       <p style="margin:.6em 0 0">Baue alle <b>${I[1]}</b> Konstitutionsisomere von <b>${I[0]}</b>. Jedes passende neue Molekül wird automatisch gespeichert.</p><div class="found" id="fnd"></div><div class="row"><button class="btn sm" id="iso-reset">Neu anfangen</button></div></div>`;
   }
-  bk.innerHTML = head + `<div class="molwrap" id="mw"></div>
+  bk.innerHTML = head + `<div class="geowrap" id="geo"></div><div class="molwrap" id="mw"></div>
    <div class="row" style="margin-top:10px"><button class="btn sm" id="c-minus" aria-label="Kette kürzer">− C</button><b id="nc"></b><button class="btn sm" id="c-plus" aria-label="Kette länger">+ C</button>
    <button class="btn sm" id="undo">Rückgängig</button><button class="btn sm" id="clr">Leeren</button>
    <select id="pres" aria-label="Beispiel laden"><option value="">Beispiel laden …</option>${PRESETS.map((p, i) => `<option value="${i}">${p[0]}</option>`).join('')}</select></div>
@@ -1592,6 +1690,8 @@ function builderView(root) {
   function draw() {
     const st = B.st, R = C.nameMolecule(st);
     mw.innerHTML = drawMol(st, R, { interactive: true, sel: B.sel, skel: B.skel });
+    $('#geo', bk).innerHTML = geoBox(st, B.geoOpen);
+    $('#geo details', bk).addEventListener('toggle', e => { B.geoOpen = e.target.open; saveB(); });
     $('#nc', bk).textContent = st.n + ' C in der Reihe';
     // Palette
     if (B.sel >= 0 && B.sel < st.n) {
@@ -2078,8 +2178,8 @@ const TOOLS = {
   rechnen: [['Molmassen-Rechner', toolMolmass]],
   saeure: [['Säure-Base-Reaktion bauen', toolAcidBase], ['pH-Skala', toolPH]],
   redox: [['Spannungsreihe & galvanisches Element', toolGalv]],
-  organik: [['Zum Molekül-Baukasten', b => { b.innerHTML = '<p>Im Baukasten baust du jede Kette mit Seitengruppen und funktionellen Gruppen und siehst sofort Name, Stoffklasse und Erklärung.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]],
-  bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
+  organik: [['Merkkarten: Gruppen, Namen, Geometrie', toolCards('organik')], ['Zum Molekül-Baukasten', b => { b.innerHTML = '<p>Im Baukasten baust du jede Kette mit Seitengruppen und funktionellen Gruppen und siehst sofort Name, Stoffklasse und Erklärung.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]],
+  bio: [['Merkkarten: Zucker, Aminosäuren, Fette', toolCards('bio')], ['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
   const c = chInfo(id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' ? {} : null); if (!c) return home();
