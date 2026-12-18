@@ -1809,9 +1809,15 @@ function home() {
     <div class="spark" aria-hidden="true">${t7.map((x, i) => `<i style="height:${Math.max(4, x.t / mx * 100)}%"${i === 6 ? ' class="now"' : ''}></i>`).join('')}</div>
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
   const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
-  view.innerHTML = rtBlock + tmBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  const subj = store.get('subj', 'chemie');
+  const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
+  const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
+  const soon = { physik: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
+  view.innerHTML = rtBlock + tmBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
+  view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
 }
 const TOOLS = {
   atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],

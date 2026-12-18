@@ -196,3 +196,7 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .acc.stand small{display:flex;gap:6px;align-items:center}
 .lv{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600;color:#fff;background:#5b6b7f}
 .lv.ok{background:#1d7a46}.lv.mid{background:#b07d00}.lv.low{background:#c0392b}
+.subj{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:0 0 18px;border-radius:10px;background:rgba(255,255,255,.08);max-width:480px}
+.subj button{border:0;border-radius:7px;padding:9px 6px;font:600 15px inherit;font-family:inherit;color:#c9ced8;background:transparent;cursor:pointer}
+.subj button[aria-selected="true"]{background:#fff;color:#15181d}
+.soon{background:rgba(255,255,255,.06);border-radius:10px;padding:16px;max-width:60ch}.soon p{margin:.4em 0 0}
