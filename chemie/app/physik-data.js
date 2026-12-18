@@ -7,7 +7,14 @@ window.PCHAPTERS = [
   { id: 'p-dichte', sym: 'Di', nr: 5, name: 'Dichte & Auftrieb', short: 'ρ = m/V, Schwimmen, Eintauchtiefe', color: 'var(--c2)' },
   { id: 'p-kreis', sym: 'Kb', nr: 6, name: 'Kreisbewegung', short: 'ω, Zentripetalkraft, Faktoren', color: 'var(--c1)' },
   { id: 'p-vektor', sym: 'Vw', nr: 7, name: 'Vektoren & Würfe', short: 'Kräfte addieren, waagerechter Wurf', color: 'var(--c4)' },
-  { id: 'p-mix', sym: 'Mx', nr: 8, name: 'Gemischtes Training', short: 'Alle Physik-Themen durcheinander', color: 'var(--c5)' }
+  { id: 'p-wellen', sym: 'Sw', nr: 8, name: 'Schwingungen & Wellen', short: 'T, f, c = λ·f, Feder', color: 'var(--c3)' },
+  { id: 'p-em', sym: 'Em', nr: 9, name: 'Licht & Strahlung', short: 'Spektrum, E = h·f, Polarisation', color: 'var(--c2)' },
+  { id: 'p-akustik', sym: 'Ak', nr: 10, name: 'Akustik & Pegel', short: 'Schall, Doppler, Dezibel', color: 'var(--c1)' },
+  { id: 'p-waerme', sym: 'Wä', nr: 11, name: 'Wärme & Gasgesetze', short: 'Q = c·m·ΔT, p·V, Kelvin', color: 'var(--c4)' },
+  { id: 'p-strom', sym: 'El', nr: 12, name: 'Strom & Schaltkreise', short: 'U = R·I, Reihe, parallel, Kirchhoff', color: 'var(--c3)' },
+  { id: 'p-eleistung', sym: 'Pe', nr: 13, name: 'El. Leistung & Wechselstrom', short: 'P = U·I, kWh, Trafo', color: 'var(--c2)' },
+  { id: 'p-optik', sym: 'Op', nr: 14, name: 'Optik & Auge', short: 'Brechung, Linsen, Dioptrien', color: 'var(--c1)' },
+  { id: 'p-mix', sym: 'Mx', nr: 15, name: 'Gemischtes Training', short: 'Alle Physik-Themen durcheinander', color: 'var(--c5)' }
 ];
 
 Object.assign(window.THEORY, {
@@ -159,3 +166,188 @@ window.PQUIZ = {
     { q: 'Ein Ball wird mit 30 m/s senkrecht nach oben geworfen. Wie hoch steigt er?', o: ['45 m', '90 m', '30 m', '3 m'], a: 0, e: 'h = v²/(2g) = 900 / 20 = 45 m.' }
   ]
 };
+
+// ---------- Teil 2: Wellen, Akustik, Wärme, Elektrizität, Optik ----------
+Object.assign(window.THEORY, {
+  'p-wellen': [
+    ['Schwingung', `<p>Eine <b>Schwingung</b> ist eine sich regelmäßig wiederholende Bewegung um eine <b>Ruhelage</b> (Schaukel, Federpendel). Lässt sich die Auslenkung über die Zeit als Sinuskurve zeichnen, heißt sie <b>harmonisch</b>.</p>
+     <p>Eine komplette Schwingung entspricht wie ein voller Kreis <b>2π</b>, eine halbe Schwingung π. Reibung (Dämpfung) wird im TMSnat immer ignoriert.</p>`],
+    ['Periodendauer, Frequenz, Amplitude', `<ul><li><b>Periodendauer T</b> (s): Dauer einer kompletten Wiederholung, z. B. vom höchsten Punkt bis wieder zum höchsten Punkt. Aus der Ruhelage nach unten und zurück zur Ruhelage ist nur eine halbe Periode.</li>
+     <li><b>Frequenz f</b> (Hz = 1/s): Wiederholungen pro Sekunde.</li>
+     <li><span class="f">f = 1/T</span> und <span class="f">T = 1/f</span>. T = 0,2 s → f = 5 Hz. 4 kHz → T = 0,25 ms.</li>
+     <li><b>Amplitude</b>: größte Auslenkung aus der Ruhelage. Von ganz oben bis ganz unten sind es zwei Amplituden (Spitze-Tal-Wert).</li></ul>`],
+    ['Welle', `<p>Eine <b>Welle</b> ist eine Schwingung, die sich im Raum ausbreitet. Transportiert wird nur <b>Energie</b>, keine Materie.</p>
+     <p><b>Wellenlänge λ</b>: Abstand zweier Punkte mit gleicher Auslenkung und Bewegungsrichtung (z. B. Berg zu Berg).</p>
+     <p><span class="f">c = λ · f</span> (oder c = λ/T). 5 m Wellenlänge bei 10 Hz → 50 m/s.</p>
+     <ul><li><b>Transversalwelle</b> (Querwelle): schwingt senkrecht zur Ausbreitung, z. B. Wasserwellen, La-Ola, Licht.</li>
+     <li><b>Longitudinalwelle</b> (Längswelle): schwingt in Ausbreitungsrichtung, z. B. <b>Schall</b> (Verdichtung und Verdünnung der Luft).</li></ul>`],
+    ['Interferenz und stehende Welle', `<p><b>Interferenz</b> = Überlagerung von Wellen, die Auslenkungen addieren sich.</p>
+     <ul><li>Gleiche Wellen genau phasengleich → <b>konstruktiv</b>, die Gesamtwelle ist doppelt so stark.</li>
+     <li>Um eine <b>halbe Wellenlänge (π)</b> verschoben → <b>destruktiv</b>, sie löschen sich aus.</li>
+     <li>Laufen zwei gleiche Wellen aufeinander zu, entsteht eine <b>stehende Welle</b> mit festen Knoten im Abstand λ/2 (Blockflöte, Gitarre, Orgel).</li></ul>`],
+    ['Feder', `<p>Zugkraft und Auslenkung sind proportional (<b>Hookesches Gesetz</b>): <span class="f">F = D · s</span>. D = Federhärte in N/m.</p>
+     <p>6 N/m und 20 cm: F = 6 · 0,2 = 1,2 N. Doppelte Kraft → doppelte Auslenkung.</p>
+     <p>Hängt eine Masse dran: m·g = D·s. 8 kg an 200 N/m: 80 N / 200 N/m = 0,4 m.</p>
+     <p>Die Formeln für die Periodendauer von Faden- und Federpendel kommen kaum vor.</p>`]
+  ],
+  'p-em': [
+    ['Was ist eine elektromagnetische Welle?', `<p>Gekoppelte elektrische und magnetische Felder. E-Feld, B-Feld und Ausbreitungsrichtung stehen jeweils senkrecht (90°) zueinander, also eine <b>Transversalwelle</b>. Sie braucht kein Medium.</p>
+     <p>Geschwindigkeit im Vakuum und in Luft: <b>c ≈ 3 · 10⁸ m/s</b>. In anderen Medien langsamer.</p>`],
+    ['Das Spektrum (Reihenfolge lernen!)', `<p>Von hoher Frequenz (kurze Wellenlänge) zu niedriger:</p>
+     <p class="f">Gamma → Röntgen → UV → sichtbares Licht → Infrarot → Mikrowellen → Radiowellen</p>
+     <p>Sichtbares Licht: <b>ca. 400–700 nm</b>. Von hoher zu niedriger Frequenz: <b>violett, blau, grün, gelb, orange, rot</b>. Rot ≈ 700 nm, violett ≈ 400 nm.</p>
+     <p>Frequenz aus Wellenlänge: f = c/λ. 600 nm → 3·10⁸ / 6·10⁻⁷ = 5·10¹⁴ Hz.</p>`],
+    ['Strahlungsenergie', `<p>Energie eines Photons: <span class="f">E = h · f</span> (h = Planck-Konstante, Wert muss man nicht kennen).</p>
+     <ul><li>Doppelte Frequenz → doppelte Energie.</li><li>Weil f = c/λ: <b>vierfache Wellenlänge → ein Viertel der Energie</b>.</li>
+     <li>Gefährlich (ionisierend) sind Gamma-, Röntgen- und UV-Strahlung. Ab sichtbarem Licht ist die Energie zu klein.</li></ul>`],
+    ['Polarisation', `<p>Unpolarisiertes Licht enthält Photonen aller Schwingungsrichtungen. Ein <b>Polarisationsfilter</b> lässt nur eine Schwingungsebene durch, das Licht ist danach polarisiert. Zwei gekreuzte Filter (90°) lassen kein Licht mehr durch.</p>`]
+  ],
+  'p-akustik': [
+    ['Schall', `<p>Schall = Verdichtung und Verdünnung von Teilchen, also eine <b>Longitudinalwelle</b>. Im Vakuum gibt es keinen Schall.</p>
+     <ul><li><b>Lautstärke</b> = Amplitude. <b>Tonhöhe</b> = Frequenz.</li>
+     <li>Menschliches Gehör: <b>20 Hz bis 20 kHz</b>. Darunter Infraschall, darüber Ultraschall (medizinisch im MHz-Bereich).</li>
+     <li>Schallgeschwindigkeit in Luft ≈ 340 m/s, in Wasser ≈ 1500 m/s (etwa 4-mal schneller), in Festkörpern noch schneller.</li>
+     <li>Wechselt Schall das Medium, bleibt die <b>Frequenz gleich</b>, es ändern sich Geschwindigkeit und Wellenlänge.</li></ul>`],
+    ['Doppler-Effekt', `<p>Bewegt sich die Schallquelle auf dich zu, kommen die Wellen dichter an: <b>höherer Ton</b>. Fährt sie weg: tieferer Ton. In der Medizin misst Doppler-Ultraschall so, ob Blut zum Schallkopf hin- oder wegfließt.</p>`],
+    ['Pegel und Dezibel', `<p>Ein Pegel ist ein <b>logarithmiertes Verhältnis</b> zu einem festen Bezugswert: <span class="f">L = 10 · lg(I / I₀)</span> dB. Für Schallleistung und Schallintensität.</p>
+     <p>Beim <b>Schalldruck</b>: <span class="f">L = 20 · lg(p / p₀)</span> dB.</p>
+     <table class="tbl"><tr><th>Faktor</th><th>Intensität / Leistung</th><th>Schalldruck</th></tr>
+     <tr><td>×2</td><td>+3 dB</td><td>+6 dB</td></tr><tr><td>×10</td><td>+10 dB</td><td>+20 dB</td></tr><tr><td>×100</td><td>+20 dB</td><td>+40 dB</td></tr><tr><td>×1000</td><td>+30 dB</td><td>+60 dB</td></tr></table>
+     <p>Abschwächen geht genauso rückwärts: −10 dB = Intensität auf 1/10, −3 dB = halbe Intensität.</p>
+     <p>Kopfrechentrick: Verdoppeln erhöht lg um ≈ 0,3. lg 200 ≈ 2,3, lg 25 ≈ 1,4.</p>`],
+    ['Falle: mehrere gleich laute Quellen', `<p>Bei <b>mehreren gleich lauten Schallquellen</b> verhalten sich <b>alle</b> Pegel wie die Intensität, auch der Schalldruckpegel: 10-mal so viele Quellen → +10 dB, 100-mal → +20 dB.</p>
+     <p>1 Lautsprecher 100 dB, wie viele für 120 dB? → <b>100</b> Lautsprecher (nicht 10).</p>`]
+  ],
+  'p-waerme': [
+    ['Wärme und Temperatur', `<p>Wärme ist eine Energieform (Joule). Die Temperatur misst die <b>mittlere Bewegungsenergie der Teilchen</b>. Ihr ständiges Zittern heißt <b>Brownsche Molekularbewegung</b>.</p>
+     <p>Kelvin beginnt am absoluten Nullpunkt (≈ −273 °C). Die Schritte sind gleich groß wie bei Celsius, ΔT in K = ΔT in °C.</p>
+     <p>Wärmetransport: <b>Leitung</b> (durch Stoff), <b>Konvektion</b> (Strömung von Flüssigkeit oder Gas), <b>Strahlung</b> (geht auch durchs Vakuum, z. B. Sonne).</p>`],
+    ['Wärmekapazität', `<p><span class="f">ΔQ = c · m · ΔT</span>. Spezifische Wärmekapazität c in J/(kg·K).</p>
+     <p><b>Wasser: c ≈ 4,2 kJ/(kg·K)</b>, sehr groß. Deshalb erwärmt sich ein See langsam, Metall schnell.</p>
+     <p>5 l Wasser von 20 auf 24 °C: 4,2 · 5 · 4 = 84 kJ.</p>
+     <p>Ist die Wärmekapazität für den <b>ganzen Körper</b> angegeben (J/K), gilt ΔQ = C · ΔT ohne Masse.</p>
+     <p>1 cal erwärmt 1 g Wasser um 1 K: <b>1 cal ≈ 4,2 J</b>, 1 kcal ≈ 4,2 kJ.</p>`],
+    ['Rechnen mit Leistung', `<p>Oft wird mit Leistung kombiniert: Energie = Leistung · Zeit, dazu eventuell ein Wirkungsgrad.</p>
+     <p>Sportler 80 kg, c = 3 kJ/(kg·K), 200 W für 30 s, die Hälfte wird Wärme: Q = 200 · 30 · 0,5 = 3000 J. ΔT = 3000 / (3000 · 80) = 0,0125 K.</p>`],
+    ['Hauptsätze der Wärmelehre', `<ol start="0"><li>Sind zwei Systeme mit einem dritten im Gleichgewicht, sind sie es auch untereinander.</li>
+     <li>Die Energie eines isolierten Systems bleibt konstant (kein Perpetuum mobile).</li>
+     <li>Wärme fließt von selbst nur vom wärmeren zum kälteren Körper.</li>
+     <li>Der absolute Nullpunkt ist unerreichbar.</li></ol><p>Davon gehört haben reicht.</p>`],
+    ['Gasgesetze (immer in Kelvin!)', `<ul><li><b>Boyle-Mariotte</b> (T konstant, isotherm): <span class="f">p₁·V₁ = p₂·V₂</span>, antiproportional. Doppelter Druck → halbes Volumen.</li>
+     <li><b>isobar</b> (p konstant): <span class="f">V₁/T₁ = V₂/T₂</span>.</li><li><b>isochor</b> (V konstant): <span class="f">p₁/T₁ = p₂/T₂</span>.</li>
+     <li>Allgemein: <span class="f">p·V = n·R·T</span>. 1 mol Gas bei 0 °C und 1 bar ≈ 22,4 l.</li></ul>
+     <p><b>Falle 1:</b> °C einsetzen. Ein Ballon von 7 °C ins 21 °C warme Zimmer wird nicht 3-mal so groß, sondern nur 5 % größer (280 K → 294 K).</p>
+     <p><b>Falle 2:</b> Bei p·V gilt kein Prozent-Spiegel. Sinkt das Volumen um 50 %, steigt der Druck um 100 %.</p>
+     <p>Taucher: In 30 m Tiefe sind 4 bar. Ein Ballon mit 0,5 l wird an der Oberfläche (1 bar) zu 2 l.</p>`]
+  ],
+  'p-strom': [
+    ['Ladung und Strom', `<p>Ladung Q in Coulomb (C = A·s). Elementarladung e = 1,6 · 10⁻¹⁹ C. Ein Körper mit Elektronenüberschuss ist negativ, mit Elektronenmangel positiv geladen. Gleiche Ladungen stoßen sich ab, ungleiche ziehen sich an.</p>
+     <p>Strom = bewegte Ladung: <span class="f">I = Q / t</span> in Ampere.</p>
+     <p>Spannung U (Volt = J/C) ist der „Antrieb“ für die Ladungen.</p>
+     <p>Technische Stromrichtung: Plus → Minus. Physikalisch fließen Elektronen von Minus nach Plus.</p>`],
+    ['Ohmsches Gesetz', `<p><span class="f">U = R · I</span>. Widerstand R in Ohm (Ω). Ein ohmscher Widerstand bleibt gleich, egal welche Spannung anliegt. Der Kehrwert 1/R ist der Leitwert in Siemens.</p>`],
+    ['Reihe und parallel', `<ul><li><b>Reihe:</b> <span class="f">R = R₁ + R₂ + …</span>. Überall gleicher Strom, die Spannung teilt sich auf.</li>
+     <li><b>Parallel:</b> <span class="f">1/R = 1/R₁ + 1/R₂ + …</span>. Überall gleiche Spannung, der Strom teilt sich auf. Jeder weitere Zweig senkt den Gesamtwiderstand.</li>
+     <li>Zwei gleiche parallel: R/2. 12 Ω ∥ 6 Ω = 4 Ω (Produkt durch Summe: 72/18).</li>
+     <li>Gemischt: erst die Parallelgruppe zusammenfassen, dann die Reihe addieren.</li></ul>
+     <p>Haushalt = Parallelschaltung. Mehr Geräte → kleinerer Gesamtwiderstand → größerer Strom → Sicherung fliegt. Kurzschluss: Widerstand wird umgangen, sehr großer Strom.</p>`],
+    ['Kirchhoffsche Regeln', `<p><b>Knotenregel:</b> Was in einen Knoten hineinfließt, fließt auch heraus. I<sub>ges</sub> = I₁ + I₂.</p>
+     <p><b>Maschenregel:</b> In jeder geschlossenen Masche ist die Summe der Teilspannungen gleich der Quellspannung.</p>
+     <p>Im Parallelzweig teilt sich der Strom <b>umgekehrt</b> zum Widerstand auf: Der kleinere Widerstand bekommt mehr Strom.</p>`],
+    ['Messgeräte', `<ul><li><b>Amperemeter</b> (Strom): in <b>Reihe</b>, möglichst <b>kleiner</b> Innenwiderstand.</li>
+     <li><b>Voltmeter</b> (Spannung): <b>parallel</b>, möglichst <b>großer</b> Innenwiderstand.</li></ul>`],
+    ['Helligkeit von Glühbirnen', `<p>Helligkeit hängt von der Leistung ab, bei gleichen Lampen vom Strom.</p>
+     <ul><li>Eine Lampe allein: hell.</li><li>Zwei gleiche in Reihe: doppelter Widerstand, halber Strom → beide <b>dunkler</b>.</li>
+     <li>Zwei gleiche parallel an derselben Batterie: jede bekommt die volle Spannung → beide <b>gleich hell wie eine allein</b>, die Batterie liefert aber doppelten Strom.</li></ul>`]
+  ],
+  'p-eleistung': [
+    ['Elektrische Leistung', `<p><span class="f">P = U · I</span> in Watt (V·A = J/C · C/s = J/s).</p>
+     <p>Mit U = R·I folgt <span class="f">P = I²·R = U²/R</span>. Doppelte Spannung am selben Widerstand → <b>vierfache</b> Leistung, dreifache → neunfache.</p>`],
+    ['Elektrische Arbeit', `<p><span class="f">W = P · t = U · I · t</span>. Auch: Spannung · Ladung = Energie (1 V · 1 C = 1 J).</p>
+     <ul><li><b>1 Wh = 3600 J</b>, 1 kWh = 3,6 · 10⁶ J.</li><li>5000 W über 2 h = 10 kWh, ohne Umrechnung in Sekunden.</li>
+     <li><b>1 eV</b> = Energie eines Elektrons bei 1 V = 1,6 · 10⁻¹⁹ J.</li></ul>
+     <p>Elektrische und mechanische Energie lassen sich ineinander umwandeln, mit Verlusten (Wirkungsgrad).</p>`],
+    ['Gleich- und Wechselstrom', `<p>Gleichstrom (DC, Batterie): Spannung konstant. Wechselstrom (AC, Steckdose): Spannung wechselt periodisch ihr Vorzeichen, in Europa mit 50 Hz.</p>
+     <p><b>Effektivwert = Spitzenwert / √2</b> (√2 ≈ 1,4). Die 230 V der Steckdose sind der Effektivwert, der Spitzenwert liegt bei etwa 325 V.</p>`],
+    ['Transformator', `<p>Ändert die Spannung von <b>Wechselstrom</b>. Beim idealen Trafo bleibt die Leistung gleich: <span class="f">U₁·I₁ = U₂·I₂</span>. Spannung hoch → Strom runter.</p>
+     <p>Das kam am Rand in einer Altfrage vor.</p>`]
+  ],
+  'p-optik': [
+    ['Brechung', `<p>Licht wird an der Grenze zweier Medien gebrochen. Das <b>Lot</b> steht senkrecht auf der Grenzfläche.</p>
+     <ul><li>Ins <b>optisch dichtere</b> Medium (Luft → Wasser → Glas): <b>zum Lot hin</b>.</li><li>Ins optisch dünnere: vom Lot weg.</li>
+     <li>Trifft der Strahl <b>senkrecht</b> auf, wird er gar nicht gebrochen.</li>
+     <li>Brechungsindex n = c<sub>Vakuum</sub>/c<sub>Medium</sub>: Luft ≈ 1, Wasser ≈ 1,33, Glas ≈ 1,5. Snellius: n₁·sin α = n₂·sin β (selten verlangt).</li></ul>`],
+    ['Reflexion und Totalreflexion', `<p>Einfallswinkel = Reflexionswinkel.</p>
+     <p><b>Totalreflexion:</b> Vom dichteren ins dünnere Medium wird ab einem Grenzwinkel alles reflektiert. Anwendung: Glasfaser, Endoskopie.</p>`],
+    ['Durch eine Glasplatte', `<p>Bei einer <b>planparallelen</b> Platte wird ein schräger Strahl beim Eintritt zum Lot und beim Austritt genauso stark vom Lot weg gebrochen. Er kommt <b>parallel verschoben</b> heraus (Altfrage). Ein senkrechter Strahl geht gerade durch (Altfrage).</p>`],
+    ['Linsen', `<ul><li><b>Sammellinse</b> (konvex, in der Mitte dicker) bündelt Licht im Brennpunkt. <b>Zerstreuungslinse</b> (konkav) streut.</li>
+     <li>Linsengleichung: <span class="f">1/f = 1/g + 1/b</span> (g Gegenstandsweite, b Bildweite).</li>
+     <li><b>Brechkraft D = 1/f</b> in Dioptrien (dpt = 1/m). f = 0,5 m → 2 dpt. Zerstreuungslinsen haben negative Brechkraft.</li>
+     <li>Linsen hintereinander: Brechkräfte addieren sich.</li>
+     <li>Stärker gekrümmt (kleinerer Radius) → kürzere Brennweite, größere Brechkraft.</li></ul>`],
+    ['Auge und Brille (Randthema)', `<p>Das Auge bildet reell, umgekehrt und verkleinert auf der Netzhaut ab. Gesamtbrechkraft ≈ 60 dpt, den größten Teil liefert die <b>Hornhaut</b> (≈ 43 dpt). Nur die <b>Linse</b> kann ihre Brechkraft ändern (Akkommodation: für die Nähe kugeliger).</p>
+     <ul><li><b>Kurzsichtig</b>: Fernpunkt zu nah → Zerstreuungslinse, negative dpt. Fernpunkt 0,4 m → 1/0,4 = 2,5 → Brille −2,5 dpt.</li>
+     <li><b>Weitsichtig / Alterssichtig</b>: Nahpunkt zu weit weg → Sammellinse. Von 50 cm auf 25 cm: 1/0,25 − 1/0,5 = +2 dpt.</li></ul>`],
+    ['Weiteres', `<ul><li>Beim Übergang in ein anderes Medium bleibt die <b>Frequenz</b> gleich, Geschwindigkeit und Wellenlänge ändern sich.</li>
+     <li><b>Dispersion:</b> Violett wird am stärksten gebrochen, rot am wenigsten (Prisma, Regenbogen).</li>
+     <li>Beugung am Spalt: Huygens, jeder Punkt der Wellenfront ist Ausgang einer neuen Welle.</li>
+     <li>Zwei Lichtquellen: Kernschatten (kein Licht) und zwei Halbschatten (Licht nur einer Quelle).</li></ul>`]
+  ]
+});
+
+Object.assign(window.PQUIZ, {
+  'p-wellen': [
+    { q: 'Welche Aussage zu Wellen trifft <b>nicht</b> zu?', o: ['Eine Welle transportiert Materie von der Quelle weg', 'Schall ist eine Longitudinalwelle', 'Wasserwellen sind Transversalwellen', 'c = λ · f gilt für alle Wellen'], a: 0, e: 'Wellen transportieren nur Energie. Die Luft aus deinem Mund kommt nicht beim Zuhörer an, nur die Schwingung.' },
+    { q: 'Zwei gleiche Wellen überlagern sich und löschen sich vollständig aus. Um wie viel sind sie gegeneinander verschoben?', o: ['Eine halbe Wellenlänge (π)', 'Eine ganze Wellenlänge (2π)', 'Eine viertel Wellenlänge', 'Gar nicht'], a: 0, e: 'Bei λ/2 trifft immer Berg auf Tal: vollständig destruktive Interferenz. Bei einer ganzen Wellenlänge wären sie wieder phasengleich.' },
+    { q: 'Ein Pendel braucht von der Ruhelage bis zum tiefsten Punkt und zurück zur Ruhelage 0,5 s. Wie groß ist die Periodendauer?', o: ['1 s', '0,5 s', '0,25 s', '2 s'], a: 0, e: 'Ruhelage → unten → Ruhelage ist nur eine halbe Periode. Die ganze dauert 1 s.' },
+    { q: 'Wie groß ist der Abstand zweier benachbarter Knoten einer stehenden Welle?', o: ['λ/2', 'λ', 'λ/4', '2λ'], a: 0, e: 'Knoten liegen jeweils eine halbe Wellenlänge auseinander.' },
+    { q: 'Eine Feder wird mit 4 N um 10 cm gedehnt. Wie weit dehnt sie sich bei 10 N?', o: ['25 cm', '40 cm', '14 cm', '100 cm'], a: 0, e: 'Proportional: D = 4 N / 0,1 m = 40 N/m. s = 10/40 = 0,25 m.' }
+  ],
+  'p-em': [
+    { q: 'Welche Reihenfolge ist nach <b>steigender Wellenlänge</b> geordnet?', o: ['Röntgen, UV, sichtbares Licht, Infrarot, Mikrowellen', 'UV, Röntgen, sichtbares Licht, Mikrowellen, Infrarot', 'Mikrowellen, Infrarot, sichtbares Licht, UV, Röntgen', 'Gamma, UV, Röntgen, Infrarot, Radiowellen'], a: 0, e: 'Gamma → Röntgen → UV → Licht → IR → Mikrowellen → Radio: Wellenlänge steigt, Frequenz sinkt.' },
+    { q: 'Welche Farbe hat sichtbares Licht mit der höchsten Frequenz?', o: ['Violett', 'Rot', 'Grün', 'Gelb'], a: 0, e: 'Violett (≈ 400 nm) hat die kürzeste Wellenlänge und damit die höchste Frequenz und Energie. Rot ≈ 700 nm.' },
+    { q: 'Die Wellenlänge einer elektromagnetischen Welle vervierfacht sich. Wie ändert sich die Energie eines Photons?', o: ['Sie sinkt auf ein Viertel', 'Sie vervierfacht sich', 'Sie sinkt auf ein Sechzehntel', 'Sie bleibt gleich'], a: 0, e: 'E = h·f und f = c/λ. Vierfache Wellenlänge → ein Viertel der Frequenz → ein Viertel der Energie.' },
+    { q: 'Welche Strahlung ist für den Menschen <b>nicht</b> ionisierend?', o: ['Infrarot', 'UV', 'Röntgen', 'Gamma'], a: 0, e: 'Erst ab UV reicht die Energie, um Moleküle zu zerstören. Infrarot spüren wir nur als Wärme.' },
+    { q: 'Licht fällt durch zwei Polarisationsfilter, die um 90° gegeneinander gedreht sind. Was passiert?', o: ['Es kommt kein Licht mehr durch', 'Das Licht wird doppelt so hell', 'Das Licht ändert seine Farbe', 'Es kommt unverändert durch'], a: 0, e: 'Der erste Filter lässt nur eine Schwingungsebene durch, genau diese blockt der zweite.' },
+    { q: 'Wie schnell breitet sich Licht im Vakuum ungefähr aus?', o: ['3 · 10⁸ m/s', '3 · 10⁵ m/s', '340 m/s', '3 · 10¹⁰ m/s'], a: 0, e: 'c ≈ 300 000 km/s = 3·10⁸ m/s. 340 m/s ist Schall in Luft.' }
+  ],
+  'p-akustik': [
+    { q: 'Ein Ton mit 500 Hz geht von Luft in Wasser über. Was ändert sich <b>nicht</b>?', o: ['Die Frequenz', 'Die Geschwindigkeit', 'Die Wellenlänge', 'Alles ändert sich'], a: 0, e: 'Die Frequenz bleibt beim Medienwechsel gleich. Weil Schall in Wasser schneller ist, wird die Wellenlänge größer.' },
+    { q: 'Ein Krankenwagen mit Sirene fährt auf dich zu und dann an dir vorbei. Was hörst du?', o: ['Erst einen höheren, dann einen tieferen Ton', 'Erst einen tieferen, dann einen höheren Ton', 'Immer denselben Ton, nur lauter und leiser', 'Einen höheren Ton, der danach gleich bleibt'], a: 0, e: 'Doppler-Effekt: Annäherung staucht die Wellen (höher), Entfernung dehnt sie (tiefer).' },
+    { q: 'Warum gibt es im Weltall keinen Schall?', o: ['Schall braucht Teilchen, die schwingen', 'Es ist dort zu kalt', 'Die Frequenz wird zu hoch', 'Schall ist eine elektromagnetische Welle'], a: 0, e: 'Schall ist eine Druckwelle in Materie. Im Vakuum fehlen die Teilchen.' },
+    { q: 'Welcher Bereich ist für Menschen hörbar?', o: ['ca. 20 Hz bis 20 kHz', 'ca. 2 Hz bis 2 kHz', 'ca. 200 Hz bis 200 kHz', 'ca. 20 kHz bis 2 MHz'], a: 0, e: '20 Hz bis 20 kHz. Darunter Infraschall, darüber Ultraschall.' },
+    { q: 'Was bestimmt die Lautstärke eines Tons?', o: ['Die Amplitude', 'Die Frequenz', 'Die Wellenlänge', 'Die Schallgeschwindigkeit'], a: 0, e: 'Lautstärke = Amplitude, Tonhöhe = Frequenz.' }
+  ],
+  'p-waerme': [
+    { q: 'Was beschreibt die Brownsche Molekularbewegung?', o: ['Die ungeordnete Zitterbewegung von Teilchen aufgrund ihrer Wärme', 'Die Bewegung von Elektronen im Stromkreis', 'Das Absinken schwerer Teilchen', 'Den Wärmetransport durch Strahlung'], a: 0, e: 'Teilchen zittern und stoßen zusammen, umso stärker, je höher die Temperatur. Kam schon im Vorgängertest vor.', alt: 1 },
+    { q: 'Welcher Wärmetransport funktioniert auch im Vakuum?', o: ['Strahlung', 'Wärmeleitung', 'Konvektion', 'Keiner'], a: 0, e: 'Die Sonnenwärme erreicht uns durch das leere All als Strahlung. Leitung und Konvektion brauchen Materie.' },
+    { q: 'Ein Gas wird bei konstantem Volumen von 27 °C auf 327 °C erhitzt. Wie ändert sich der Druck?', o: ['Er verdoppelt sich', 'Er steigt auf das 12-fache', 'Er steigt um 27 %', 'Er bleibt gleich'], a: 0, e: '300 K → 600 K, also doppelt. In °C gerechnet käme der falsche Faktor 12 heraus.' },
+    { q: 'Das Volumen eines Gases sinkt bei konstanter Temperatur um 50 %. Wie ändert sich der Druck?', o: ['Er steigt um 100 %', 'Er steigt um 50 %', 'Er sinkt um 50 %', 'Er bleibt gleich'], a: 0, e: 'p·V = konstant. Halbes Volumen → doppelter Druck, also +100 %. Bei antiproportionalen Größen gilt kein Prozent-Spiegel.' },
+    { q: 'Welcher Hauptsatz verbietet ein Perpetuum mobile, das Energie aus dem Nichts erzeugt?', o: ['Der erste', 'Der zweite', 'Der dritte', 'Der nullte'], a: 0, e: 'Der 1. Hauptsatz ist die Energieerhaltung.' },
+    { q: 'Warum ist ein See im Frühsommer noch kalt, obwohl die Luft schon warm ist?', o: ['Wasser hat eine sehr große Wärmekapazität', 'Wasser leitet Wärme besonders gut', 'Wasser hat eine kleine Dichte', 'Wasser reflektiert die Sonne vollständig'], a: 0, e: 'Wasser braucht 4,2 kJ pro kg und Kelvin, viel mehr als Metall oder Stein. Es erwärmt sich langsam und speichert lange.' }
+  ],
+  'p-strom': [
+    { q: 'Wie wird ein Amperemeter in den Stromkreis eingebaut?', o: ['In Reihe, mit möglichst kleinem Innenwiderstand', 'Parallel, mit möglichst großem Innenwiderstand', 'In Reihe, mit möglichst großem Innenwiderstand', 'Parallel, mit möglichst kleinem Innenwiderstand'], a: 0, e: 'Der Strom muss durch das Messgerät fließen, also in Reihe. Es soll den Strom dabei nicht bremsen. Voltmeter: parallel, großer Innenwiderstand.' },
+    { q: 'Zwei gleiche Glühbirnen werden an einer Batterie <b>parallel</b> geschaltet. Wie hell leuchten sie im Vergleich zu einer einzelnen Birne an derselben Batterie?', o: ['Gleich hell', 'Halb so hell', 'Doppelt so hell', 'Gar nicht'], a: 0, e: 'Jede Birne bekommt die volle Spannung und damit denselben Strom wie allein. In Reihe wären beide dunkler.', alt: 1 },
+    { q: 'In einem Haushalt werden immer mehr Geräte eingeschaltet. Was passiert?', o: ['Der Gesamtwiderstand sinkt, der Strom steigt', 'Der Gesamtwiderstand steigt, der Strom sinkt', 'Die Spannung an der Steckdose sinkt auf die Hälfte', 'Nichts ändert sich'], a: 0, e: 'Steckdosen sind parallel geschaltet. Jeder neue Zweig senkt R, bei gleicher Spannung steigt I, bis die Sicherung auslöst.' },
+    { q: 'In welche Richtung bewegen sich die Elektronen im Stromkreis einer Batterie?', o: ['Vom Minuspol zum Pluspol', 'Vom Pluspol zum Minuspol', 'Sie pendeln hin und her', 'Sie bewegen sich gar nicht'], a: 0, e: 'Physikalisch von Minus nach Plus. Die technische Stromrichtung (Plus → Minus) wurde festgelegt, bevor man die Elektronen kannte.' },
+    { q: 'Was gilt in einer Parallelschaltung immer?', o: ['An jedem Zweig liegt dieselbe Spannung an', 'Durch jeden Zweig fließt derselbe Strom', 'Der Gesamtwiderstand ist größer als jeder Einzelwiderstand', 'Die Spannungen addieren sich'], a: 0, e: 'Parallel: gleiche Spannung, Ströme teilen sich. Reihe: gleicher Strom, Spannungen teilen sich.' },
+    { q: 'Ein ohmscher Widerstand hat bei 24 V und 3 A einen Wert von 8 Ω. Wie groß ist er bei 48 V?', o: ['8 Ω', '16 Ω', '4 Ω', '32 Ω'], a: 0, e: 'Ein ohmscher Widerstand ist konstant. Bei doppelter Spannung verdoppelt sich nur der Strom.' }
+  ],
+  'p-eleistung': [
+    { q: 'Ein Wasserkocher hat 2000 W und läuft 6 Minuten. Wie viel Energie verbraucht er?', o: ['0,2 kWh', '12 kWh', '2 kWh', '0,02 kWh'], a: 0, e: '6 min = 0,1 h. 2 kW · 0,1 h = 0,2 kWh (= 720 kJ).' },
+    { q: 'An einem Widerstand wird die Spannung verdreifacht. Wie ändert sich die Leistung?', o: ['Sie verneunfacht sich', 'Sie verdreifacht sich', 'Sie bleibt gleich', 'Sie sinkt auf ein Drittel'], a: 0, e: 'P = U²/R. 3² = 9.' },
+    { q: 'Was bedeutet die Angabe 230 V bei der Steckdose?', o: ['Den Effektivwert, der Spitzenwert liegt bei etwa 325 V', 'Den Spitzenwert der Wechselspannung', 'Die mittlere Spannung, die genau 0 V ist', 'Die Gleichspannung'], a: 0, e: 'Effektivwert = Spitzenwert/√2. 230 · 1,41 ≈ 325 V.' },
+    { q: 'Ein idealer Transformator setzt die Spannung von 230 V auf 23 V herab. Was gilt für den Strom?', o: ['Er wird 10-mal so groß', 'Er wird 10-mal kleiner', 'Er bleibt gleich', 'Er wird 100-mal so groß'], a: 0, e: 'Leistung bleibt gleich: U₁·I₁ = U₂·I₂. Spannung ÷10 → Strom ×10.', alt: 1 },
+    { q: 'Welche Einheit ist <b>keine</b> Energieeinheit?', o: ['V·A', 'kWh', 'eV', 'W·s'], a: 0, e: 'V·A = W ist eine Leistung. kWh, eV und Ws (= J) sind Energien.' }
+  ],
+  'p-optik': [
+    { q: 'Ein Lichtstrahl fällt schräg auf eine planparallele Glasplatte. Wie verlässt er sie?', o: ['Parallel zur ursprünglichen Richtung verschoben', 'Zum Lot hin abgeknickt', 'In genau derselben Linie wie vorher', 'Total reflektiert'], a: 0, e: 'Beim Eintritt zum Lot, beim Austritt genauso stark vom Lot weg: Der Strahl ist parallel versetzt.', alt: 1 },
+    { q: 'Ein Lichtstrahl trifft senkrecht auf eine Wasseroberfläche. Was passiert?', o: ['Er geht ohne Richtungsänderung weiter', 'Er wird zum Lot hin gebrochen', 'Er wird vom Lot weg gebrochen', 'Er wird vollständig reflektiert'], a: 0, e: 'Der Strahl liegt schon auf dem Lot und wird nicht gebrochen.', alt: 1 },
+    { q: 'Licht geht von Luft in Glas über. Wie wird es gebrochen?', o: ['Zum Lot hin', 'Vom Lot weg', 'Gar nicht', 'Es wird immer total reflektiert'], a: 0, e: 'Ins optisch dichtere Medium: zum Lot hin.' },
+    { q: 'Wo kann Totalreflexion auftreten?', o: ['Beim Übergang von Glas in Luft', 'Beim Übergang von Luft in Glas', 'Beim Übergang von Luft in Wasser', 'Bei jedem Übergang'], a: 0, e: 'Nur vom optisch dichteren ins dünnere Medium, ab dem Grenzwinkel. Glasfaser und Endoskop nutzen das.' },
+    { q: 'Welcher Teil des Auges hat den größten Anteil an der Brechkraft?', o: ['Die Hornhaut', 'Die Linse', 'Der Glaskörper', 'Die Netzhaut'], a: 0, e: 'Hornhaut ≈ 43 dpt von insgesamt ≈ 60 dpt. Die Linse kann sich aber als einzige verstellen.' },
+    { q: 'Welche Farbe wird im Prisma am stärksten gebrochen?', o: ['Violett', 'Rot', 'Gelb', 'Alle gleich stark'], a: 0, e: 'Dispersion: kurze Wellenlänge, stärkere Brechung. Violett am stärksten, Rot am wenigsten.' },
+    { q: 'Eine Person ist kurzsichtig. Welche Brille braucht sie?', o: ['Eine Zerstreuungslinse mit negativer Brechkraft', 'Eine Sammellinse mit positiver Brechkraft', 'Eine planparallele Glasscheibe', 'Ein Prisma'], a: 0, e: 'Der Fernpunkt liegt zu nah und muss nach hinten. Dafür braucht man negative Dioptrien.' }
+  ]
+});

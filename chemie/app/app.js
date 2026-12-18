@@ -1304,6 +1304,97 @@ PG.throw = () => {
   const v = pick([10, 20, 30, 40]), h = v * v / 20, r = U(h, 'm');
   return mc4(`Ein Ball wird mit ${v} m/s senkrecht nach oben geworfen. Welche Höhe erreicht er (g = 10 m/s², ohne Luftwiderstand)?`, r, uniq(r, [U(v * v / 10, 'm'), U(v, 'm'), U(v / 10, 'm'), U(h * 2, 'm'), U(v * v, 'm')]), `½·v² = g·h → h = ${v * v}/20 = ${r}. Steigzeit wäre ${v / 10} s.`);
 };
+// --- Physik Teil 2: Wellen, Strahlung, Akustik, Wärme, Strom, Optik ---
+PG.period = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const f = pick([2, 4, 5, 8, 20, 25, 50]), r = U(1000 / f, 'ms'); return mc4(`Eine Stimmgabel schwingt mit ${f} kHz. Wie lange dauert eine Schwingung?`, r, uniq(r, [U(f, 'ms'), U(1 / f, 'ms'), U(1000 * f, 'ms'), U(100 / f, 'ms')], 1000 / f, 'ms'), `T = 1/f = 1/(${f}·10³ Hz) = ${fmt(r3(1 / f))}·10⁻³ s = ${r}.`); }
+  if (mode === 1) { const T = pick([2, 4, 5, 8, 10, 20, 25, 40]), r = U(1000 / T, 'Hz'); return mc4(`Eine Membran braucht für eine volle Schwingung ${T} ms. Wie groß ist ihre Frequenz?`, r, uniq(r, [U(T, 'Hz'), U(1 / T, 'Hz'), U(T * 1000, 'Hz'), U(100 / T, 'Hz')], 1000 / T, 'Hz'), `f = 1/T = 1/(${T}·10⁻³ s) = ${r}. Millisekunden erst in Sekunden umrechnen.`); }
+  const f = pick([170, 340, 680, 850, 1700]), c = 340, r = U(c / f, 'm');
+  return LV(mc4(`Ein Ton mit ${f} Hz breitet sich in Luft aus (c = ${c} m/s). Ein Mikrofon steht 12 m entfernt, der Raum ist 20 °C warm. Wie groß ist die Wellenlänge?`, r, uniq(r, [U(f / c, 'm'), U(c * f, 'm'), U(12 * f / c, 'm'), U(c / f / 2, 'm')], c / f, 'm'), `λ = c/f = ${c}/${f} = ${r}. Abstand und Temperatur sind Ablenkung.`), { lvl: 2 });
+};
+PG.spring = () => {
+  const D = pick([100, 200, 250, 400, 500]), m = pick([2, 4, 5, 8, 10]), F = m * 10, s = F / D;
+  if (Math.random() < .5) { const r = U(s * 100, 'cm'); return mc4(`An eine Feder mit der Federkonstante ${D} N/m wird ein ${m} kg schwerer Körper gehängt (g = 10 m/s²). Um wie viel dehnt sich die Feder?`, r, uniq(r, [U(m / D * 100, 'cm'), U(D / F * 100, 'cm'), U(s * 10, 'cm'), U(s * 1000, 'cm')], s * 100, 'cm'), `F = m·g = ${F} N. s = F/D = ${F}/${D} = ${fmt(r3(s))} m = ${r}.`); }
+  const s2 = pick([2, 4, 5, 10]), D2 = F / (s2 / 100), r = U(D2, 'N/m');
+  return mc4(`Ein Gewicht von ${m} kg dehnt eine Feder um ${s2} cm (g = 10 m/s²). Wie groß ist die Federkonstante?`, r, uniq(r, [U(F / s2, 'N/m'), U(m / (s2 / 100), 'N/m'), U(F * s2 / 100, 'N/m'), U(D2 * 10, 'N/m')], D2, 'N/m'), `D = F/s = ${F} N / ${fmt(s2 / 100)} m = ${r}. cm in m umrechnen!`);
+};
+const NM = [[400, 'violett'], [500, 'grün'], [600, 'orange'], [750, 'rot (Grenze zu IR)'], [300, 'UV']];
+PG.light = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const [l] = pick(NM), f = 3e8 / (l * 1e-9), m = f / 1e14, r = fmt(r3(m)) + '·10¹⁴ Hz'; const d = [fmt(r3(m * 10)) + '·10¹⁴ Hz', fmt(r3(m / 10)) + '·10¹⁴ Hz', fmt(r3(l / 3)) + '·10¹⁴ Hz', fmt(r3(m)) + '·10⁹ Hz', fmt(r3(m * 2)) + '·10¹⁴ Hz']; return LV(mc4(`Ein Laserpointer sendet Licht mit ${l} nm Wellenlänge aus (c = 3·10⁸ m/s). Welche Frequenz hat das Licht?`, r, uniq(r, d), `f = c/λ = 3·10⁸ / (${l}·10⁻⁹) = ${r}. Nanometer = 10⁻⁹ m.`), { lvl: 2 }); }
+  if (mode === 1) { const k = pick([2, 3, 4]), up = Math.random() < .5, r = up ? 'auf das ' + k + '-Fache' : 'auf 1/' + k; const all = ['auf das ' + k + '-Fache', 'auf 1/' + k, 'bleibt gleich', 'auf das ' + k * k + '-Fache', 'auf 1/' + k * k]; return mc4(`Die ${up ? 'Wellenlänge' : 'Frequenz'} einer elektromagnetischen Welle wird ${up ? 'auf 1/' + k + ' verkleinert' : 'durch ' + k + ' geteilt'}. Wie ändert sich die Energie eines Photons?`, r, all.filter(x => x !== r), `E = h·f = h·c/λ. ${up ? 'λ kleiner → f größer → E größer, ' : 'f kleiner → E kleiner, '}linear: ${r}.`); }
+  const order = ['Radiowellen', 'Mikrowellen', 'Infrarot', 'sichtbares Licht', 'UV-Strahlung', 'Röntgenstrahlung', 'Gammastrahlung'];
+  const i = rnd(0, 5), j = rnd(i + 1, 6), hi = Math.random() < .5;
+  const set = shuffle(order.slice()).filter(x => x !== order[i] && x !== order[j]).slice(0, 3);
+  const cand = [order[i], order[j], ...set], best = cand.reduce((a, b) => (order.indexOf(b) > order.indexOf(a)) === hi ? b : a);
+  return mc4(`Welche dieser Strahlungen hat die ${hi ? 'höchste Frequenz' : 'größte Wellenlänge'}?`, best, cand.filter(x => x !== best), `Reihenfolge nach steigender Frequenz (fallender Wellenlänge): ${order.join(' → ')}.`);
+};
+PG.pegel = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const [k, dB] = pick([[10, 10], [100, 20], [1000, 30], [2, 3], [10000, 40]]), r = '+' + dB + ' dB'; return mc4(`Die Schallintensität einer Maschine steigt auf das ${k}-Fache. Um wie viel steigt der Schallpegel?`, r, uniq(r, ['+' + dB * 2 + ' dB', '+' + k + ' dB', '+' + (dB / 2) + ' dB', '+' + k * 10 + ' dB']), `Intensität: Faktor 10 = +10 dB, Faktor 2 = +3 dB. ${k}-fach → ${r}.`); }
+  if (mode === 1) { const [k, dB] = pick([[10, 20], [100, 40], [2, 6]]), r = '+' + dB + ' dB'; return LV(mc4(`Der Schall<b>druck</b> an einem Konzertplatz steigt auf das ${k}-Fache. Um wie viel steigt der Pegel?`, r, uniq(r, ['+' + dB / 2 + ' dB', '+' + k + ' dB', '+' + dB * 2 + ' dB', '+' + k * 10 + ' dB']), `Schalldruck zählt doppelt (Intensität ~ Druck²): Faktor 10 im Druck = +20 dB, Faktor 2 = +6 dB. → ${r}.`), { lvl: 2 }); }
+  const L = pick([60, 70, 80, 90]), [n, dB] = pick([[10, 10], [100, 20], [1000, 30], [2, 3]]), r = U(L + dB, 'dB');
+  return LV(mc4(`Ein Sänger erreicht ${L} dB. Wie laut sind ${n} gleich laut singende Personen zusammen?`, r, uniq(r, [U(L * n, 'dB'), U(L + n, 'dB'), U(L + 2 * dB, 'dB'), U(L, 'dB')]), `Gleiche Quellen: Intensitäten addieren sich. ${n}-fache Intensität = +${dB} dB → ${r}. Pegel nie einfach multiplizieren.`), { alt: 1, lvl: 2 });
+};
+PG.medium = () => {
+  const f = pick([200, 400, 500, 1000]), lw = 1500 / f, r = U(lw, 'm');
+  return LV(mc4(`Ein Ton mit ${f} Hz tritt aus der Luft (340 m/s) ins Wasser (1500 m/s) über. Wie groß ist die Wellenlänge im Wasser?`, r, uniq(r, [U(340 / f, 'm'), U(f / 1500, 'm'), U(1500 * f, 'm'), U(lw * 340 / 1500, 'm')], lw, 'm'), `Beim Übergang bleibt die <b>Frequenz</b> gleich, nur c und λ ändern sich. λ = 1500/${f} = ${r}.`), { lvl: 2 });
+};
+PG.heat = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const m = pick([0.5, 1, 2, 4]), dT = pick([10, 20, 25, 50]), Q = 4.2 * m * dT, r = U(Q, 'kJ'); return mc4(`Wie viel Wärme braucht man, um ${fmt(m)} kg Wasser von ${20} °C auf ${20 + dT} °C zu erwärmen (c = 4,2 kJ/(kg·K))?`, r, uniq(r, [U(4.2 * m * (20 + dT), 'kJ'), U(4.2 * dT, 'kJ'), U(Q * 1000, 'kJ'), U(Q / m / m, 'kJ')], Q, 'kJ'), `Q = c·m·ΔT = 4,2 · ${fmt(m)} · ${dT} = ${r}. ΔT in °C und K ist gleich.`); }
+  if (mode === 1) { const m = pick([2, 4, 5]), c = pick([400, 500, 800]), Q = pick([4, 8, 10]) * 1000, dT = Q / (c * m), r = U(dT, 'K'); return mc4(`Einem ${m} kg schweren Metallblock (c = ${c} J/(kg·K)) werden ${fmt(Q / 1000)} kJ Wärme zugeführt. Um wie viel steigt seine Temperatur?`, r, uniq(r, [U(Q / c, 'K'), U(Q / m, 'K'), U(c * m / Q, 'K'), U(dT * 1000, 'K')], dT, 'K'), `ΔT = Q/(c·m) = ${fmt(Q)} / (${c}·${m}) = ${r}.`); }
+  const P = pick([1000, 2000]), m = pick([1, 2]), dT = pick([60, 80]), eta = pick([0.8, 1]), Q = 4200 * m * dT, t = Q / (P * eta), r = U(t, 's');
+  return LV(mc4(`Ein Wasserkocher mit ${P} W erhitzt ${m} l Wasser um ${dT} K. ${eta < 1 ? 'Nur 80 % der Leistung kommen im Wasser an.' : 'Verluste werden vernachlässigt.'} Wie lange dauert das (c = 4200 J/(kg·K))?`, r, uniq(r, [U(Q / P, 's'), U(Q * eta / P, 's'), U(Q / P / 60, 's'), U(t * 2, 's')], t, 's'), `Q = 4200·${m}·${dT} = ${fmt(Q)} J. t = Q/(P${eta < 1 ? '·0,8' : ''}) = ${r}.`), { lvl: eta < 1 ? 3 : 2 });
+};
+PG.gas = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const d = pick([10, 20, 30, 40]), p = 1 + d / 10, V = pick([0.5, 1, 2]), r = U(V * p, 'l'); return LV(mc4(`Ein Taucher füllt in ${d} m Tiefe einen Ballon mit ${fmt(V)} l Luft und lässt ihn aufsteigen. Welches Volumen hat er an der Oberfläche (Temperatur konstant, 10 m Wasser ≈ 1 bar)?`, r, uniq(r, [U(V * d / 10, 'l'), U(V / p, 'l'), U(V * (d + 1), 'l'), U(V, 'l')], V * p, 'l'), `In ${d} m herrschen ${fmt(p)} bar (1 bar Luft + ${d / 10} bar Wasser). Boyle: p·V = konst. → ${fmt(V)} · ${fmt(p)} = ${r}.`), { lvl: 2 }); }
+  if (mode === 1) { const T1 = pick([27, 127, -73]), K1 = T1 + 273, V1 = pick([2, 3, 6]), K2 = K1 * pick([1.5, 2]), V2 = V1 * K2 / K1, r = U(V2, 'l'); return LV(mc4(`Ein Gas nimmt bei ${T1} °C und konstantem Druck ${V1} l ein. Es wird auf ${fmt(K2 - 273)} °C erwärmt. Welches Volumen hat es dann?`, r, uniq(r, [U(V1 * (K2 - 273) / T1, 'l'), U(V1 * K1 / K2, 'l'), U(V1 + (K2 - K1) / 100, 'l'), U(V1, 'l')], V2, 'l'), `Isobar: V/T = konst., T in Kelvin! ${T1} °C = ${K1} K, ${fmt(K2 - 273)} °C = ${fmt(K2)} K. V = ${V1} · ${fmt(K2)}/${K1} = ${r}.`), { lvl: 2 }); }
+  const p1 = pick([1, 2, 3]), k = pick([2, 3, 4]), r = U(p1 * k, 'bar');
+  return mc4(`Eine Spritze mit ${p1} bar wird bei gleicher Temperatur auf 1/${k} ihres Volumens zusammengedrückt. Wie groß ist der Druck dann?`, r, uniq(r, [U(p1 / k, 'bar'), U(p1 + k, 'bar'), U(p1 * k * k, 'bar'), U(p1, 'bar')], p1 * k, 'bar'), `Boyle-Mariotte: p·V = konst. Volumen 1/${k} → Druck ×${k} = ${r}.`);
+};
+PG.ohm = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const R = pick([2, 3, 4, 5, 8]), I = pick([2, 3, 6]), r = U(R * I, 'V'); return mc4(`Durch einen Widerstand von ${R} Ω fließen ${I} A. Welche Spannung liegt an?`, r, uniq(r, [U(R / I, 'V'), U(I / R, 'V'), U(R + I, 'V'), U(R * I * I, 'V')], R * I, 'V'), `U = R·I = ${R} · ${I} = ${r}.`); }
+  if (mode === 1) { const n = pick([500, 2000, 5000]), t = pick([2, 4, 5]), I = n * 1.6e-19 / t, m = I / 1e-17, r = fmt(r3(m)) + '·10⁻¹⁷ A'; return LV(mc4(`In ${t} s fließen ${n} Elektronen durch einen Leiterquerschnitt (e = 1,6·10⁻¹⁹ C). Wie groß ist die Stromstärke?`, r, uniq(r, [fmt(r3(m * t * t)) + '·10⁻¹⁷ A', fmt(r3(m * 10)) + '·10⁻¹⁷ A', fmt(r3(n / t)) + ' A', fmt(r3(m / 10)) + '·10⁻¹⁷ A', fmt(r3(m * 2)) + '·10⁻¹⁷ A']), `I = Q/t = ${n} · 1,6·10⁻¹⁹ C / ${t} s = ${r}.`), { lvl: 2 }); }
+  const U0 = pick([6, 12, 24]), R = pick([2, 3, 4, 6]), k = pick([2, 3]), r = U(U0 * k / R, 'A');
+  return mc4(`An einem ohmschen Widerstand liegen ${U0} V, es fließen ${fmt(r3(U0 / R))} A. Die Spannung wird ${k === 2 ? 'verdoppelt' : 'verdreifacht'}. Welcher Strom fließt jetzt?`, r, uniq(r, [U(U0 / R, 'A'), U(U0 / R / k, 'A'), U(U0 * k * k / R, 'A'), U(U0 * k, 'A')], U0 * k / R, 'A'), `Ohmscher Widerstand: R bleibt gleich (${R} Ω). I ~ U → ×${k} = ${r}.`);
+};
+PG.circuit = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const a = pick([2, 4, 5, 10]), b = pick([3, 6, 8, 12]), c = pick([1, 4, 7]), r = U(a + b + c, 'Ω'); return mc4(`Drei Widerstände mit ${a} Ω, ${b} Ω und ${c} Ω sind in Reihe geschaltet. Wie groß ist der Gesamtwiderstand?`, r, uniq(r, [U(1 / (1 / a + 1 / b + 1 / c), 'Ω'), U(a * b * c, 'Ω'), U((a + b + c) / 3, 'Ω')], a + b + c, 'Ω'), `Reihe: einfach addieren. ${a} + ${b} + ${c} = ${r}.`); }
+  const [a, b] = pick([[12, 6], [6, 3], [20, 30], [10, 10], [4, 12], [60, 30]]), par = a * b / (a + b);
+  if (mode === 1) { const s = pick([4, 6, 10]), R = par + s, r = U(R, 'Ω'); return LV(mc4(`Zwei Widerstände (${a} Ω und ${b} Ω) sind parallel geschaltet; dazu liegt ein ${s}-Ω-Widerstand in Reihe. Wie groß ist der Gesamtwiderstand?`, r, uniq(r, [U(a + b + s, 'Ω'), U(1 / (1 / a + 1 / b + 1 / s), 'Ω'), U((a + b) / 2 + s, 'Ω'), U(par, 'Ω')], R, 'Ω'), `Parallel: ${a}·${b}/(${a}+${b}) = ${fmt(r3(par))} Ω. Plus ${s} Ω in Reihe = ${r}.`), { lvl: 2 }); }
+  const U0 = pick([12, 24, 40, 60]), Ia = U0 / a, Ib = U0 / b, r = U(Ia + Ib, 'A');
+  return LV(mc4(`An eine ${U0}-V-Quelle sind ${a} Ω und ${b} Ω parallel angeschlossen. Wie groß ist der Strom aus der Quelle?`, r, uniq(r, [U(U0 / (a + b), 'A'), U(Ia, 'A'), U(U0 / ((a + b) / 2), 'A'), U(Ib, 'A')], Ia + Ib, 'A'), `Parallel liegt an jedem Zweig die volle Spannung. ${U0}/${a} + ${U0}/${b} = ${fmt(r3(Ia))} + ${fmt(r3(Ib))} = ${r} (Knotenregel).`), { lvl: 2 });
+};
+PG.epower = () => {
+  const mode = rnd(0, 3);
+  if (mode === 0) { const U0 = 230, P = pick([460, 1150, 2300]), r = U(P / U0, 'A'); return mc4(`Ein Föhn hat ${P} W und hängt an ${U0} V. Welcher Strom fließt?`, r, uniq(r, [U(P * U0, 'A'), U(U0 / P, 'A'), U(P / U0 * 2, 'A'), U(P / 100, 'A')], P / U0, 'A'), `P = U·I → I = P/U = ${P}/${U0} = ${r}.`); }
+  if (mode === 1) { const k = pick([2, 3]), r = '×' + k * k; return mc4(`Durch einen Heizdraht fließt der ${k === 2 ? 'doppelte' : 'dreifache'} Strom, R bleibt gleich. Wie ändert sich die Wärmeleistung?`, r, uniq(r, ['×' + k, '×' + 1 / k, 'gleich', '×' + k * k * k]), `P = I²·R → (${k})² = ${k * k}-fach.`); }
+  if (mode === 2) { const P = pick([1000, 2000, 1500]), h = pick([2, 3, 4]), kWh = P / 1000 * h, r = U(kWh * 3.6, 'MJ'); return LV(mc4(`Eine Heizung mit ${P} W läuft ${h} Stunden. Wie viel Energie ist das in Megajoule?`, r, uniq(r, [U(kWh, 'MJ'), U(kWh * 36, 'MJ'), U(kWh * 0.36, 'MJ'), U(P * h, 'MJ')], kWh * 3.6, 'MJ'), `${fmt(P / 1000)} kW · ${h} h = ${fmt(kWh)} kWh. 1 kWh = 3,6 MJ → ${r}.`), { lvl: 2 }); }
+  const Ue = pick([230, 120, 10]), r = U(Ue * Math.SQRT2, 'V');
+  return mc4(`Eine Wechselspannung hat den Effektivwert ${Ue} V. Wie groß ist der Scheitelwert (Spitzenwert)?`, r, uniq(r, [U(Ue / Math.SQRT2, 'V'), U(Ue * 2, 'V'), U(Ue, 'V'), U(Ue / 2, 'V')], Ue * Math.SQRT2, 'V'), `U_eff = U_max/√2 → U_max = ${Ue} · 1,41 ≈ ${r}.`);
+};
+PG.trafo = () => {
+  const n1 = pick([500, 1000, 1200, 2300]), n2 = pick([50, 100, 120, 200]), U1 = 230, U2 = U1 * n2 / n1, I1 = pick([0.5, 1, 2]), r = U(U2, 'V');
+  if (Math.random() < .6) return LV(mc4(`Ein Transformator hat ${n1} Windungen auf der Primär- und ${n2} auf der Sekundärseite. Primär liegen ${U1} V Wechselspannung an. Welche Spannung liefert er (ideal)?`, r, uniq(r, [U(U1 * n1 / n2, 'V'), U(U1, 'V'), U(U1 * n2 / n1 / 2, 'V'), U(U1 - n2, 'V')], U2, 'V'), `U₂/U₁ = n₂/n₁ → ${U1} · ${n2}/${n1} = ${r}.`), { alt: 1, lvl: 2 });
+  const I2 = I1 * n1 / n2, r2 = U(I2, 'A');
+  return LV(mc4(`Ein idealer Transformator (${n1} : ${n2} Windungen) nimmt primär ${fmt(I1)} A auf. Welcher Strom fließt sekundär?`, r2, uniq(r2, [U(I1 * n2 / n1, 'A'), U(I1, 'A'), U(I2 * 2, 'A'), U(I2 / 2, 'A')], I2, 'A'), `Leistung bleibt gleich: U·I konstant. Weniger Windungen → weniger Spannung, mehr Strom: I₂ = ${fmt(I1)} · ${n1}/${n2} = ${r2}.`), { alt: 1, lvl: 3 });
+};
+PG.lens = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const [f, g, b] = pick([[10, 15, 30], [10, 20, 20], [20, 30, 60], [4, 12, 6], [6, 12, 12], [5, 30, 6]]), r = U(b, 'cm'); return mc4(`Ein Gegenstand steht ${g} cm vor einer Sammellinse mit f = ${f} cm. In welcher Entfernung entsteht das Bild?`, r, uniq(r, [U(g - f, 'cm'), U(g + f, 'cm'), U(f * g / (g + f), 'cm'), U(f, 'cm')], b, 'cm'), `1/b = 1/f − 1/g = 1/${f} − 1/${g} → b = ${r}.`); }
+  if (mode === 1) { const a = pick([10, 20, 25]), b = pick([-50, 20, 100, 25]), D = 100 / a + 100 / b, r = U(D, 'dpt'); return LV(mc4(`Zwei dünne Linsen mit f₁ = ${a} cm und f₂ = ${b} cm liegen direkt hintereinander. Welche Gesamtbrechkraft haben sie?`, r, uniq(r, [U(1 / a + 1 / b, 'dpt'), U(100 / (a + b), 'dpt'), U(100 / a - 100 / b, 'dpt'), U(-D, 'dpt')], D, 'dpt'), `D = 1/f in Metern: ${fmt(100 / a)} dpt + (${fmt(100 / b)} dpt) = ${r}. Brechkräfte addieren sich.`), { lvl: 2 }); }
+  const fp = pick([0.4, 0.5, 0.25, 2]), D = -1 / fp, r = U(D, 'dpt');
+  return LV(mc4(`Eine kurzsichtige Person sieht ohne Brille nur bis ${fmt(fp * 100)} cm scharf. Welche Brechkraft braucht ihre Brille (ungefähr)?`, r, uniq(r, [U(-D, 'dpt'), U(-fp, 'dpt'), U(-fp * 10, 'dpt'), U(D * 2, 'dpt')], D, 'dpt'), `Kurzsichtig → Zerstreuungslinse (negativ). D = −1/Fernpunkt = −1/${fmt(fp)} m = ${r}.`), { lvl: 2 });
+};
+PG.refract = () => {
+  const cases = [['von Luft in Wasser', 'zum Lot hin', 'Wasser ist optisch dichter.'], ['von Glas in Luft', 'vom Lot weg', 'Luft ist optisch dünner.'], ['von Wasser in Glas', 'zum Lot hin', 'Glas (n ≈ 1,5) ist dichter als Wasser (n ≈ 1,33).'], ['senkrecht von Luft in Glas', 'gar nicht, er geht gerade durch', 'Bei 0° zum Lot gibt es keine Ablenkung.']];
+  const [w, r, e] = pick(cases), all = ['zum Lot hin', 'vom Lot weg', 'gar nicht, er geht gerade durch', 'er wird vollständig reflektiert', 'zum Lot hin, mit höherer Frequenz'];
+  return mc4(w.startsWith('senkrecht') ? 'Ein Lichtstrahl trifft genau senkrecht aus der Luft auf eine Glasplatte. Wie wird er an der Grenzfläche gebrochen?' : `Ein Lichtstrahl geht schräg ${w}. Wie wird er gebrochen?`, r, all.filter(x => x !== r), `${e} Ins dichtere Medium: zum Lot hin; ins dünnere: vom Lot weg. Die Frequenz ändert sich nie.`);
+};
 const PQ = id => fromQuiz(PQUIZ[id]), PQA = id => fromQuiz(PQUIZ[id].filter(x => x.alt));
 const PSOURCES = {
   'p-groessen': [{ label: 'km/h und m/s', gen: PG.kmh }, { label: 'Celsius und Kelvin', gen: PG.temp }, { label: 'Einheiten zerlegen', gen: PG.units }, { label: 'Rechnen mit Einheiten', gen: PG.unitTrick }, { label: 'Bogenmaß', gen: PG.rad }, { label: 'Wissensfragen', gen: PQ('p-groessen') }],
@@ -1312,7 +1403,14 @@ const PSOURCES = {
   'p-hebel': [{ label: 'Hebel & Drehmoment', gen: PG.lever }, { label: 'Flaschenzug', gen: PG.pulley, alt: 1 }, { label: 'Wissensfragen', gen: PQ('p-hebel') }, { label: 'Altfragen-Wissen', gen: PQA('p-hebel'), alt: 1, hide: 1 }],
   'p-dichte': [{ label: 'Dichte, Auftrieb, Eintauchen', gen: PG.density }, { label: 'Wissensfragen', gen: PQ('p-dichte') }],
   'p-kreis': [{ label: 'Zentripetalkraft', gen: PG.centri }, { label: 'Bogenmaß & Umdrehungen', gen: PG.rad, w: 0.5 }, { label: 'Wissensfragen', gen: PQ('p-kreis') }],
-  'p-vektor': [{ label: 'Kräfte addieren', gen: PG.vector }, { label: 'Würfe', gen: PG.throw, w: 0.6 }, { label: 'Wissensfragen', gen: PQ('p-vektor') }]
+  'p-vektor': [{ label: 'Kräfte addieren', gen: PG.vector }, { label: 'Würfe', gen: PG.throw, w: 0.6 }, { label: 'Wissensfragen', gen: PQ('p-vektor') }],
+  'p-wellen': [{ label: 'Periode, Frequenz, Wellenlänge', gen: PG.period }, { label: 'Federn', gen: PG.spring }, { label: 'Wissensfragen', gen: PQ('p-wellen') }],
+  'p-em': [{ label: 'Licht & Photonen', gen: PG.light }, { label: 'Wissensfragen', gen: PQ('p-em') }],
+  'p-akustik': [{ label: 'Schallpegel (dB)', gen: PG.pegel }, { label: 'Schall in Luft & Wasser', gen: PG.medium }, { label: 'Wissensfragen', gen: PQ('p-akustik') }],
+  'p-waerme': [{ label: 'Wärmemenge Q = c·m·ΔT', gen: PG.heat }, { label: 'Gasgesetze', gen: PG.gas }, { label: 'Temperatur in Kelvin', gen: PG.temp, w: 0.4 }, { label: 'Wissensfragen', gen: PQ('p-waerme') }, { label: 'Altfragen-Wissen', gen: PQA('p-waerme'), alt: 1, hide: 1 }],
+  'p-strom': [{ label: 'Ohmsches Gesetz & Ladung', gen: PG.ohm }, { label: 'Schaltungen', gen: PG.circuit }, { label: 'Wissensfragen', gen: PQ('p-strom') }, { label: 'Altfragen-Wissen', gen: PQA('p-strom'), alt: 1, hide: 1 }],
+  'p-eleistung': [{ label: 'Leistung, Energie, Effektivwert', gen: PG.epower }, { label: 'Transformator', gen: PG.trafo, alt: 1 }, { label: 'Wissensfragen', gen: PQ('p-eleistung') }, { label: 'Altfragen-Wissen', gen: PQA('p-eleistung'), alt: 1, hide: 1 }],
+  'p-optik': [{ label: 'Brechung', gen: PG.refract }, { label: 'Linsen, Brillen, Dioptrien', gen: PG.lens }, { label: 'Wissensfragen', gen: PQ('p-optik') }, { label: 'Altfragen-Wissen', gen: PQA('p-optik'), alt: 1, hide: 1 }]
 };
 const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id);
 
@@ -1968,7 +2066,7 @@ function home() {
   const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
-  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Mechanik aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Als Nächstes: Schwingungen & Wellen, Elektrizität, Optik, Wärme, Atomphysik.</p>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
   view.innerHTML = rtBlock + tmBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
