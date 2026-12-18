@@ -1299,12 +1299,23 @@ function chapter(id) {
   tools.forEach(([, fn], i) => fn($('#tool' + i)));
   practice($('#pr'), SOURCES[id], id);
 }
+let curPage = (location.hash.slice(1) || 'start');
 function route() {
-  const h = location.hash.slice(1) || 'start';
+  const h = curPage;
   if (h === 'start') home(); else chapter(h);
+  const back = $('#backbtn'); if (back) back.hidden = h === 'start';
+  if (h !== 'start') { const b = document.createElement('div'); b.className = 'backrow'; b.innerHTML = '<button class="btn p" type="button" data-nav="start">← Zurück zum Hauptmenü</button>'; view.appendChild(b); }
   window.scrollTo(0, 0);
 }
-addEventListener('hashchange', route);
+// Navigation bleibt komplett in der Seite (kein Seitenwechsel, kein Zurück-Wischen nötig)
+function go(h) { curPage = h || 'start'; try { history.replaceState(null, '', '#' + curPage); } catch (e) { } route(); }
+document.addEventListener('click', e => {
+  if (e.defaultPrevented) return;
+  const n = e.target.closest('[data-nav]'); if (n) { e.preventDefault(); go(n.dataset.nav); return; }
+  const a = e.target.closest('a[href^="#"]'); if (!a || a.closest('nav.sec')) return;
+  e.preventDefault(); go(a.getAttribute('href').slice(1));
+});
+addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 window.__test = { RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };

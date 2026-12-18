@@ -164,3 +164,6 @@ svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cur
 .askai{max-width:95%;padding:8px 12px;border-radius:12px 12px 12px 2px;background:var(--card);white-space:pre-wrap;font-size:15px;line-height:1.45}
 .askq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .askform{display:flex;gap:8px}.askform input{flex:1;min-width:0}
+#backbtn{margin-inline-start:auto;flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+#backbtn[hidden]{display:none}
+.backrow{margin:28px 0 12px;display:flex;justify-content:center}
