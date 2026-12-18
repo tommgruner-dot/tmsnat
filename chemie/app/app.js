@@ -956,6 +956,241 @@ function oxidizeTarget(st, R) {
   return null;
 }
 
+// ================= Rechentrainer (Mathe nach TMSnat-Formelsammlung) =================
+const R2 = (a, b) => rnd(a, b);
+const frac = (n, d) => `${n}/${d}`;
+const RT = {};
+RT.kopf = () => {
+  const t = rnd(0, 6);
+  if (t === 0) { const a = R2(13, 99), b = R2(3, 9); return { type: 'num', q: `${a} · ${b} = ?`, ans: a * b, abs: 0, wrong: [a * (b + 1), a * (b - 1), a * b + 10, a * b - 10, a * b + b], sol: `Zerlegen: ${a} · ${b} = ${Math.floor(a / 10) * 10} · ${b} + ${a % 10} · ${b} = ${Math.floor(a / 10) * 10 * b} + ${(a % 10) * b}.` }; }
+  if (t === 1) { const a = R2(11, 29), b = R2(11, 19); return { type: 'num', q: `${a} · ${b} = ?`, ans: a * b, abs: 0, wrong: [a * b + 10, a * b - 10, a * (b - 1), a * b + a, a * b - b], sol: `${a} · ${b} = ${a} · 10 + ${a} · ${b - 10} = ${a * 10} + ${a * (b - 10)} = ${a * b}.` }; }
+  if (t === 2) { const b = R2(3, 12), q = R2(12, 99); return { type: 'num', q: `${b * q} : ${b} = ?`, ans: q, abs: 0, wrong: [q + 1, q - 1, q + 10, q - 10, q * 10], sol: `Probe: ${q} · ${b} = ${b * q}.` }; }
+  if (t === 3) { const a = R2(120, 899), b = R2(110, 699), plus = Math.random() < .5; const ans = plus ? a + b : a - b; return { type: 'num', q: `${a} ${plus ? '+' : '−'} ${b} = ?`, ans, abs: 0, wrong: [ans + 10, ans - 10, ans + 100, ans - 100, ans + 1], sol: 'Erst Hunderter, dann Zehner, dann Einer.' }; }
+  if (t === 4) { const a = R2(11, 25); return { type: 'num', q: `${a}² = ?`, ans: a * a, abs: 0, wrong: [a * a + a, a * a - a, a * a + 10, (a + 1) * (a + 1), (a - 1) * (a - 1)], sol: `(${a - a % 10} + ${a % 10})² = ${(a - a % 10) ** 2} + 2 · ${a - a % 10} · ${a % 10} + ${(a % 10) ** 2}. Quadrate bis 25² lohnen sich zum Auswendiglernen.` }; }
+  if (t === 5) { const f = pick([[1, 8], [3, 8], [5, 8], [7, 8], [1, 16], [1, 20], [1, 25], [1, 40], [1, 50], [3, 4], [2, 5], [3, 20], [7, 20], [1, 125]]); return { type: 'num', q: `${frac(...f)} als Dezimalzahl?`, ans: f[0] / f[1], tol: 0.001, wrong: [f[0] / f[1] * 10, f[0] / f[1] / 10, f[1] / 100, (f[0] + 1) / f[1], f[0] / (f[1] * 2)], sol: `${frac(...f)} = ${fmt(f[0] / f[1], 4)} = ${fmt(f[0] / f[1] * 100, 2)} %.` }; }
+  const a = pick([0.3, 0.4, 0.6, 1.2, 2.5, 0.8]), b = pick([0.04, 0.05, 0.2, 0.003, 0.6]);
+  if (Math.random() < .5) return { type: 'num', q: `${fmt(a)} · ${fmt(b)} = ?`, ans: a * b, tol: 0.001, wrong: [a * b * 10, a * b / 10, a * b * 100], sol: `Ohne Komma rechnen, dann Nachkommastellen zählen: ${fmt(a * b, 5)}.` };
+  return { type: 'num', q: `${fmt(a * b, 5)} : ${fmt(b)} = ?`, ans: a, tol: 0.001, wrong: [a * 10, a / 10, a * 100], sol: `Beide Zahlen gleich oft mit 10 malnehmen, bis der Teiler ganz ist.` };
+};
+RT.potenz = () => {
+  const t = rnd(0, 6), a = R2(-9, 9), b = R2(-6, 6);
+  if (t === 0) return { type: 'num', q: `10${sup(a)} · 10${sup(b)} = 10<sup>?</sup>`, ans: a + b, abs: 0, wrong: [a * b, a - b, b - a, a + b + 1, a + b - 1], sol: 'Multiplizieren → Exponenten addieren: xᵐ · xⁿ = xᵐ⁺ⁿ.' };
+  if (t === 1) return { type: 'num', q: `10${sup(a)} : 10${sup(b)} = 10<sup>?</sup>`, ans: a - b, abs: 0, wrong: [a + b, b - a, a * b, a - b + 1, a - b - 1], sol: 'Dividieren → Exponenten subtrahieren: xᵐ / xⁿ = xᵐ⁻ⁿ.' };
+  if (t === 2) { const c = R2(2, 4), d = R2(-4, 4) || 2; return { type: 'num', q: `(10${sup(d)})${sup(c)} = 10<sup>?</sup>`, ans: c * d, abs: 0, wrong: [c + d, d ** c, c * d + 1, -c * d], sol: 'Potenz einer Potenz → Exponenten multiplizieren.' }; }
+  if (t === 3) { const m1 = pick([2, 3, 4, 5, 6, 8]), m2 = pick([2, 3, 4, 5, 1.5]), e1 = R2(-8, 6), e2 = R2(-8, 6), v = m1 * m2 * 10 ** (e1 + e2); return { type: 'num', q: `(${fmt(m1)} · 10${sup(e1)}) · (${fmt(m2)} · 10${sup(e2)}) = ?`, ans: v, tol: 0.001, wrong: [v * 10, v / 10, (m1 + m2) * 10 ** (e1 + e2), v * 100], sol: `Zahlen und Zehnerpotenzen getrennt: ${fmt(m1)} · ${fmt(m2)} = ${fmt(m1 * m2)}, 10${sup(e1)} · 10${sup(e2)} = 10${sup(e1 + e2)} → ${fmt(v)}.` }; }
+  if (t === 4) { const m1 = pick([6, 8, 9, 12, 4.5]), m2 = pick([2, 3, 4]), e1 = R2(-6, 6), e2 = R2(-6, 6), v = m1 / m2 * 10 ** (e1 - e2); return { type: 'num', q: `(${fmt(m1)} · 10${sup(e1)}) : (${fmt(m2)} · 10${sup(e2)}) = ?`, ans: v, tol: 0.001, wrong: [v * 10, v / 10, v * 100, m1 / m2 * 10 ** (e1 + e2)], sol: `${fmt(m1)} : ${fmt(m2)} = ${fmt(m1 / m2)}, Exponenten: ${e1} − (${e2}) = ${e1 - e2} → ${fmt(v)}.` }; }
+  if (t === 5) { const n = R2(1, 10); return { type: 'num', q: `2${sup(n)} = ?`, ans: 2 ** n, abs: 0, wrong: [2 * n, 2 ** (n + 1), 2 ** (n - 1), n * n], sol: `Merken: 2¹⁰ = 1024 ≈ 10³. ${n === 10 ? '' : '2' + sup(n) + ' = ' + 2 ** n + '.'}` }; }
+  const m = pick([1, 4, 9, 16, 25, 36, 49, 64, 81]), e = 2 * R2(-5, 4), v = Math.sqrt(m) * 10 ** (e / 2);
+  return { type: 'num', q: `√(${m === 1 ? '' : m + ' · '}10${sup(e)}) = ?`, ans: v, tol: 0.001, wrong: [v * 10, v / 10, m / 2 * 10 ** (e / 2), Math.sqrt(m) * 10 ** e], sol: `√${m} = ${Math.sqrt(m)}, √10${sup(e)} = 10${sup(e / 2)} (Exponent halbieren).` };
+};
+RT.log = () => {
+  const t = rnd(0, 4), n = R2(-7, 6);
+  if (t === 0) return { type: 'num', q: `lg(${fmt(10 ** n, 9)}) = ?`, ans: n, abs: 0, wrong: [-n, n + 1, n - 1, 10 * n], sol: `lg(10${sup(n)}) = ${n}. Der Zehnerlogarithmus fragt: „10 hoch wie viel?“` };
+  if (t === 1) { const [m, l] = pick([[2, 0.3], [3, 0.48], [5, 0.7], [4, 0.6], [8, 0.9]]); return { type: 'num', q: `lg(${m} · 10${sup(n)}) ≈ ?<br><span class="muted">lg 2 ≈ 0,3 · lg 3 ≈ 0,48</span>`, ans: n + l, abs: 0.051, wrong: [n - l, n + 1 - l, n * l, n + 1 + l], sol: `lg(a · b) = lg a + lg b → lg ${m} + ${n} ≈ ${fmt(l)} + ${n} = ${fmt(n + l)}.${m === 4 || m === 8 || m === 5 ? ` (lg ${m} = ${m === 5 ? '1 − lg 2' : m === 4 ? '2 · lg 2' : '3 · lg 2'}.)` : ''}` }; }
+  if (t === 2) { const e = R2(2, 9), [m, l] = pick([[2, 0.3], [5, 0.7]]); return { type: 'num', q: `[H⁺] = ${m} · 10${sup(-e)} mol/l. pH ≈ ?<br><span class="muted">lg 2 ≈ 0,3</span>`, ans: e - l, abs: 0.051, wrong: [e + l, e, e - 1 + l, -e + l], sol: `pH = −lg(${m} · 10${sup(-e)}) = −(${fmt(l)} − ${e}) = ${fmt(e - l)}. Kontrolle: mehr als 10${sup(-e)} H⁺ → etwas saurer als pH ${e}.` }; }
+  if (t === 3) { const f = pick([2, 10, 100, 1000, 4, 1e6]), db = Math.round(10 * lg(f) * 10) / 10; return { type: 'num', q: `Die Schallleistung steigt um den Faktor ${fmt(f)}. Um wie viel dB steigt der Pegel?`, ans: db, abs: 0.2, unit: 'dB', wrong: [db * 2, db / 2, f * 10, db + 10], sol: `Δ = 10 · lg(${fmt(f)}) ≈ ${fmt(db)} dB. Leistung/Intensität: 10 · lg, Schalldruck: 20 · lg. Faktor 2 ≈ 3 dB.` }; }
+  const x = R2(-6, 5), [m, l] = pick([[2, 0.3], [5, 0.7], [3, 0.48]]); return { type: 'num', q: `10<sup>${fmt(x + l)}</sup> ≈ ?<br><span class="muted">lg 2 ≈ 0,3 · lg 3 ≈ 0,48</span>`, ans: m * 10 ** x, tol: 0.02, wrong: [m * 10 ** (x + 1), m * 10 ** (x - 1), (10 - m) * 10 ** x], sol: `${fmt(x + l)} = ${x} + ${fmt(l)} → 10${sup(x)} · 10${sup('0,' + String(l).split('.')[1])} ≈ ${m} · 10${sup(x)}.` };
+};
+const PREF = [['T', 12, 'Tera'], ['G', 9, 'Giga'], ['M', 6, 'Mega'], ['k', 3, 'Kilo'], ['h', 2, 'Hekto'], ['da', 1, 'Deka'], ['', 0, ''], ['d', -1, 'Dezi'], ['c', -2, 'Zenti'], ['m', -3, 'Milli'], ['µ', -6, 'Mikro'], ['n', -9, 'Nano'], ['p', -12, 'Piko'], ['f', -15, 'Femto']];
+const VOLU = [['l', 1], ['dl', 0.1], ['cl', 0.01], ['ml', 1e-3], ['µl', 1e-6], ['hl', 100], ['m³', 1000], ['dm³', 1], ['cm³', 1e-3], ['mm³', 1e-6]];
+RT.einheit = () => {
+  const t = rnd(0, 5);
+  if (t <= 1) {
+    const u = pick(['m', 'g', 'l', 's', 'mol', 'J', 'W', 'Pa', 'V', 'Hz']);
+    let p1 = pick(PREF), p2 = pick(PREF); while (p1 === p2 || Math.abs(p1[1] - p2[1]) > 12) p2 = pick(PREF);
+    const x = pick([1, 2, 5, 0.5, 250, 3, 40, 0.02, 7.5]), ans = x * 10 ** (p1[1] - p2[1]);
+    return { type: 'num', q: `${fmt(x)} ${p1[0]}${u} = ? ${p2[0]}${u}`, ans, tol: 0.001, wrong: [ans * 10, ans / 10, ans * 1000, ans / 1000, x * 10 ** (p2[1] - p1[1])], sol: `${p1[0] || '(ohne)'}${p1[2] ? ' (' + p1[2] + ')' : ''} = 10${sup(p1[1])}, ${p2[0] || '(ohne)'}${p2[2] ? ' (' + p2[2] + ')' : ''} = 10${sup(p2[1])}. Faktor 10${sup(p1[1] - p2[1])} → ${fmt(ans)} ${p2[0]}${u}.` };
+  }
+  if (t === 2) {
+    let a = pick(VOLU), b = pick(VOLU); while (a === b || a[1] === b[1] && Math.random() < .5) b = pick(VOLU);
+    const x = pick([1, 2, 5, 0.5, 250, 0.25, 30, 1.5]), ans = x * a[1] / b[1];
+    return { type: 'num', q: `${fmt(x)} ${a[0]} = ? ${b[0]}`, ans, tol: 0.001, wrong: [ans * 10, ans / 10, ans * 1000, ans / 1000, ans * 100], sol: `Merke: 1 l = 1 dm³, 1 ml = 1 cm³, 1 µl = 1 mm³, 1 m³ = 1000 l. ${fmt(x)} ${a[0]} = ${fmt(x * a[1])} l = ${fmt(ans)} ${b[0]}.` };
+  }
+  if (t === 3) {
+    const A = [['km²', 6], ['m²', 0], ['dm²', -2], ['cm²', -4], ['mm²', -6]]; let a = pick(A), b = pick(A); while (a === b) b = pick(A);
+    const x = pick([1, 2, 5, 0.5, 30]), ans = x * 10 ** (a[1] - b[1]);
+    return { type: 'num', q: `${fmt(x)} ${a[0]} = ? ${b[0]}`, ans, tol: 0.001, wrong: [x * 10 ** ((a[1] - b[1]) / 2), ans * 10, ans / 10, ans * 100], sol: `Bei Flächen quadriert sich der Faktor: 1 m = 100 cm → 1 m² = 100² = 10⁴ cm². Faktor hier: 10${sup(a[1] - b[1])}.` };
+  }
+  if (t === 4) {
+    if (Math.random() < .5) { const v = pick([36, 72, 108, 54, 90, 18]); return { type: 'num', q: `${v} km/h = ? m/s`, ans: v / 3.6, tol: 0.001, unit: 'm/s', wrong: [v * 3.6, v / 36, v / 60, v * 1000 / 60], sol: `km/h : 3,6 = m/s (1000 m / 3600 s). ${v} : 3,6 = ${fmt(v / 3.6)}.` }; }
+    const h = pick([1.5, 2.25, 0.75, 0.2, 3.6]); return { type: 'num', q: `${fmt(h)} h = ? min`, ans: h * 60, tol: 0.001, unit: 'min', wrong: [h * 100, h * 3600, h * 60 + 10, h * 10], sol: `1 h = 60 min = 3600 s → ${fmt(h)} · 60 = ${fmt(h * 60)} min.` };
+  }
+  const ml = pick([250, 500, 1500, 20, 0.5]); return { type: 'num', q: `Wie viel wiegen ${fmt(ml)} ml Wasser?`, ans: ml, unit: 'g', tol: 0.001, wrong: [ml / 1000, ml * 1000, ml * 10], sol: '1 ml (= 1 cm³) Wasser wiegt 1 g, 1 l = 1 kg, 1 m³ = 1000 kg.' };
+};
+RT.prozent = () => {
+  const t = rnd(0, 6);
+  if (t === 0) { const p = pick([5, 10, 12, 15, 20, 25, 30, 40, 60, 75, 120, 150, 0.5, 2.5]), G = pick([40, 80, 120, 200, 360, 450, 640, 1200]); return { type: 'num', q: `${fmt(p)} % von ${G} = ?`, ans: p * G / 100, tol: 0.001, wrong: [p * G / 10, p * G / 1000, G - p * G / 100, G + p * G / 100], sol: `${fmt(p)} % = ${fmt(p / 100)} → ${fmt(p / 100)} · ${G} = ${fmt(p * G / 100)}.` }; }
+  if (t === 1) { const G = pick([40, 80, 120, 200, 250, 400, 800]), p = pick([5, 10, 15, 20, 25, 40, 60, 75, 2.5]), W = G * p / 100; return { type: 'num', q: `Wie viel Prozent sind ${fmt(W)} von ${G}?`, ans: p, unit: '%', tol: 0.001, wrong: [p * 10, p / 10, 100 - p, G / W], sol: `p = W / G · 100 % = ${fmt(W)} / ${G} · 100 = ${fmt(p)} %.` }; }
+  if (t === 2) { const p = pick([5, 10, 20, 25, 40, 80, 12.5]), G = pick([60, 80, 120, 200, 400, 640]), W = G * p / 100; return { type: 'num', q: `${fmt(p)} % sind ${fmt(W)}. Wie groß ist das Ganze?`, ans: G, tol: 0.001, wrong: [W * p, G / 10, G * 10, W + p], sol: `G = W / p = ${fmt(W)} / ${fmt(p / 100)} = ${G}.` }; }
+  if (t === 3) { const p = pick([10, 20, 25, 50]), ans = ((1 + p / 100) * (1 - p / 100) - 1) * 100; return { type: 'num', q: `Ein Wert steigt um ${p} % und sinkt danach um ${p} %. Um wie viel Prozent hat er sich insgesamt verändert?`, ans, abs: 0.05, unit: '%', wrong: [0, -p, p, -2 * p], sol: `Faktoren multiplizieren: ${fmt(1 + p / 100)} · ${fmt(1 - p / 100)} = ${fmt((1 + p / 100) * (1 - p / 100))} → ${fmt(ans)} %. Prozente nie einfach addieren!` }; }
+  if (t === 4) { const a = pick([40, 50, 80, 120, 200, 250]), p = pick([10, 20, 25, 50, 75, -20, -25, -40]), b = a * (1 + p / 100); return { type: 'num', q: `Ein Wert ändert sich von ${a} auf ${fmt(b)}. Um wie viel Prozent?`, ans: p, unit: '%', abs: 0.05, wrong: [-p, (b - a) / b * 100, (b - a), p * 2], sol: `(neu − alt) / alt · 100 = (${fmt(b)} − ${a}) / ${a} · 100 = ${fmt(p)} %. Bezugswert ist immer der alte Wert.` }; }
+  if (t === 5) { const pm = pick([0.5, 0.8, 1.2, 2]), V = pick([5, 6]); return { type: 'num', q: `Ein Mensch hat ${V} l Blut und ${fmt(pm)} ‰ Alkohol im Blut. Wie viel ml Alkohol sind das (als Volumenanteil gerechnet)?`, ans: pm / 1000 * V * 1000, unit: 'ml', tol: 0.001, wrong: [pm * V * 10, pm * V / 10, pm * V * 100], sol: `1 ‰ = 1/1000 → ${fmt(pm)}/1000 · ${V * 1000} ml = ${fmt(pm * V)} ml.` }; }
+  const v1 = pick([100, 200, 300]), p1 = pick([5, 10, 20]), v2 = pick([100, 200, 300, 400]), p2 = pick([30, 40, 50]), ans = (v1 * p1 + v2 * p2) / (v1 + v2);
+  return { type: 'num', q: `${v1} ml einer ${p1} %igen und ${v2} ml einer ${p2} %igen Lösung werden gemischt. Wie viel Prozent hat die Mischung?`, ans, unit: '%', abs: 0.05, wrong: [(p1 + p2) / 2, p1 + p2, ans + 5, ans - 5], sol: `Gewichteter Mittelwert: (${v1} · ${p1} + ${v2} · ${p2}) / ${v1 + v2} = ${fmt(ans)} %.` };
+};
+RT.geo = () => {
+  const t = rnd(0, 7), pi = '<span class="muted">Rechne mit π ≈ 3.</span>';
+  if (t === 0) { const r = R2(2, 10); return { type: 'num', q: `Fläche eines Kreises mit r = ${r} cm? ${pi}`, ans: 3 * r * r, unit: 'cm²', abs: 0, wrong: [6 * r, 3 * r, 3 * 4 * r * r, 9 * r * r], sol: `A = π · r² ≈ 3 · ${r * r} = ${3 * r * r} cm².` }; }
+  if (t === 1) { const d = R2(2, 20); return { type: 'num', q: `Umfang eines Kreises mit d = ${d} cm? ${pi}`, ans: 3 * d, unit: 'cm', abs: 0, wrong: [6 * d, 3 * d * d / 4, 1.5 * d, 3 * d * d], sol: `U = π · d ≈ 3 · ${d} = ${3 * d} cm (= 2 · π · r).` }; }
+  if (t === 2) { const a = R2(2, 12), h = R2(2, 12); return { type: 'num', q: `Fläche eines rechtwinkligen Dreiecks mit den Katheten ${a} cm und ${h} cm?`, ans: a * h / 2, unit: 'cm²', abs: 0, wrong: [a * h, a + h, (a * h) / 3, 2 * a * h], sol: `A = a · b / 2 = ${a} · ${h} / 2 = ${a * h / 2} cm².` }; }
+  if (t === 3) { const a = R2(2, 20), b = R2(2, 10), c = R2(2, 10), V = a * b * c; return { type: 'num', q: `Ein Quader ist ${a} cm × ${b} cm × ${c} cm groß. Wie viele Liter passen hinein?`, ans: V / 1000, unit: 'l', tol: 0.001, wrong: [V, V / 100, V / 10, V / 1e6], sol: `V = ${a} · ${b} · ${c} = ${V} cm³ = ${V} ml = ${fmt(V / 1000)} l.` }; }
+  if (t === 4) { const r = pick([1, 2, 5, 10]), h = pick([2, 5, 10, 20]), V = 3 * r * r * h; return { type: 'num', q: `Volumen eines Zylinders mit r = ${r} cm und h = ${h} cm in ml? ${pi}`, ans: V, unit: 'ml', abs: 0, wrong: [V / 3, 2 * 3 * r * h, V * 2, 3 * r * h], sol: `V = π · r² · h ≈ 3 · ${r * r} · ${h} = ${V} cm³ = ${V} ml.` }; }
+  if (t === 5) { const r = pick([1, 2, 3, 5, 10]), V = 4 * r ** 3; return { type: 'num', q: `Volumen einer Kugel mit r = ${r} cm? ${pi}`, ans: V, unit: 'cm³', abs: 0, wrong: [4 * r * r, 3 * V, V / 3, 12 * r ** 3], sol: `V = 4/3 · π · r³ ≈ 4/3 · 3 · ${r ** 3} = 4 · ${r ** 3} = ${V} cm³.` }; }
+  if (t === 6) { const r = pick([1, 2, 3, 5]), h = pick([3, 6, 9, 12]), V = r * r * h; const kegel = Math.random() < .5; return kegel ? { type: 'num', q: `Volumen eines Kegels mit r = ${r} cm und h = ${h} cm? ${pi}`, ans: V, unit: 'cm³', abs: 0, wrong: [3 * V, V / 3, 2 * V, 3 * r * h], sol: `V = 1/3 · π · r² · h ≈ 1/3 · 3 · ${r * r} · ${h} = ${V} cm³ (π und 1/3 kürzen sich).` } : { type: 'num', q: `Volumen einer Pyramide mit quadratischer Grundfläche (Seite ${r * 2} cm) und Höhe ${h} cm?`, ans: 4 * r * r * h / 3, unit: 'cm³', abs: 0.01, wrong: [4 * r * r * h, 2 * r * h, 4 * r * r * h / 2], sol: `V = 1/3 · a · b · h = 1/3 · ${2 * r} · ${2 * r} · ${h} = ${fmt(4 * r * r * h / 3)} cm³.` }; }
+  const k = pick([2, 3, 0.5, 10]), what = pick(['Volumen', 'Oberfläche']), f = what === 'Volumen' ? k ** 3 : k ** 2;
+  return { type: 'num', q: `Der Radius einer Kugel wird ${k < 1 ? 'halbiert' : 'ver-' + (k === 2 ? 'doppelt' : k === 3 ? 'dreifacht' : 'zehnfacht')}. Um welchen Faktor ändert sich ihre ${what}?`, ans: f, tol: 0.001, wrong: [k, k ** 2 === f ? k ** 3 : k ** 2, 2 * k, k ** 4], sol: `Längen × ${fmt(k)} → Flächen × ${fmt(k)}² = ${fmt(k * k)}, Volumen × ${fmt(k)}³ = ${fmt(k ** 3)}.` };
+};
+RT.dreieck = () => {
+  const t = rnd(0, 3);
+  if (t <= 1) { const [a, b, c] = pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10], [7, 24, 25]]), k = pick([1, 2, 3, 10]); const askC = Math.random() < .6; return askC ? { type: 'num', q: `Rechtwinkliges Dreieck mit den Katheten ${a * k} und ${b * k}. Wie lang ist die Hypotenuse?`, ans: c * k, abs: 0, wrong: [(a + b) * k, c * k + k, Math.round(Math.sqrt(a * a + b * b) * k * 1.2), (b - a + c) * k], sol: `c² = ${a * k}² + ${b * k}² = ${(a * k) ** 2 + (b * k) ** 2} → c = ${c * k}. Merke die Tripel 3-4-5, 5-12-13, 8-15-17.` } : { type: 'num', q: `Hypotenuse ${c * k}, eine Kathete ${a * k}. Wie lang ist die andere Kathete?`, ans: b * k, abs: 0, wrong: [(c - a) * k, (c + a) * k, b * k + k], sol: `b² = ${c * k}² − ${a * k}² = ${(c * k) ** 2 - (a * k) ** 2} → b = ${b * k}.` }; }
+  if (t === 2) { const it = pick([['sin 30°', '0,5'], ['cos 60°', '0,5'], ['sin 90°', '1'], ['cos 0°', '1'], ['tan 45°', '1'], ['sin 0°', '0'], ['cos 90°', '0'], ['sin 45°', '≈ 0,71 (½√2)'], ['cos 30°', '≈ 0,87 (½√3)'], ['sin 60°', '≈ 0,87 (½√3)']]); return mc4(`${it[0]} = ?`, it[1], ['0,5', '1', '0', '≈ 0,71 (½√2)', '≈ 0,87 (½√3)', '2'], 'Merke: sin 0°, 30°, 45°, 60°, 90° = ½√0, ½√1, ½√2, ½√3, ½√4. Kosinus genau rückwärts.'); }
+  const w = pick([['90°', 'π/2'], ['180°', 'π'], ['360°', '2π'], ['45°', 'π/4'], ['60°', 'π/3'], ['30°', 'π/6'], ['270°', '3π/2']]);
+  return mc4(`${w[0]} im Bogenmaß (Radiant)?`, w[1], ['π/2', 'π', '2π', 'π/4', 'π/3', 'π/6', '3π/2'], '180° = π rad. Umrechnen: Grad · π / 180.');
+};
+RT.stat = () => {
+  const t = rnd(0, 6);
+  if (t === 0) { const n = Array.from({ length: 4 }, () => R2(2, 25)); const s = n.reduce((a, b) => a + b, 0); n.push(5 - s % 5 + 5 * R2(0, 3)); const S = n.reduce((a, b) => a + b, 0), sorted = [...n].sort((a, b) => a - b); return { type: 'num', q: `Mittelwert von ${n.join(', ')}?`, ans: S / 5, abs: 0, wrong: [S / 4, sorted[2] === S / 5 ? S / 5 + 2 : sorted[2], S / 5 + 1, S / 5 - 1], sol: `Summe ${S} : 5 Werte = ${S / 5}.` }; }
+  if (t === 1) { const n1 = pick([10, 20, 30]), m1 = pick([60, 70, 80]), n2 = pick([10, 30, 40]), m2 = pick([40, 50, 90]), ans = (n1 * m1 + n2 * m2) / (n1 + n2); return { type: 'num', q: `${n1} Personen haben im Mittel ${m1} kg, ${n2} andere im Mittel ${m2} kg. Mittelwert aller?`, ans, unit: 'kg', abs: 0.05, wrong: [(m1 + m2) / 2, ans + 5, ans - 5, m1 + m2], sol: `Gewichtet: (${n1} · ${m1} + ${n2} · ${m2}) / ${n1 + n2} = ${fmt(ans)} kg.` }; }
+  if (t === 2) { const n = Array.from({ length: pick([5, 7]) }, () => R2(1, 30)); const s = [...n].sort((a, b) => a - b); return { type: 'num', q: `Median von ${n.join(', ')}?`, ans: s[(s.length - 1) / 2], abs: 0, wrong: [n[(n.length - 1) / 2], Math.round(n.reduce((a, b) => a + b, 0) / n.length), s[(s.length - 1) / 2 + 1], s[(s.length - 1) / 2 - 1]], sol: `Sortieren: ${s.join(', ')} → mittlerer Wert ${s[(s.length - 1) / 2]}.` }; }
+  if (t === 3) { const it = pick([['Mit zwei Würfeln zweimal die 6', '1/36', ['1/6', '1/12', '2/6', '1/18']], ['Bei drei Münzwürfen dreimal Kopf', '1/8', ['1/6', '1/3', '1/2', '3/8']], ['Mit zwei Würfeln die Augensumme 7', '1/6', ['1/36', '7/36', '1/12', '1/7']], ['Mit einem Würfel eine gerade Zahl', '1/2', ['1/3', '1/6', '2/3', '3/5']], ['Bei zwei Münzwürfen genau einmal Kopf', '1/2', ['1/4', '3/4', '1/3', '1/8']], ['Aus 52 Karten ein Ass', '1/13', ['1/4', '1/52', '4/13', '1/26']]]); return mc4(`Wie groß ist die Wahrscheinlichkeit? ${it[0]}.`, it[1], it[2], 'Unabhängige Ereignisse: Wahrscheinlichkeiten multiplizieren. Mehrere Wege zum Ziel: Wahrscheinlichkeiten addieren (z. B. KZ und ZK).'); }
+  if (t === 4) { const n = R2(3, 6), f = [1, 1, 2, 6, 24, 120, 720][n]; return { type: 'num', q: `Auf wie viele Arten kann man ${n} verschiedene Proben in eine Reihe stellen?`, ans: f, abs: 0, wrong: [n * n, 2 ** n, f / 2, n * (n - 1)], sol: `${n}! = ${Array.from({ length: n }, (_, i) => n - i).join(' · ')} = ${f}.` }; }
+  if (t === 5) { const [n, k] = pick([[4, 2], [5, 2], [6, 2], [5, 3], [6, 3], [10, 2]]); let c = 1; for (let i = 0; i < k; i++) c = c * (n - i) / (i + 1); return { type: 'num', q: `Wie viele Möglichkeiten gibt es, ${k} aus ${n} Personen auszuwählen (Reihenfolge egal)?`, ans: c, abs: 0, wrong: [c * (k === 2 ? 2 : 6), n * k, n ** k, c + n], sol: `(${n} über ${k}) = ${Array.from({ length: k }, (_, i) => n - i).join(' · ')} / ${k}! = ${c}. Mit Reihenfolge wären es ${c * (k === 2 ? 2 : 6)}.` }; }
+  const q2 = pick([[1, 10000, 0.01], [1, 2500, 0.02], [1, 400, 0.05], [1, 100, 0.1]]), q = q2[2], het = 2 * (1 - q) * q;
+  return { type: 'num', q: `Eine rezessive Erbkrankheit tritt bei 1 von ${fmt(q2[1])} Menschen auf (Hardy-Weinberg). Wie viel Prozent sind heterozygote Träger?`, ans: het * 100, unit: '%', abs: 0.05, wrong: [q * 100, q * q * 100, (1 - q) * 100, het * 50], sol: `q² = 1/${fmt(q2[1])} → q = ${fmt(q)}, p = ${fmt(1 - q)}. 2pq = 2 · ${fmt(1 - q)} · ${fmt(q)} ≈ ${fmt(het * 100, 2)} % (Faustregel ≈ 2q).` };
+};
+RT.dreisatz = () => {
+  const t = rnd(0, 5);
+  if (t === 0) { const k = pick([3, 4, 5, 6]), p = pick([1.5, 2.4, 4.5, 7.2]), m = pick([7, 9, 10, 15]); return { type: 'num', q: `${k} kg kosten ${fmt(p)} €. Was kosten ${m} kg?`, ans: p / k * m, unit: '€', tol: 0.001, wrong: [p * m, p / m * k, p + m - k, p / k], sol: `1 kg = ${fmt(p)} / ${k} = ${fmt(p / k)} € → ${m} kg = ${fmt(p / k * m)} €.` }; }
+  if (t === 1) { const a = pick([4, 6, 8, 12]), d = pick([3, 6, 9, 10]), b = pick([2, 3, 4, 24].filter(x => x !== a)); return { type: 'num', q: `${a} Pumpen leeren ein Becken in ${d} Stunden. Wie lange brauchen ${b} Pumpen?`, ans: a * d / b, unit: 'h', tol: 0.001, wrong: [b * d / a, d, a * d * b, d + a - b], sol: `Antiproportional: ${a} · ${d} = ${a * d} Pumpenstunden → ${a * d} / ${b} = ${fmt(a * d / b)} h.` }; }
+  if (t === 2) { const V = pick([500, 1000, 1500]), h = pick([2, 4, 5, 8]); return { type: 'num', q: `Eine Infusion mit ${V} ml soll in ${h} h einlaufen. Wie viele ml pro Minute?`, ans: V / (h * 60), unit: 'ml/min', tol: 0.01, wrong: [V / h, V / (h * 100), V / (h * 3600), V * h / 60], sol: `${V} ml / (${h} · 60 min) = ${fmt(V / (h * 60), 2)} ml/min.` }; }
+  if (t === 3) { const dose = pick([2, 5, 10, 15]), kg = pick([50, 60, 70, 80]), tab = pick([50, 100, 250]); return { type: 'num', q: `Dosis ${dose} mg pro kg Körpergewicht, Patient ${kg} kg, eine Tablette enthält ${tab} mg. Wie viele Tabletten?`, ans: dose * kg / tab, tol: 0.001, wrong: [dose * kg, tab / (dose * kg), dose * kg / tab * 2, kg / tab], sol: `${dose} · ${kg} = ${dose * kg} mg → ${dose * kg} / ${tab} = ${fmt(dose * kg / tab)} Tabletten.` }; }
+  if (t === 4) { const v = pick([36, 54, 72, 90, 120]), min = pick([10, 20, 30, 40, 45]); return { type: 'num', q: `Ein Auto fährt ${v} km/h. Wie viele km schafft es in ${min} Minuten?`, ans: v * min / 60, unit: 'km', tol: 0.001, wrong: [v * min, v / min, v * min / 100, v * 60 / min], sol: `s = v · t = ${v} km/h · ${min}/60 h = ${fmt(v * min / 60)} km.` }; }
+  const tr = pick([15, 20]), mlmin = pick([1, 2, 3]); return { type: 'num', q: `Es laufen ${mlmin} ml pro Minute ein, ${tr} Tropfen sind 1 ml. Wie viele Tropfen pro Sekunde?`, ans: mlmin * tr / 60, unit: 'Tropfen/s', tol: 0.01, wrong: [mlmin * tr, mlmin * tr / 10, mlmin * 60 / tr, tr / mlmin], sol: `${mlmin} · ${tr} = ${mlmin * tr} Tropfen/min : 60 = ${fmt(mlmin * tr / 60, 2)} Tropfen/s.` };
+};
+const FORMULAS = [
+  ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
+  ['Mathe', 'Fläche Dreieck (rechtwinklig)', 'A = a · b / 2', ['A = a · b', 'A = (a + b) / 2', 'A = a² + b²']], ['Mathe', 'Volumen Zylinder', 'V = π · r² · h', ['V = 1/3 · π · r² · h', 'V = 2 · π · r · h', 'V = π · r · h²']],
+  ['Mathe', 'Volumen Kegel', 'V = 1/3 · π · r² · h', ['V = π · r² · h', 'V = 1/2 · π · r² · h', 'V = 4/3 · π · r³']], ['Mathe', 'Volumen Pyramide', 'V = 1/3 · a · b · h', ['V = a · b · h', 'V = 1/2 · a · b · h', 'V = 1/3 · a · b']],
+  ['Mathe', 'Volumen Kugel', 'V = 4/3 · π · r³', ['V = 4 · π · r²', 'V = 1/3 · π · r³', 'V = 4/3 · π · r²']], ['Mathe', 'Satz des Pythagoras', 'a² + b² = c²', ['a + b = c', 'a² − b² = c²', 'a · b = c²']],
+  ['Mathe', 'Sinus', 'Gegenkathete / Hypotenuse', ['Ankathete / Hypotenuse', 'Gegenkathete / Ankathete', 'Hypotenuse / Gegenkathete']], ['Mathe', 'Kosinus', 'Ankathete / Hypotenuse', ['Gegenkathete / Hypotenuse', 'Gegenkathete / Ankathete', 'Ankathete / Gegenkathete']],
+  ['Mathe', 'Tangens', 'Gegenkathete / Ankathete', ['Ankathete / Gegenkathete', 'Gegenkathete / Hypotenuse', 'Ankathete / Hypotenuse']], ['Mathe', 'Potenzregel Multiplikation', 'xᵐ · xⁿ = xᵐ⁺ⁿ', ['xᵐ · xⁿ = xᵐⁿ', 'xᵐ · xⁿ = xᵐ⁻ⁿ', 'xᵐ · xⁿ = (2x)ᵐ⁺ⁿ']],
+  ['Mathe', 'Hoch minus', 'x⁻ʸ = 1 / xʸ', ['x⁻ʸ = −xʸ', 'x⁻ʸ = 1 / x⁻ʸ', 'x⁻ʸ = y / x']], ['Mathe', 'Gewichteter Mittelwert', '(g₁ · w₁ + g₂ · w₂) / (g₁ + g₂)', ['(w₁ + w₂) / 2', '(g₁ · w₁ + g₂ · w₂) / 2', '(w₁ · w₂) / (g₁ + g₂)']],
+  ['Physik', 'Geschwindigkeit', 'v = s / t', ['v = s · t', 'v = t / s', 'v = a · s']], ['Physik', 'Strecke bei Beschleunigung aus dem Stand', 's = ½ · a · t²', ['s = a · t', 's = ½ · a · t', 's = a · t²']],
+  ['Physik', 'Kraft', 'F = m · a', ['F = m / a', 'F = m · v', 'F = ½ · m · a²']], ['Physik', 'Arbeit', 'W = F · s', ['W = F / s', 'W = m · s', 'W = F · t']],
+  ['Physik', 'Potenzielle Energie', 'E = m · g · h', ['E = ½ · m · v²', 'E = m · h', 'E = m · g / h']], ['Physik', 'Kinetische Energie', 'E = ½ · m · v²', ['E = m · v²', 'E = m · g · h', 'E = ½ · m · v']],
+  ['Physik', 'Leistung', 'P = W / t', ['P = W · t', 'P = F · s', 'P = t / W']], ['Physik', 'Druck', 'p = F / A', ['p = F · A', 'p = m / V', 'p = A / F']],
+  ['Physik', 'Dichte', 'ρ = m / V', ['ρ = V / m', 'ρ = m · V', 'ρ = F / A']], ['Physik', 'Impuls', 'p = m · v', ['p = m · a', 'p = ½ · m · v²', 'p = m / v']],
+  ['Physik', 'Frequenz', 'f = 1 / T', ['f = T', 'f = 2π / T', 'f = λ / T²']], ['Physik', 'Wellengeschwindigkeit', 'c = λ · f', ['c = λ / f', 'c = f / λ', 'c = h · f']],
+  ['Physik', 'Ohmsches Gesetz', 'U = R · I', ['U = R / I', 'U = I / R', 'U = P · I']], ['Physik', 'Elektrische Leistung', 'P = U · I', ['P = U / I', 'P = R · I', 'P = U² · R']],
+  ['Physik', 'Ladung', 'Q = I · t', ['Q = I / t', 'Q = U · t', 'Q = C · I']], ['Physik', 'Parallelschaltung', '1/R = 1/R₁ + 1/R₂', ['R = R₁ + R₂', 'R = R₁ · R₂', '1/R = R₁ + R₂']],
+  ['Physik', 'Brechkraft', 'D = 1 / f', ['D = f', 'D = 1 / f²', 'D = g + b']], ['Physik', 'Linsengleichung', '1/f = 1/g + 1/b', ['f = g + b', '1/f = 1/g − 1/b', 'f = g · b']],
+  ['Physik', 'Wärmemenge', 'ΔQ = c · m · ΔT', ['ΔQ = c / (m · ΔT)', 'ΔQ = m · ΔT', 'ΔQ = c · ΔT']], ['Physik', 'Allgemeine Gasgleichung', 'p · V = n · R · T', ['p · V = n · T', 'p / V = n · R · T', 'p · T = n · R · V']],
+  ['Physik', 'Drehmoment (90°)', 'M = F · r', ['M = F / r', 'M = m · r', 'M = F · r²']], ['Physik', 'Zentripetalkraft', 'F = m · v² / r', ['F = m · v / r', 'F = m · v² · r', 'F = m · r / v²']],
+  ['Chemie', 'Stoffmenge', 'n = m / M', ['n = m · M', 'n = M / m', 'n = c · m']], ['Chemie', 'Verdünnung', 'c₁ · V₁ = c₂ · V₂', ['c₁ / V₁ = c₂ / V₂', 'c₁ · c₂ = V₁ · V₂', 'c₁ + V₁ = c₂ + V₂']],
+  ['Chemie', 'Henderson-Hasselbalch', 'pH = pKs + lg([A⁻]/[HA])', ['pH = pKs − lg([A⁻]/[HA])', 'pH = pKs · [A⁻]/[HA]', 'pH = ½ · (pKs − lg c)']], ['Chemie', 'Schwache Säure', 'pH = ½ · (pKs − lg c)', ['pH = −lg c', 'pH = pKs − lg c', 'pH = 14 − pKs']],
+  ['Bio', 'Hardy-Weinberg', 'p² + 2pq + q² = 1', ['p² + q² = 1', 'p + 2pq + q = 1', 'p² + pq + q² = 1']]
+];
+RT.formeln = () => { const f = pick(FORMULAS); return mc4(`<span class="muted">${f[0]}</span><br>Formel für <b>${f[1]}</b>?`, f[2], f[3].concat(shuffle(FORMULAS.filter(x => x[0] === f[0] && x !== f).map(x => x[2])).slice(0, 2)), `${f[1]}: ${f[2]}.`); };
+
+const RTMODS = [
+  ['kopf', 'Kopfrechnen', 'Ka', 20, 'Einmaleins, große Zahlen, Brüche, Dezimalzahlen'], ['potenz', 'Potenzen', 'Po', 30, 'Zehnerpotenzen, Potenzregeln, Wurzeln'],
+  ['log', 'Logarithmus', 'Lg', 35, 'lg, pH, Dezibel'], ['einheit', 'Einheiten & Präfixe', 'Ei', 25, 'Femto bis Tera, Liter ↔ m³, km/h'],
+  ['prozent', 'Prozent', 'Pz', 40, 'Prozentwert, Zu-/Abnahme, Mischungen, Promille'], ['geo', 'Flächen & Volumen', 'Fv', 45, 'Kreis, Quader, Zylinder, Kegel, Kugel'],
+  ['dreieck', 'Dreiecke & Winkel', 'Dr', 35, 'Pythagoras, sin/cos/tan, Radiant'], ['stat', 'Statistik & Wahrscheinlichkeit', 'St', 50, 'Mittelwert, Median, Kombinatorik, Hardy-Weinberg'],
+  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
+].map(([id, name, sym, target, desc]) => ({ id, name, sym, target, desc, gen: RT[id] }));
+const INTERVAL = [0, 1, 2, 4, 7, 14, 30];
+const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
+let RTS = store.get('rt', { mods: {}, days: {} });
+const saveRT = () => store.set('rt', RTS);
+function modState(id) { return RTS.mods[id] || { lvl: 0, due: null, seen: 0, ok: 0 }; }
+function duePlan() {
+  const today = dayStr();
+  const list = RTMODS.filter(m => m.id !== 'kopf' && m.id !== 'formeln');
+  const due = list.filter(m => modState(m.id).due && modState(m.id).due <= today).sort((a, b) => modState(a.id).due.localeCompare(modState(b.id).due) || modState(a.id).lvl - modState(b.id).lvl);
+  const fresh = list.filter(m => !modState(m.id).due);
+  const pickM = due.slice(0, 3);
+  if (pickM.length < 3) pickM.push(...fresh.slice(0, Math.min(2, 3 - pickM.length)));
+  return pickM;
+}
+function streak() { let n = 0, d = dayStr(); if (!RTS.days[d]) d = addDays(d, -1); while (RTS.days[d]) { n++; d = addDays(d, -1); } return n; }
+function runSession(el, steps, title, onDone) {
+  // steps: [{mod, gen}] – nacheinander, mit Zeitmessung je Aufgabe
+  let i = 0, t0 = 0, start = Date.now(); const log = [];
+  function show() {
+    if (i >= steps.length) return finish();
+    const s = steps[i]; let q = s.gen(); if (q.type === 'num' && !store.get('typeIn', false)) q = toMC(q);
+    s.q = q; t0 = Date.now();
+    el.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${esc(title)} · ${i + 1} / ${steps.length} · ${RTMODS.find(m => m.id === s.mod).name}</span><span class="score" id="tmr">0 s</span></div>
+      <div class="q">${q.q}</div>${q.type === 'mc' ? `<div class="opts">${q.o.map((t, k) => `<button data-o="${k}"><span class="abc">${'ABCDE'[k]}</span>${t}</button>`).join('')}</div>` : `<form class="numin"><input type="text" inputmode="decimal" id="rt-in" autocomplete="off" aria-label="Antwort"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form>`}<div class="fbw"></div></div>`;
+    const tm = setInterval(() => { const e = $('#tmr', el); if (!e) return clearInterval(tm); e.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 500);
+    const card = $('.qcard', el);
+    const answer = o => {
+      clearInterval(tm); const sec = (Date.now() - t0) / 1000; let ok;
+      if (q.type === 'mc') { ok = o === q.a; card.querySelectorAll('[data-o]').forEach((b, k) => { b.disabled = true; if (k === q.a) b.classList.add('right'); else if (k === o) b.classList.add('wrong'); }); }
+      else { const v = parseNum($('#rt-in', el).value); if (isNaN(v)) { toast('Bitte eine Zahl eingeben.'); return; } ok = q.abs != null ? Math.abs(v - q.ans) <= q.abs : Math.abs(v - q.ans) <= Math.abs(q.ans) * (q.tol || 0.02) + 1e-12; }
+      log.push({ mod: s.mod, ok, sec });
+      const tgt = RTMODS.find(m => m.id === s.mod).target;
+      $('.fbw', el).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig' : 'Falsch'} · ${Math.round(sec)} s ${sec <= tgt ? '(im Zeitziel)' : `(Ziel ≤ ${tgt} s)`}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">${i + 1 < steps.length ? 'Weiter' : 'Auswertung'}</button></div>`;
+      $('.nx', el).onclick = () => { i++; show(); }; $('.nx', el).focus({ preventScroll: true });
+    };
+    card.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && !b.disabled && !$('.nx', el)) answer(+b.dataset.o); });
+    const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!$('.nx', el)) answer(); });
+  }
+  function finish() {
+    const today = dayStr(), mins = Math.max(1, Math.round((Date.now() - start) / 60000));
+    const by = {}; log.forEach(l => (by[l.mod] = by[l.mod] || []).push(l));
+    const rows = [];
+    for (const [id, ls] of Object.entries(by)) {
+      const m = RTMODS.find(x => x.id === id), st = Object.assign({}, modState(id)), acc = ls.filter(l => l.ok).length / ls.length, avg = ls.reduce((s, l) => s + l.sec, 0) / ls.length;
+      const before = st.lvl;
+      if (ls.length >= 3) { if (acc >= 0.85 && avg <= m.target) st.lvl = Math.min(6, st.lvl + 1); else if (acc < 0.6) st.lvl = Math.max(0, st.lvl - 1); }
+      st.due = addDays(today, acc < 0.6 ? 1 : Math.max(1, INTERVAL[st.lvl])); st.seen += ls.length; st.ok += ls.filter(l => l.ok).length;
+      RTS.mods[id] = st;
+      rows.push(`<tr><td data-l="Thema">${m.name}</td><td data-l="Treffer">${Math.round(acc * 100)} %</td><td data-l="Ø Zeit / Ziel">${Math.round(avg)} s / ${m.target} s</td><td data-l="Stufe">Stufe ${before} → ${st.lvl}</td><td data-l="Wieder dran">${st.due === addDays(today, 1) ? 'morgen' : 'am ' + st.due.split('-').reverse().slice(0, 2).join('.')}</td></tr>`);
+    }
+    const d = RTS.days[today] || { min: 0, n: 0, r: 0 }; d.min += mins; d.n += log.length; d.r += log.filter(l => l.ok).length; RTS.days[today] = d; saveRT();
+    addStat('rechentrainer', true);
+    el.innerHTML = `<div class="box"><h3>Geschafft: ${log.filter(l => l.ok).length} von ${log.length} richtig in ${mins} min</h3><table class="stack"><thead><tr><th>Thema</th><th>Treffer</th><th>Ø Zeit / Ziel</th><th>Stufe</th><th>Wieder dran</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+      <p class="muted">Stufe steigt bei mindestens 85 % Treffern im Zeitziel und sinkt unter 60 %. Je höher die Stufe, desto länger der Abstand bis zur nächsten Wiederholung (1, 2, 4, 7, 14, 30 Tage).</p><div class="row"><button class="btn a" id="rt-back">Zur Übersicht</button></div></div>`;
+    $('#rt-back', el).onclick = onDone;
+  }
+  show();
+}
+function trainerView(root) {
+  const today = dayStr(), plan = duePlan(), doneToday = RTS.days[today];
+  const cells = Array.from({ length: 28 }, (_, k) => { const d = addDays(today, k - 27), v = RTS.days[d]; const m = v ? v.min : 0; return `<i title="${d}: ${m} min" style="background:${m ? (m >= 15 ? 'var(--c2)' : m >= 5 ? 'color-mix(in srgb,var(--c2) 60%,transparent)' : 'color-mix(in srgb,var(--c2) 30%,transparent)') : 'var(--card)'}"></i>`; }).join('');
+  const mods = RTMODS.map(m => { const s = modState(m.id); return `<button class="rtm" data-m="${m.id}"><b>${m.name}</b><span class="muted">${m.desc}</span><span class="lv">${Array.from({ length: 6 }, (_, k) => `<i class="${k < s.lvl ? 'on' : ''}"></i>`).join('')}</span><span class="muted">${s.due ? (s.due <= today ? 'heute fällig' : 'wieder am ' + s.due.split('-').reverse().slice(0, 2).join('.')) : 'neu'}</span></button>`; }).join('');
+  root.innerHTML = `<div class="box today"><h3>Heute${doneToday ? ' – schon ' + doneToday.min + ' min trainiert' : ''}</h3>
+    <ol><li>Aufwärmen: 8 × Kopfrechnen (Tempo)</li><li>Wiederholen: ${plan.length ? plan.map(m => m.name).join(', ') : 'alles im grünen Bereich – freies Training'} (12 Aufgaben gemischt)</li><li>5 Formel-Karten</li></ol>
+    <div class="row"><button class="btn a" id="rt-go">Tagesplan starten (ca. 15 min)</button><span class="score">${streak()} Tag(e) am Stück</span></div>
+    <div class="heat" aria-label="Trainingsminuten der letzten 28 Tage">${cells}</div><p class="muted">Letzte 28 Tage, dunkler = mehr Minuten. Dein Fortschritt wird nur in diesem Browser gespeichert – also immer auf demselben Gerät trainieren.</p></div>
+    <h3>Einzelne Themen (10 Aufgaben)</h3><div class="rtgrid">${mods}</div>
+    <details class="th"><summary>So ist der Plan aufgebaut (Lernforschung)</summary><div><ul>
+      <li><b>Kurz und täglich statt selten und lang:</b> Verteiltes Üben (Spacing) verankert Wissen deutlich besser als Pauken am Stück.</li>
+      <li><b>Abrufen statt Nachlesen:</b> Jede Aufgabe zwingt dich, die Formel aus dem Kopf zu holen (Retrieval Practice).</li>
+      <li><b>Gemischt statt geblockt:</b> Die Wiederholungsrunde mischt Themen (Interleaving) – genau wie im Test musst du erst erkennen, welcher Rechenweg passt.</li>
+      <li><b>Abstände wachsen mit dem Können:</b> Was du sicher und schnell kannst, kommt erst nach 2, 4, 7, 14, 30 Tagen wieder. Fehler holen das Thema sofort zurück auf morgen.</li>
+      <li><b>Tempo zählt:</b> Im TMSnat hast du rund 90 Sekunden pro Aufgabe. Die Zeitziele hier sind strenger, damit im Test Luft bleibt. Kopfrechnen ist jeden Tag dabei, weil Automatisierung nur durch tägliche Wiederholung entsteht.</li></ul></div></details>
+    <details class="th"><summary>Formeln: Mathe aus der Formelsammlung</summary><div>
+      <table class="scroll"><tbody>${PREF.filter(p => p[0]).map(p => `<tr><td>${p[0]}</td><td>${p[2]}</td><td>10${sup(p[1])}</td></tr>`).join('')}</tbody></table>
+      <p><b>Potenzen:</b> xᵐ · xⁿ = xᵐ⁺ⁿ · xᵐ / xⁿ = xᵐ⁻ⁿ · x⁰ = 1 · x⁻ʸ = 1/xʸ</p>
+      <p><b>Flächen & Volumen:</b> U = 2πr = πd · A(Kreis) = πr² · A(Dreieck) = a·b/2 · V(Quader) = a·b·h · V(Zylinder) = πr²h · V(Kegel) = ⅓πr²h · V(Pyramide) = ⅓·a·b·h · V(Kugel) = 4/3·πr³</p>
+      <p><b>Volumeneinheiten:</b> 1 l = 1 dm³ = 1/1000 m³ · 1 ml = 1 cm³ · 1 l Wasser = 1 kg · 1 cm³ Wasser = 1 g</p>
+      <p><b>Dreiecke:</b> a² + b² = c² · sin = GK/H · cos = AK/H · tan = GK/AK</p>
+      <p><b>Statistik:</b> Mittelwert = Summe / Anzahl · gewichtet = (g₁w₁ + g₂w₂) / (g₁ + g₂)</p></div></details>`;
+  const back = () => trainerView(root);
+  $('#rt-go', root).onclick = () => {
+    const mix = plan.length ? plan : shuffle(RTMODS.filter(m => m.id !== 'kopf' && m.id !== 'formeln')).slice(0, 3);
+    const steps = Array.from({ length: 8 }, () => ({ mod: 'kopf', gen: RT.kopf }))
+      .concat(Array.from({ length: 12 }, (_, k) => { const m = mix[k % mix.length]; return { mod: m.id, gen: m.gen }; }).sort(() => Math.random() - .5))
+      .concat(Array.from({ length: 5 }, () => ({ mod: 'formeln', gen: RT.formeln })));
+    runSession(root, steps, 'Tagesplan', back); root.scrollIntoView();
+  };
+  root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = RTMODS.find(x => x.id === b.dataset.m); runSession(root, Array.from({ length: 10 }, () => ({ mod: m.id, gen: m.gen })), m.name, back); root.scrollIntoView(); });
+}
+
 // ================= Seiten =================
 function home() {
   $('#crumb').textContent = '';
@@ -963,7 +1198,9 @@ function home() {
     const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
     return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
   }).join('');
-  view.innerHTML = `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
+  const due = duePlan(), done = RTS.days[dayStr()];
+  const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
+  view.innerHTML = rtBlock + `<section class="hero"><h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div></section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>`;
 }
@@ -977,9 +1214,14 @@ const TOOLS = {
   bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = CHAPTERS.find(x => x.id === id); if (!c) return home();
+  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
+  if (id === 'rechentrainer') {
+    $('#crumb').textContent = 'Rechentrainer';
+    view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c2)">∑</div><div><h1>Rechentrainer</h1><p>Mathe für den TMSnat: täglich kurz, mit Zeitziel, nach der Formelsammlung</p></div></div><div id="rtv"></div>`;
+    trainerView($('#rtv')); return;
+  }
   if (id === 'baukasten') {
     view.innerHTML = headerHTML + '<div id="bv"></div>'; builderView($('#bv')); return;
   }
@@ -1006,5 +1248,5 @@ function route() {
 addEventListener('hashchange', route);
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }

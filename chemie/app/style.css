@@ -144,3 +144,14 @@ svg .hit{fill:transparent;cursor:pointer}
 svg .hitl{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke;cursor:pointer}
 .qcard .opts button{display:flex;gap:12px;align-items:center}
 .abc{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+/* Rechentrainer */
+.rtbanner{display:flex;gap:14px;align-items:center;margin:4px 0 16px;padding:14px 16px;border-radius:10px;background:var(--c2);color:#fff;text-decoration:none}
+.rtbanner .sym{font-family:"Space Grotesk";font-size:40px;font-weight:700;line-height:1}
+.rtbanner span span{opacity:.9;font-size:14px}
+.box.today ol{padding-inline-start:1.3em;margin:6px 0 12px}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:14px;max-width:420px}
+.heat i{aspect-ratio:1;border-radius:3px;border:1px solid var(--line)}
+.rtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.rtm{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.rtm .muted{font-size:13px}
+.lv{display:flex;gap:3px;margin-top:4px}.lv i{width:18px;height:6px;border-radius:3px;background:var(--line)}.lv i.on{background:var(--c2)}
