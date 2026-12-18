@@ -231,7 +231,7 @@ window.QUIZ = {
     { q: 'Eine 2-molare Lösung wird 1 : 10 verdünnt. Neue Konzentration?', o: ['0,2 mol/l', '20 mol/l', '0,02 mol/l', '1,8 mol/l'], a: 0, e: 'c₂ = c₁ · V₁ / V₂ = 2 / 10.' },
     { q: 'Welches Volumen nimmt 0,5 mol ideales Gas bei 0 °C und Normaldruck ein?', o: ['11,2 l', '22,4 l', '44,8 l', '5,6 l'], a: 0, e: 'V = n · 22,4 l/mol = 0,5 · 22,4.' },
     { q: 'Wie viel Gramm Wasser entstehen aus 4 g H₂ (2 H₂ + O₂ → 2 H₂O)?', o: ['36 g', '18 g', '4 g', '72 g'], a: 0, e: '4 g H₂ = 2 mol → 2 mol H₂O = 2 · 18 g.' },
-    { q: 'Physiologische Kochsalzlösung ist 0,9 %ig. Wie viel NaCl in 1 l?', o: ['9 g', '0,9 g', '90 g', '0,09 g'], a: 0, e: '0,9 g pro 100 ml = 9 g pro Liter ≈ 0,15 mol/l.' },
+    { q: 'Physiologische Kochsalzlösung ist 0,9 %ig. Wie viel NaCl in 1 l?', o: ['9 g', '0,9 g', '90 g', '0,09 g'], a: 0, e: '0,9 % = 0,9 g pro 100 ml = 9 g pro Liter. Molare Masse NaCl = 23 + 35 = 58 g/mol → 9 g : 58 g/mol ≈ 0,15 mol/l. Da NaCl in 2 Ionen zerfällt: ≈ 0,3 osmol/l (wie Blutplasma).' },
     { q: 'Wie hängen Massenkonzentration β und Stoffmengenkonzentration c zusammen?', o: ['c = β / M', 'c = β · M', 'c = M / β', 'c = β · Nₐ'], a: 0, e: '(g/l) ÷ (g/mol) = mol/l.' },
     { q: '1 ppm entspricht …', o: ['10⁻⁶', '10⁻³', '10⁻²', '10⁻⁹'], a: 0, e: 'parts per million = 1 Teil pro Million; 1 ppb = 10⁻⁹.' }
   ],
