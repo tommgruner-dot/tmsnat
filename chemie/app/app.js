@@ -1162,6 +1162,160 @@ const SOURCES = {
   bio: [{ label: 'Aminosäure-Gruppen', gen: G.aaClass }, { label: 'Peptide', gen: G.peptide }, { label: 'Fettsäuren', gen: G.fatty }, { label: 'Wissensfragen', gen: fromQuiz(QUIZ.bio) }, { label: 'Altfragen-Wissen', gen: fromQuiz(QUIZ.bio.filter(x => x.alt)), alt: 1, hide: 1 }]
 };
 
+// ================= Physik (eigene Aufgaben nach dem Textbook-Stoff) =================
+const PG = {};
+const U = (x, unit) => fmt(r3(x)) + (unit ? ' ' + unit : '');
+const uniq = (right, arr, x, unit) => { const o = arr.filter(y => y !== right).filter((y, i, a) => a.indexOf(y) === i); if (x !== undefined) for (const f of [1.5, 3, 0.25, 2.5, 0.75, 4]) { if (o.length >= 4) break; const y = U(x * f, unit); if (y !== right && !o.includes(y)) o.push(y); } return o; };
+const NAMES = ['Lena', 'Jonas', 'Mira', 'Paul', 'Sara', 'Tim', 'Emma', 'Noah'];
+PG.kmh = () => {
+  const v = pick([5, 10, 15, 20, 25, 30, 40, 50]);
+  if (Math.random() < .5) {
+    const r = U(v * 3.6, 'km/h');
+    return LV(mc4(`Ein Rettungshubschrauber fliegt mit konstant ${v} m/s. Welcher Geschwindigkeit in km/h entspricht das?`, r, uniq(r, [U(v / 3.6, 'km/h'), U(v * 36, 'km/h'), U(v * 6, 'km/h'), U(v * 0.36, 'km/h'), U(v * 60, 'km/h')]), `m/s → km/h: <b>mal 3,6</b>. ${v} · 3,6 = ${U(v * 3.6, 'km/h')}.`), { lvl: 1 });
+  }
+  const k = v * 3.6, r = U(v, 'm/s'), nm = pick(NAMES);
+  return LV(mc4(`${nm} fährt mit dem Rad zur Uni, braucht dafür 20 Minuten und hat ein Tempo von ${fmt(k)} km/h auf dem Tacho. Die Strecke führt an einem Park vorbei, in dem gerade ein Lauf mit 400 Teilnehmenden stattfindet. Wie schnell ist ${nm} in m/s?`, r, uniq(r, [U(k * 3.6, 'm/s'), U(k / 36, 'm/s'), U(k / 60, 'm/s'), U(k / 6, 'm/s'), U(k * 1000 / 60, 'm/s')]), `km/h → m/s: durch 3,6. ${fmt(k)} / 3,6 = ${fmt(v)} m/s. Fahrzeit und Lauf sind nur Ablenkung.`), { lvl: 2 });
+};
+PG.temp = () => {
+  const t = pick([-73, -23, 27, 77, 127, 227]), K = t + 273;
+  const mode = rnd(0, 2);
+  if (mode === 0) { const r = U(K, 'K'); return mc4(`Welcher Temperatur in Kelvin entsprechen ${fmt(t)} °C?`, r, uniq(r, [U(t - 273, 'K'), U(t, 'K'), U(-K, 'K'), U(t + 237, 'K')]), `°C + 273 = K: ${fmt(t)} + 273 = ${K} K.`); }
+  if (mode === 1) { const r = U(t, '°C'); return mc4(`Ein Gas hat eine Temperatur von ${K} K. Wie viel Grad Celsius sind das?`, r, uniq(r, [U(K + 273, '°C'), U(K, '°C'), U(-t, '°C'), U(K - 237, '°C')]), `K − 273 = °C: ${K} − 273 = ${fmt(t)} °C.`); }
+  const f = pick([2, 3]), nk = K * f, r = U(nk - 273, '°C');
+  return LV(mc4(`Die absolute Temperatur eines Gases bei ${fmt(t)} °C soll ${f === 2 ? 'verdoppelt' : 'verdreifacht'} werden. Auf welche Temperatur muss man es bringen?`, r, uniq(r, [U(t * f, '°C'), U(nk, '°C'), U(t + f * 273, '°C'), U((t + 273) * f + 273, '°C')]), `Absolute Temperatur heißt Kelvin: ${fmt(t)} °C = ${K} K. Mal ${f} = ${nk} K = ${fmt(nk - 273)} °C. Mit °C multiplizieren ist die Falle.`), { lvl: 2 });
+};
+const UNITS = [['Kraft', 'kg·m/s²', 'N'], ['Energie', 'kg·m²/s²', 'J'], ['Leistung', 'kg·m²/s³', 'W'], ['Druck', 'kg/(m·s²)', 'Pa'], ['Impuls', 'kg·m/s', 'N·s'], ['Beschleunigung', 'm/s²', ''], ['Ladung', 'A·s', 'C']];
+PG.units = () => {
+  const [g, si, n] = pick(UNITS), others = UNITS.filter(x => x[0] !== g);
+  if (Math.random() < .5) return mc4(`Welche Größe hat die Einheit <b>${si}</b>?`, g, others.map(x => x[0]), `${si}${n ? ' = ' + n : ''} ist die Einheit der ${g}. Zerlegen hilft: N = kg·m/s², J = N·m, W = J/s, Pa = N/m².`);
+  return mc4(`Wie lässt sich die Einheit der ${g} in SI-Basiseinheiten schreiben?`, si, others.map(x => x[1]), `${g}: ${si}${n ? ' (= ' + n + ')' : ''}. Über die Formel herleiten, zum Beispiel P = W/t → J/s → kg·m²/s³.`);
+};
+PG.unitTrick = () => {
+  const E = pick([2, 4, 5, 8]) * 1000, q = pick([2, 4, 5]) * 1e-3, F = E * q;
+  const r = U(F, 'N');
+  return LV(mc4(`Eine geladene Kugel mit der Ladung ${fmt(q * 1000)} mC befindet sich in einem elektrischen Feld der Stärke ${fmt(E)} N/C. Welche Kraft wirkt auf sie? (Tipp: nur über die Einheiten lösbar.)`, r, uniq(r, [U(E / q, 'N'), U(q / E, 'N'), U(E * q * 1000, 'N'), U(E * q / 1000, 'N')]), `N/C · C = N, also F = ${fmt(E)} · ${fmt(q)} C = ${U(F, 'N')}. Achtung: mC = 10⁻³ C.`), { lvl: 2 });
+};
+PG.rad = () => {
+  const m = rnd(0, 2);
+  if (m === 0) { const [num, den] = pick([[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [1, 1], [3, 2]]); const d = 180 * num / den, r = U(d, '°'); return mc4(`Welchem Winkel in Grad entspricht ${num === 1 ? '' : num}π${den === 1 ? '' : '/' + den} rad?`, r, uniq(r, [U(d / 2, '°'), U(d * 2, '°'), U(360 * num / den * 2, '°'), U(90 * num / den, '°'), U(d + 90, '°')]), `π rad = 180°. Also ${num === 1 ? '' : num}π${den === 1 ? '' : '/' + den} = ${fmt(d)}°.`); }
+  if (m === 1) { const d = pick([30, 45, 60, 90, 120, 180, 270]); const L = { 30: 'π/6', 45: 'π/4', 60: 'π/3', 90: 'π/2', 120: '2π/3', 180: 'π', 270: '3π/2' }, all = Object.values(L); return mc4(`Wie viel rad sind ${d}°?`, L[d] + ' rad', all.filter(x => x !== L[d]).map(x => x + ' rad'), `Grad · π/180: ${d}° = ${L[d]} rad.`); }
+  const us = pick([2, 3, 4, 5, 10]), w = Math.round(us * 2 * Math.PI), r = 'etwa ' + us + ' Umdrehungen pro Sekunde';
+  return mc4(`Eine Zentrifuge dreht mit ${w} rad/s. Wie viele Umdrehungen pro Sekunde sind das ungefähr?`, r, uniq(r, [w, Math.round(w / 3.14), us * 2, Math.round(w * 6.3), Math.round(us * 60)].map(x => 'etwa ' + x + ' Umdrehungen pro Sekunde')), `Eine Umdrehung = 2π ≈ 6,3 rad. ${w} / 6,3 ≈ ${us}.`);
+};
+PG.accel = () => {
+  const t = pick([4, 5, 6, 8, 10, 12]), a = pick([2, 3, 4, 5]), v = a * t, s = a * t * t / 2, nm = pick(['Ein Sportwagen', 'Ein Zug', 'Eine Motorradfahrerin', 'Ein Flugzeug auf der Startbahn']);
+  const m = rnd(0, 2);
+  if (m === 0) { const r = U(s, 'm'); return LV(mc4(`${nm} beschleunigt gleichmäßig aus dem Stand und erreicht nach ${t} s eine Geschwindigkeit von ${v} m/s. Welche Strecke wurde dabei zurückgelegt?`, r, uniq(r, [U(v * t, 'm'), U(s / 2, 'm'), U(v * t * 2, 'm'), U(v / t, 'm'), U(a * t, 'm')]), `Mittlere Geschwindigkeit = ${v}/2 = ${v / 2} m/s. s = ${v / 2} · ${t} = ${fmt(s)} m. ${v} · ${t} = ${v * t} m wäre die Falle.`), { lvl: 1 }); }
+  if (m === 1) { const r = U(a, 'm/s²'); return mc4(`${nm} kommt in ${t} s von 0 auf ${fmt(v * 3.6)} km/h. Wie groß ist die mittlere Beschleunigung?`, r, uniq(r, [U(v * 3.6 / t, 'm/s²'), U(a * 2, 'm/s²'), U(a / 2, 'm/s²'), U(t / v, 'm/s²'), U(v, 'm/s²')]), `Erst umrechnen: ${fmt(v * 3.6)} km/h / 3,6 = ${v} m/s. a = ${v} / ${t} = ${a} m/s².`); }
+  const r = U(s, 'm'); return LV(mc4(`${nm} bremst gleichmäßig mit ${a} m/s² von ${v} m/s bis zum Stillstand. Wie lang ist der Bremsweg?`, r, uniq(r, [U(v * t, 'm'), U(s * 2, 'm'), U(v * v / a, 'm'), U(v / a, 'm'), U(s / 2, 'm')]), `Bremszeit t = ${v}/${a} = ${t} s. Bremsweg = mittlere Geschwindigkeit · t = ${v / 2} · ${t} = ${fmt(s)} m (oder v²/(2a)).`), { lvl: 2 });
+};
+PG.fall = () => {
+  const t = pick([1, 2, 3, 4, 5, 6]), h = 5 * t * t, v = 10 * t, m = rnd(0, 2);
+  if (m === 0) { const r = U(h, 'm'); return mc4(`Ein Stein fällt ${t} s lang frei (g = 10 m/s², ohne Luftwiderstand). Welche Strecke legt er zurück?`, r, uniq(r, [U(10 * t * t, 'm'), U(v, 'm'), U(5 * t, 'm'), U(10 * t * t * t / 2, 'm'), U(h / 2, 'm')], h, 'm'), `h = ½·g·t² = 5 · ${t * t} = ${h} m.`); }
+  if (m === 1) { const r = U(v, 'm/s'); return mc4(`Ein Apfel fällt aus ${h} m Höhe. Mit welcher Geschwindigkeit kommt er unten an (g = 10 m/s², ohne Luftwiderstand)?`, r, uniq(r, [U(h, 'm/s'), U(2 * h, 'm/s'), U(v / 2, 'm/s'), U(v * 2, 'm/s'), U(Math.sqrt(h) * 10, 'm/s')]), `v = √(2·g·h) = √(${20 * h}) = ${v} m/s. Oder: Fallzeit aus h = 5t² ist ${t} s, v = 10 · ${t}.`); }
+  const r = U(t, 's'); return mc4(`Ein Schlüssel fällt aus ${h} m Höhe vom Balkon. Wie lange dauert der Fall (g = 10 m/s², ohne Luftwiderstand)?`, r, uniq(r, [U(h / 10, 's'), U(Math.sqrt(h), 's'), U(t * 2, 's'), U(h / 5, 's'), U(t * t, 's')], t, 's'), `h = 5·t² → t = √(${h}/5) = ${t} s.`);
+};
+PG.impulse = () => {
+  const m1 = pick([1, 2, 3, 4]), m2 = pick([1, 2, 3, 5]), v1 = pick([2, 3, 4, 6]), v2 = pick([1, 2, 3, 4]);
+  const p1 = m1 * v1, p2 = m2 * v2;
+  if (Math.random() < .5) {
+    const tot = p1 - p2, r = tot === 0 ? '0 kg·m/s' : U(Math.abs(tot), 'kg·m/s') + (tot > 0 ? ' in Richtung von Wagen A' : ' in Richtung von Wagen B');
+    const w = [U(p1 + p2, 'kg·m/s') + ' in Richtung von Wagen A', U(p1 + p2, 'kg·m/s') + ' in Richtung von Wagen B', U(Math.abs(tot), 'kg·m/s') + (tot > 0 ? ' in Richtung von Wagen B' : ' in Richtung von Wagen A'), '0 kg·m/s', U(Math.abs(tot) / 2, 'kg·m/s') + ' in Richtung von Wagen A'];
+    return LV(mc4(`Auf einer Luftkissenbahn fahren zwei Wagen frontal aufeinander zu. Wagen A (${m1} kg) fährt mit ${v1} m/s, Wagen B (${m2} kg) mit ${v2} m/s. Wie groß ist der Gesamtimpuls des Systems?`, r, uniq(r, w), `p<sub>A</sub> = ${p1}, p<sub>B</sub> = ${p2} kg·m/s. Gegenläufig: ein Vorzeichen negativ. ${p1} − ${p2} = ${tot}. ${tot === 0 ? 'Die Impulse heben sich auf.' : 'Der größere Impuls gibt die Richtung vor.'}`), { alt: 1, lvl: 2 });
+  }
+  const vn = p1 / (m1 + m2), r = U(vn, 'm/s');
+  return LV(mc4(`Ein Wagen (${m1} kg) rollt mit ${v1} m/s auf einen stehenden Wagen (${m2} kg) und koppelt an. Wie schnell rollen beide danach weiter?`, r, uniq(r, [U(v1, 'm/s'), U(v1 / 2, 'm/s'), U(p1 / m2, 'm/s'), U(v1 * m2 / (m1 + m2), 'm/s'), U(p1, 'm/s')], vn, 'm/s'), `Impulserhaltung: ${m1} · ${v1} = (${m1} + ${m2}) · v → v = ${p1}/${m1 + m2} = ${U(vn, 'm/s')}.`), { alt: 1 });
+};
+PG.avg = () => {
+  const [a, b] = pick([[30, 60], [40, 60], [60, 120], [20, 30], [50, 75]]), hm = 2 * a * b / (a + b), r = U(hm, 'km/h');
+  return LV(mc4(`Ein Lieferwagen fährt eine Strecke hin mit ${a} km/h und auf derselben Strecke zurück mit ${b} km/h. Wie hoch ist die Durchschnittsgeschwindigkeit für Hin- und Rückweg?`, r, uniq(r, [U((a + b) / 2, 'km/h'), U(b - a, 'km/h'), U(a + b, 'km/h'), U(Math.sqrt(a * b), 'km/h')]), `Gleiche Strecken, aber verschiedene Zeiten. Beispiel Strecke ${fmt(a * b / 10)} km: Zeiten ${fmt(b / 10)} h und ${fmt(a / 10)} h, zusammen ${fmt(2 * a * b / 10)} km in ${fmt((a + b) / 10)} h = ${U(hm, 'km/h')}. Einfach mitteln (${fmt((a + b) / 2)}) ist falsch, weil man länger langsam fährt.`), { lvl: 3 });
+};
+PG.force = () => {
+  const m = pick([2, 5, 10, 20, 50, 80, 1200]), a = pick([0.5, 2, 3, 4]), F = m * a;
+  if (Math.random() < .5) { const r = U(F, 'N'); return mc4(`Welche Kraft ist nötig, um einen Körper der Masse ${fmt(m)} kg mit ${fmt(a)} m/s² zu beschleunigen?`, r, uniq(r, [U(m / a, 'N'), U(m * 10, 'N'), U(F * 10, 'N'), U(a / m, 'N'), U(m + a, 'N')]), `F = m · a = ${fmt(m)} · ${fmt(a)} = ${U(F, 'N')}.`); }
+  const r = U(m * 10, 'N'); return mc4(`Wie groß ist ungefähr die Gewichtskraft eines Körpers mit ${fmt(m)} kg auf der Erde?`, r, uniq(r, [U(m, 'N'), U(m / 10, 'N'), U(m * 100, 'N'), U(m * 9.81 * 10, 'N')]), `F<sub>G</sub> = m · g ≈ ${fmt(m)} · 10 = ${U(m * 10, 'N')}.`);
+};
+PG.energy = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const f = pick([2, 3, 4, 0.5]), r = '×' + fmt(f * f); return mc4(`Die Geschwindigkeit eines Fahrzeugs ${f < 1 ? 'halbiert' : 'wird ' + f + '-mal so groß'}. Um welchen Faktor ändert sich seine Bewegungsenergie?`, r, uniq(r, ['×' + fmt(f), '×' + fmt(f * 2), '×' + fmt(f * f * f), '×' + fmt(Math.sqrt(f)), '×1']), `E<sub>kin</sub> = ½·m·v². Faktor ${fmt(f)} im Quadrat: ${fmt(f * f)}.`); }
+  if (mode === 1) { const v = pick([2, 4, 6, 10, 20]), h = v * v / 20, r = U(h, 'm'); return LV(mc4(`Eine Schaukel ist unten ${v} m/s schnell. Wie hoch schwingt sie über den tiefsten Punkt, wenn man Reibung vernachlässigt (g = 10 m/s²)? Das Kind auf der Schaukel wiegt 30 kg.`, r, uniq(r, [U(v / 10, 'm'), U(v * v / 10, 'm'), U(h * 30, 'm'), U(v / 2, 'm'), U(v * v, 'm')]), `m·g·h = ½·m·v² → h = v²/(2g) = ${v * v}/20 = ${U(h, 'm')}. Die Masse kürzt sich, die 30 kg sind Ablenkung.`), { lvl: 2 }); }
+  const m = pick([2, 4, 10, 50]), v = pick([2, 4, 6, 10]), E = m * v * v / 2, r = U(E, 'J');
+  return mc4(`Welche Bewegungsenergie hat ein Körper mit ${m} kg bei ${v} m/s?`, r, uniq(r, [U(m * v, 'J'), U(m * v * v, 'J'), U(m * v / 2, 'J'), U(E * 10, 'J')]), `E = ½ · ${m} · ${v * v} = ${U(E, 'J')}.`);
+};
+PG.power = () => {
+  const m = pick([100, 150, 200, 250, 300]), h = pick([2, 3, 4, 5]), t = pick([2, 4, 5, 10]), eta = pick([0.4, 0.5, 0.6, 0.8]);
+  const W = m * 10 * h, P = W / t, Pin = P / eta, mode = rnd(0, 2);
+  if (mode === 0) { const r = U(Pin, 'W'); return LV(mc4(`Eine Hebebühne hebt ein Motorrad mit ${m} kg in ${t} s um ${h} m an. Ihr Wirkungsgrad beträgt ${fmt(eta * 100)} %. Wie groß ist ihre Aufnahmeleistung?`, r, uniq(r, [U(P, 'W'), U(P * eta, 'W'), U(W, 'W'), U(W / eta, 'W'), U(Pin / 10, 'W')]), `Hubarbeit ${m}·10·${h} = ${fmt(W)} J, Hubleistung ${fmt(W)}/${t} = ${U(P, 'W')}. Das ist <b>nach</b> der Umwandlung. Aufnahme · ${fmt(eta)} = ${fmt(P)} → Aufnahme = ${U(Pin, 'W')}.`), { lvl: 2 }); }
+  if (mode === 1) { const Pi = Math.round(Pin / 100) * 100, e2 = P / Pi; const r = fmt(Math.round(e2 * 100)) + ' %'; return LV(mc4(`Ein Kran mit ${fmt(Pi)} W Aufnahmeleistung hebt ${m} kg in ${t} s um ${h} m. Welchen Wirkungsgrad hat er?`, r, uniq(r, [fmt(Math.round(100 - e2 * 100)) + ' %', fmt(Math.round(Pi / P * 100)) + ' %', fmt(Math.round(W / Pi * 100)) + ' %', fmt(Math.round(e2 * 50)) + ' %', fmt(Math.round(e2 * 100) + 10) + ' %', fmt(Math.round(e2 * 100) - 10) + ' %']), `Hubleistung = ${m}·10·${h}/${t} = ${U(P, 'W')}. η = ${fmt(P)}/${fmt(Pi)} ≈ ${r}.`), { lvl: 2 }); }
+  const lps = pick([2, 5, 10]), d = pick([4, 6, 8, 10]), Pw = lps * 10 * d, Pe = Pw / eta, r = U(Pe, 'W');
+  return LV(mc4(`Eine Pumpe mit einem Wirkungsgrad von ${fmt(eta * 100)} % fördert jede Sekunde ${lps} l Wasser aus einem ${d} m tiefen Brunnen. Welche elektrische Leistung nimmt sie auf?`, r, uniq(r, [U(Pw, 'W'), U(Pw * eta, 'W'), U(Pe * 10, 'W'), U(lps * d / eta, 'W'), U(Pe / 10, 'W')]), `${lps} l Wasser = ${lps} kg. Hubleistung = ${lps}·10·${d} = ${U(Pw, 'W')} (nach der Umwandlung). Elektrisch: ${fmt(Pw)}/${fmt(eta)} = ${U(Pe, 'W')}.`), { lvl: 2 });
+};
+PG.pressure = () => {
+  if (Math.random() < .5) { const m = pick([50, 60, 80, 100]), A = pick([0.02, 0.05, 0.1, 0.2]), p = m * 10 / A, r = U(p, 'Pa'); return mc4(`Eine Person mit ${m} kg steht auf Skiern mit zusammen ${fmt(A * 1e4)} cm² Auflagefläche. Welchen Druck übt sie auf den Schnee aus?`, r, uniq(r, [U(m / A, 'Pa'), U(m * 10 * A, 'Pa'), U(p / 100, 'Pa'), U(p * 100, 'Pa'), U(m * 10 / (A * 1e4), 'Pa')]), `F = ${m * 10} N, A = ${fmt(A * 1e4)} cm² = ${fmt(A)} m². p = ${m * 10}/${fmt(A)} = ${U(p, 'Pa')}.`); }
+  const d = pick([10, 20, 30, 40, 50]), tot = d / 10 + 1, r = U(tot, 'bar');
+  return LV(mc4(`Eine Taucherin ist in ${d} m Tiefe. Wie groß ist dort der Gesamtdruck ungefähr (Luftdruck 1 bar)?`, r, uniq(r, [U(d / 10, 'bar'), U(d, 'bar'), U(tot + 1, 'bar'), U(d / 100 + 1, 'bar')]), `Alle 10 m Wasser ≈ 1 bar: ${d / 10} bar + 1 bar Luft = ${U(tot, 'bar')}.`), { lvl: 1 });
+};
+PG.lever = () => {
+  const m1 = pick([30, 40, 50, 60]), m2 = pick([20, 25, 40, 75, 80]), r1 = pick([1, 1.2, 1.5, 2]);
+  if (m1 === m2) return PG.lever();
+  const r2 = m1 * r1 / m2, r = U(r2, 'm');
+  if (Math.random() < .6) return mc4(`Auf einer Wippe sitzt ein Kind mit ${m1} kg ${fmt(r1)} m vom Drehpunkt entfernt. Wie weit vom Drehpunkt muss sich ein Kind mit ${m2} kg auf die andere Seite setzen, damit die Wippe im Gleichgewicht ist?`, r, uniq(r, [U(m2 * r1 / m1, 'm'), U(r1, 'm'), U(r1 + r2, 'm'), U(r2 * 2, 'm'), U(m1 / m2, 'm')]), `F₁·r₁ = F₂·r₂ → ${m1}·${fmt(r1)} = ${m2}·r₂ → r₂ = ${U(r2, 'm')}. g kürzt sich heraus.`);
+  const L = pick([20, 25, 40, 50]), F = pick([20, 40, 50, 100]), M = F * L / 100, r3_ = U(M, 'N·m');
+  return mc4(`Mit einem ${L} cm langen Schraubenschlüssel zieht man am Ende senkrecht mit ${F} N. Welches Drehmoment entsteht an der Schraube?`, r3_, uniq(r3_, [U(F * L, 'N·m'), U(F / L, 'N·m'), U(M * 10, 'N·m'), U(M / 2, 'N·m')]), `M = F·r = ${F} N · ${fmt(L / 100)} m = ${r3_}.`);
+};
+PG.pulley = () => {
+  const n = pick([2, 2, 3, 4]), m = pick([20, 40, 50, 60, 80, 120]), F = m * 10 / n, extra = Math.random() < .5;
+  if (Math.random() < .55) {
+    const r = U(F, 'N');
+    const desc = n === 2 ? 'einer festen Rolle an der Decke und einer losen Rolle, an der die Last hängt' : `${n === 3 ? 'drei' : 'vier'} Seilstücken, an denen die lose Rollenkombination mit der Last hängt`;
+    return LV(mc4(`Ein Flaschenzug besteht aus ${desc}.${extra ? ' Das Zugseil wird zusätzlich über eine feste Rolle am Boden umgelenkt, damit man nach oben ziehen kann.' : ''} Welche Kraft braucht man, um eine Last von ${m} kg langsam anzuheben (g = 10 m/s², Rollen masselos)?`, r, uniq(r, [U(m * 10, 'N'), U(m * 10 / (n + 1), 'N'), U(m * 10 / (n * 2), 'N'), U(m * 10 * n, 'N'), U(m / n, 'N')]), `Die Last hängt an ${n} Seilstücken → ${m * 10} N / ${n} = ${r}.${extra ? ' Die Umlenkrolle am Boden ändert nur die Richtung, nicht die Kraft.' : ''} Nicht die Rollen zählen, sondern die tragenden Seilstücke.`), { alt: 1, lvl: extra ? 2 : 1 });
+  }
+  const s = pick([20, 30, 40, 60, 80]), up = s / n, r = U(up, 'cm');
+  return LV(mc4(`Bei einem Flaschenzug, der die Kraft auf 1/${n} verringert, wird das Zugseil um ${s} cm nach unten gezogen. Um welche Strecke hebt sich die Last?`, r, uniq(r, [U(s * n, 'cm'), U(s, 'cm'), U(s / (n + 1), 'cm'), U(s / (2 * n), 'cm')]), `Kraft geteilt durch ${n} heißt Seilweg mal ${n}. Umgekehrt hebt sich die Last nur ${s}/${n} = ${r}.`), { alt: 1, lvl: 2 });
+};
+PG.density = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) { const V = pick([1, 2, 4, 5]), frac = pick([0.3, 0.4, 0.6, 0.7, 0.8]), m = V * frac, r = fmt(frac * 100) + ' %'; return mc4(`Ein Holzklotz hat ein Volumen von ${V} l und eine Masse von ${fmt(m * 1000)} g. Welcher Anteil seines Volumens liegt beim Schwimmen in Wasser unter der Oberfläche?`, r, uniq(r, [fmt(100 - frac * 100) + ' %', fmt(frac * 50) + ' %', '100 %', fmt(m * 100) + ' %', fmt(Math.min(99, frac * 100 + 20)) + ' %']), `ρ = ${fmt(m)} kg / ${V} l = ${fmt(frac)} kg/l. Eintauchanteil = ρ<sub>Holz</sub>/ρ<sub>Wasser</sub> = ${r}.`); }
+  if (mode === 1) { const m = pick([70, 75, 80, 90]), V = m - pick([3, 5, 8, 10]), net = (m - V) * 10, r = U(net, 'N'); return LV(mc4(`Ein Taucher mit ${m} kg Masse (inklusive Ausrüstung) hat ein Volumen von ${V} l. Welche Kraft zieht ihn im Wasser insgesamt nach unten?`, r, uniq(r, [U(m * 10, 'N'), U(V * 10, 'N'), U(m - V, 'N'), U((m + V) * 10, 'N'), U(net / 10, 'N')]), `Gewicht ${m * 10} N, Auftrieb = Gewicht von ${V} l Wasser = ${V * 10} N. Netto ${r} nach unten.`), { lvl: 2 }); }
+  const V = pick([100, 200, 250, 500]), rho = pick([2.7, 4.5, 7.9, 8.9]), m = V * rho, shown = (m - V) / 1000 * 10, r = U(shown, 'N');
+  return LV(mc4(`Ein Metallstück mit ${V} cm³ Volumen und einer Dichte von ${fmt(rho)} g/cm³ hängt an einer Federwaage und wird vollständig in Wasser getaucht. Was zeigt die Federwaage an (g = 10 m/s²)?`, r, uniq(r, [U(m / 1000 * 10, 'N'), U(V / 1000 * 10, 'N'), U((m + V) / 1000 * 10, 'N'), U(shown * 10, 'N'), U(m / 1000, 'N')]), `Masse = ${fmt(V)} · ${fmt(rho)} = ${fmt(m)} g → ${U(m / 100, 'N')}. Auftrieb: ${V} cm³ Wasser = ${V} g → ${U(V / 100, 'N')}. Anzeige = ${r}.`), { lvl: 3 });
+};
+PG.centri = () => {
+  const mode = rnd(0, 2);
+  if (mode === 0) {
+    const fm = pick([1, 2, 3]), fv = pick([0.5, 1, 2, 3]), fr = pick([0.25, 0.5, 2, 4]), tot = fm * fv * fv / fr, r = '×' + fmt(tot);
+    if (fm === 1 && fv === 1) return PG.centri();
+    const d = x => x === 1 ? null : x < 1 ? (x === 0.5 ? 'halbiert' : 'geviertelt') : (x === 2 ? 'verdoppelt' : x === 3 ? 'verdreifacht' : 'vervierfacht');
+    const parts = [d(fm) && `die Masse ${d(fm)}`, d(fv) && `die Geschwindigkeit ${d(fv)}`, d(fr) && `der Radius ${d(fr)}`].filter(Boolean);
+    return LV(mc4(`Wie ändert sich die Zentripetalkraft, wenn sich gleichzeitig ${parts.join(', ').replace(/, ([^,]*)$/, ' und $1')}?`, r, uniq(r, ['×' + fmt(fm * fv / fr), '×' + fmt(fm * fv * fv * fr), '×' + fmt(fm * fv * fv), '×' + fmt(tot * 2), '×' + fmt(tot / 2)]), `F = m·v²/r → ${fmt(fm)} · ${fmt(fv)}² / ${fmt(fr)} = ${fmt(tot)}.`), { lvl: 2 });
+  }
+  const m = pick([50, 60, 80]), v = pick([10, 15, 20]), dia = pick([10, 20, 40]), rad = dia / 2, F = m * v * v / rad, useKmh = mode === 2;
+  const r = U(F, 'N');
+  return LV(mc4(`Ein Achterbahnwagen fährt durch einen kreisförmigen Looping mit ${dia} m <b>Durchmesser</b>, oben mit ${useKmh ? fmt(v * 3.6) + ' km/h' : v + ' m/s'}. Wie groß ist die Zentripetalkraft auf eine ${m} kg schwere Person?`, r, uniq(r, [U(m * v * v / dia, 'N'), U(m * v / rad, 'N'), U(F * 2, 'N'), useKmh ? U(m * (v * 3.6) ** 2 / rad, 'N') : U(m * v * v, 'N'), U(v * v / rad, 'N')]), `${useKmh ? `${fmt(v * 3.6)} km/h / 3,6 = ${v} m/s. ` : ''}Radius = ${dia}/2 = ${rad} m. F = ${m} · ${v * v} / ${rad} = ${r}.`), { lvl: useKmh ? 3 : 2 });
+};
+PG.vector = () => {
+  const [a, b, c] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17]]), mode = rnd(0, 1);
+  if (mode === 0) { const r = U(c, 'N'); return mc4(`Zwei Hunde ziehen an einem Spielzeug: einer mit ${a} N nach Norden, der andere mit ${b} N nach Osten. Wie groß ist die resultierende Kraft?`, r, uniq(r, [U(a + b, 'N'), U(b - a, 'N'), U(a * b, 'N'), U((a + b) / 2, 'N')]), `Rechter Winkel → Pythagoras: √(${a * a} + ${b * b}) = ${c} N.`); }
+  const F1 = pick([10, 12, 20]), F2 = pick([4, 5, 6]), F3 = pick([2, 3, 4]), res = F1 - F2 - F3, r = U(res, 'N') + ' nach vorn';
+  return mc4(`Ein Schlitten wird mit ${F1} N nach vorn gezogen. Gleichzeitig bremsen Reibung mit ${F2} N und Gegenwind mit ${F3} N, beide genau entgegen der Fahrtrichtung. Wie groß ist die resultierende Kraft?`, r, uniq(r, [U(F1 + F2 + F3, 'N') + ' nach vorn', U(F1 - F2, 'N') + ' nach vorn', U(res, 'N') + ' nach hinten', U(F2 + F3, 'N') + ' nach hinten']), `Auf einer Linie: Gegenrichtung abziehen. ${F1} − ${F2} − ${F3} = ${res} N nach vorn.`);
+};
+PG.throw = () => {
+  if (Math.random() < .6) { const t = pick([2, 3, 4, 5]), h = 5 * t * t, v = pick([5, 10, 15, 20]), x = v * t, r = U(x, 'm'); return LV(mc4(`Von einer ${h} m hohen Klippe wird ein Stein waagerecht mit ${v} m/s weggeworfen. In welcher Entfernung vom Fuß der Klippe schlägt er auf (g = 10 m/s², ohne Luftwiderstand)?`, r, uniq(r, [U(v * h / 10, 'm'), U(h, 'm'), U(v * t * 2, 'm'), U(v * Math.sqrt(h), 'm'), U(x / 2, 'm')]), `Fallzeit nur aus der Höhe: ${h} = 5·t² → t = ${t} s. Weite = ${v} · ${t} = ${r}.`), { lvl: 2 }); }
+  const v = pick([10, 20, 30, 40]), h = v * v / 20, r = U(h, 'm');
+  return mc4(`Ein Ball wird mit ${v} m/s senkrecht nach oben geworfen. Welche Höhe erreicht er (g = 10 m/s², ohne Luftwiderstand)?`, r, uniq(r, [U(v * v / 10, 'm'), U(v, 'm'), U(v / 10, 'm'), U(h * 2, 'm'), U(v * v, 'm')]), `½·v² = g·h → h = ${v * v}/20 = ${r}. Steigzeit wäre ${v / 10} s.`);
+};
+const PQ = id => fromQuiz(PQUIZ[id]), PQA = id => fromQuiz(PQUIZ[id].filter(x => x.alt));
+const PSOURCES = {
+  'p-groessen': [{ label: 'km/h und m/s', gen: PG.kmh }, { label: 'Celsius und Kelvin', gen: PG.temp }, { label: 'Einheiten zerlegen', gen: PG.units }, { label: 'Rechnen mit Einheiten', gen: PG.unitTrick }, { label: 'Bogenmaß', gen: PG.rad }, { label: 'Wissensfragen', gen: PQ('p-groessen') }],
+  'p-bewegung': [{ label: 'Beschleunigen & Bremsen', gen: PG.accel }, { label: 'Freier Fall', gen: PG.fall }, { label: 'Impuls & Stöße', gen: PG.impulse, alt: 1 }, { label: 'Durchschnittsgeschwindigkeit', gen: PG.avg }, { label: 'Wissensfragen', gen: PQ('p-bewegung') }, { label: 'Altfragen-Wissen', gen: PQA('p-bewegung'), alt: 1, hide: 1 }],
+  'p-kraft': [{ label: 'F = m·a', gen: PG.force }, { label: 'Energie', gen: PG.energy }, { label: 'Leistung & Wirkungsgrad', gen: PG.power }, { label: 'Druck', gen: PG.pressure }, { label: 'Wissensfragen', gen: PQ('p-kraft') }],
+  'p-hebel': [{ label: 'Hebel & Drehmoment', gen: PG.lever }, { label: 'Flaschenzug', gen: PG.pulley, alt: 1 }, { label: 'Wissensfragen', gen: PQ('p-hebel') }, { label: 'Altfragen-Wissen', gen: PQA('p-hebel'), alt: 1, hide: 1 }],
+  'p-dichte': [{ label: 'Dichte, Auftrieb, Eintauchen', gen: PG.density }, { label: 'Wissensfragen', gen: PQ('p-dichte') }],
+  'p-kreis': [{ label: 'Zentripetalkraft', gen: PG.centri }, { label: 'Bogenmaß & Umdrehungen', gen: PG.rad, w: 0.5 }, { label: 'Wissensfragen', gen: PQ('p-kreis') }],
+  'p-vektor': [{ label: 'Kräfte addieren', gen: PG.vector }, { label: 'Würfe', gen: PG.throw, w: 0.6 }, { label: 'Wissensfragen', gen: PQ('p-vektor') }]
+};
+const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id);
+
 // ================= Werkzeuge =================
 function toolPSE(box, pairMode) {
   let A = null, B = null;
@@ -1737,7 +1891,7 @@ function statsView() {
     if (i % 2 === 1 || i === 13) svg += `<text x="${X + w / 2}" y="${H - 8}" class="ax" text-anchor="middle">${i === 13 ? 'heute' : wd(x.d)}</text>`;
   });
   svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/><text x="${W - 6}" y="${y(goal) - 5}" class="ax gl" text-anchor="end">Ziel ${goal} min</text></svg>`;
-  const chs = CHAPTERS.map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
+  const chs = CHAPTERS.concat(PCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
   const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
   view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
   <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
@@ -1795,10 +1949,11 @@ function standHTML() {
 // ================= Seiten =================
 function home() {
   $('#crumb').textContent = '';
-  const tiles = CHAPTERS.map(c => {
+  const tileOf = c => {
     const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
     return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
-  }).join('');
+  };
+  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join('');
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
   const tm = minsOf(TIME.days[dayStr()]);
@@ -1812,8 +1967,8 @@ function home() {
   const subj = store.get('subj', 'chemie');
   const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
-  const soon = { physik: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
-  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
+  const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Mechanik aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Als Nächstes: Schwingungen & Wellen, Elektrizität, Optik, Wärme, Atomphysik.</p>` : `<h1>${soon[subj][0]}</h1><div class="soon"><b>In Vorbereitung</b><p>${soon[subj][1]}</p></div>`;
   view.innerHTML = rtBlock + tmBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
@@ -1829,7 +1984,7 @@ const TOOLS = {
   bio: [['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = CHAPTERS.find(x => x.id === id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' ? {} : null); if (!c) return home();
+  const c = chInfo(id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }
@@ -1841,6 +1996,13 @@ function chapter(id) {
   }
   if (id === 'baukasten') {
     view.innerHTML = headerHTML + '<div id="bv"></div>'; builderView($('#bv')); return;
+  }
+  if (id === 'p-mix') {
+    view.innerHTML = headerHTML + '<p style="max-width:65ch">Physik-Aufgaben aus allen Kapiteln durcheinander, wie im Test. Altfragen-Themen kommen öfter.</p><div id="pm"></div>';
+    const byCh = Object.keys(PSOURCES).map(ch => ({ label: chInfo(ch).name, gen: () => { const s = pick(PSOURCES[ch]); const q = s.gen(); q.alt = q.alt || s.alt; return q; }, ch }));
+    const alts = []; Object.entries(PSOURCES).forEach(([ch, list]) => list.forEach(s => { if (s.alt) alts.push({ gen: s.gen, ch }); }));
+    byCh.push({ label: 'Altfragen Physik', gen: () => { const s = pick(alts); const q = s.gen(); q.alt = 1; q.ch = s.ch; return q; }, alt: 1, hide: 1, ch: 'p-mix' });
+    practice($('#pm'), byCh, 'p-mix'); return;
   }
   if (id === 'mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Aufgaben aus allen Kapiteln durcheinander – so wie im Test. Wähle oben ein Kapitel, wenn du gezielt üben willst.</p><div id="pm"></div>';
@@ -1858,7 +2020,7 @@ function chapter(id) {
     <section id="s-u"><h2>Üben</h2><div id="pr"></div></section>`;
   view.querySelector('nav.sec').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); $('#s-' + a.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   tools.forEach(([, fn], i) => fn($('#tool' + i)));
-  practice($('#pr'), SOURCES[id], id);
+  practice($('#pr'), SOURCES[id] || PSOURCES[id], id);
 }
 let curPage = (location.hash.slice(1) || 'start');
 function route() {
@@ -1879,5 +2041,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { PSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
