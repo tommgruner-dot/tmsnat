@@ -2225,11 +2225,30 @@ BG.hemm = () => {
   const [s, r] = pick(L);
   return mc4(`„${s}“ Zu welcher Hemmung passt die Aussage?`, r, ['kompetitiv', 'nicht-kompetitiv', 'beide', 'keine von beiden'], 'Kompetitiv: aktives Zentrum, Substrat verdrängt, v_max gleich. Nicht-kompetitiv: andere Stelle, v_max sinkt.');
 };
+BG.atmCalc = () => {
+  const m = rnd(0, 4);
+  if (m === 0) { const n = pick([0.5, 1, 2, 3, 5, 6, 10]), g = n * 180, ans = 2 * n; return mcU(`Wie viel Mol Pyruvat entstehen bei der Glykolyse von ${fmt(g)} g Glucose? (M = 180 g/mol)`, ans, 'mol', [n, ans * 2, g / 90 / 10, n * 3], `${fmt(g)} g : 180 g/mol = ${fmt(n)} mol Glucose. Jede Glucose → 2 Pyruvat → ${fmt(ans)} mol.`, 1); }
+  if (m === 1) { const n = pick([1, 2, 3, 5]), ery = Math.random() < 0.5, ans = ery ? 2 * n : 32 * n; return mcU(ery ? `Wie viel Mol ATP gewinnt ein Erythrozyt aus ${n} mol Glucose?` : `Wie viel Mol ATP gewinnt eine Leberzelle unter Sauerstoff aus ${n} mol Glucose höchstens (ca.)?`, ans, 'mol', ery ? [n, 4 * n, 32 * n, 36 * n] : [2 * n, 38 * n, 4 * n, 16 * n], ery ? 'Erythrozyten haben keine Mitochondrien → nur Glykolyse: 2 ATP pro Glucose.' : 'Aerob ca. 30–32 ATP pro Glucose (Prokaryoten 36–38).', 1); }
+  if (m === 2) { const n = pick([1, 2, 3, 4]), w = pick(['Citratzyklus', 'gesamte Zellatmung', 'Pyruvatdehydrogenase']), per = { 'Citratzyklus': 4, 'gesamte Zellatmung': 6, 'Pyruvatdehydrogenase': 2 }[w], ans = per * n; return mcU(`Wie viele CO₂-Moleküle entstehen aus ${n} Glucose-Molekül${n > 1 ? 'en' : ''} in der ${w === 'gesamte Zellatmung' ? 'gesamten Zellatmung' : w}?`, ans, '', [2 * n, 4 * n, 6 * n, n, 12 * n].filter(x => x !== ans), 'PDH: 1 CO₂ pro Pyruvat (2 pro Glucose). Citratzyklus: 2 pro Umlauf, 2 Umläufe (4 pro Glucose). Zusammen 6.', 1); }
+  if (m === 3) { const [nm, f, M] = pick([['Pyruvat', 'C₃H₃O₃⁻', 87], ['Brenztraubensäure', 'C₃H₄O₃', 88], ['Laktat', 'C₃H₅O₃⁻', 89], ['Milchsäure', 'C₃H₆O₃', 90], ['Glucose', 'C₆H₁₂O₆', 180]]); return mcU(`Wie groß ist die molare Masse von ${nm} (${f})? (C = 12, H = 1, O = 16)`, M, 'g/mol', [M - 30, M + 5, M - 20, M + 10, M * 2], `${f}: Atommassen addieren. Die Ladung ändert die Masse (praktisch) nicht.`, 1); }
+  const n = pick([1, 2, 3]), what = pick([['NADH', 10], ['FADH₂', 2], ['Elektronen', 24]]); return mcU(`Wie viele ${what[0]} werden aus ${n} Glucose für die Atmungskette bereitgestellt?`, what[1] * n, '', [what[1] * n * 2, 12 * n, 2 * n, 8 * n].filter(x => x !== what[1] * n), 'Pro Glucose: 10 NADH + 2 FADH₂ = 12 Transporter × 2 Elektronen = 24 Elektronen.', 1);
+};
+BG.atmOrt = () => {
+  const L = [['Glykolyse (Mensch)', 'Zytoplasma'], ['Citratzyklus (Mensch)', 'Mitochondrienmatrix'], ['Pyruvatdehydrogenase (Mensch)', 'Mitochondrienmatrix'], ['Atmungskette (Mensch)', 'innere Mitochondrienmembran'], ['Atmungskette (Bakterium)', 'Zellmembran'], ['Citratzyklus (Bakterium)', 'Zytoplasma'], ['Citratzyklus (Erythrozyt)', 'findet nicht statt'], ['Laktatbildung', 'Zytoplasma']];
+  const [s, r] = pick(L);
+  return mc4(`Wo findet das statt: ${s}?`, r, ['Zytoplasma', 'Mitochondrienmatrix', 'innere Mitochondrienmembran', 'äußere Mitochondrienmembran', 'Zellmembran', 'findet nicht statt'], 'Glykolyse im Zytoplasma, Citratzyklus und PDH in der Matrix, Atmungskette in der inneren Membran. Prokaryoten: Zytoplasma und Zellmembran. Erythrozyten: nur Glykolyse.');
+};
+BG.chromSet = () => {
+  const L = [['ein Spermium', ['22 Autosomen + X', '22 Autosomen + Y']], ['eine reife Eizelle', ['22 Autosomen + X']], ['eine weibliche Leberzelle in G1', ['44 Autosomen + XX']], ['eine männliche Nervenzelle', ['44 Autosomen + XY']], ['ein reifer Erythrozyt', ['keine Chromosomen']]];
+  const [c, r] = pick(L), right = pick(r);
+  return mc4(`Welche Chromosomenausstattung kann ${c} haben?`, right, ['22 Autosomen + X', '22 Autosomen + Y', '44 Autosomen + XX', '44 Autosomen + XY', '23 Autosomen + X', 'keine Chromosomen', '46 Autosomen + XY'].filter(x => !r.includes(x)), 'Keimzellen haploid: 22 + 1 Gonosom. Körperzellen diploid: 44 + XX/XY. Erythrozyten haben keinen Kern.');
+};
 const BSOURCES = {
-  'b-zelle': [{ label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
-  'b-teilung': [{ label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
+  'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
+  'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
+  'b-atmung': [{ label: 'Kurs: Rechnen (Pyruvat, ATP, CO₂)', gen: BG.atmCalc, alt: 1 }, { label: 'Wo läuft was ab?', gen: BG.atmOrt }, { label: 'Wissensfragen', gen: BQ('b-atmung') }, { label: 'Altfragen-Wissen', gen: BQA('b-atmung'), alt: 1, hide: 1 }],
   'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
-  'b-stoff': [{ label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
+  'b-stoff': [{ label: 'Kurs: ATP & Regulation', gen: fromQuiz(BQUIZ['b-stoff'].slice(11)), alt: 1 }, { label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
 };
 const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id);
 

@@ -264,3 +264,104 @@ window.BCARDS = {
     ['Energie bei ATP → ADP + Pᵢ?', 'ca. 30 kJ/mol (Hydrolyse), treibt gekoppelte endergone Reaktionen an']
   ]
 };
+
+// ===== Tag 2: Zellatmung (Textbook) + Kursaufgaben Cytologie und Stoffwechsel (eigene Formulierungen) =====
+window.BCHAPTERS.find(c => c.id === 'b-atmung').soon = 0;
+window.THEORY['b-atmung'] = [
+  ['Überblick', `<p>Die Zellatmung wandelt die chemische Energie der Nahrung in <b>ATP</b> um. Für den TMSnat zählt nur der Weg ab <b>Glucose</b>. Formal ist es eine Verbrennung: C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O, nur in vielen kleinen, kontrollierten Schritten.</p>
+    <table class="tbl"><tr><th>Schritt</th><th>Ort (Eukaryot)</th><th>ATP pro Glucose</th></tr>
+    <tr><td>Glykolyse</td><td><b>Zytoplasma</b> (als einziger Schritt)</td><td>2 (4 gebildet − 2 verbraucht)</td></tr>
+    <tr><td>Pyruvatdehydrogenase</td><td>Mitochondrienmatrix</td><td>0</td></tr>
+    <tr><td>Citratzyklus</td><td>Mitochondrienmatrix</td><td>2 (als GTP)</td></tr>
+    <tr><td>Atmungskette + ATP-Synthase</td><td>innere Mitochondrienmembran</td><td>ca. 26–28</td></tr></table>
+    <p>Gesamt: <b>ca. 30–32 ATP</b>. Glykolyse allein liefert also nur 2 von 32 ≈ <b>6 %</b>. Bei <b>Prokaryoten</b> ca. 36–38 ATP: Glykolyse und Citratzyklus im Zytoplasma, Atmungskette in der <b>Zellmembran</b> (Altfrage). Sie sparen sich den Transport von NADH ins Mitochondrium.</p>`],
+  ['Glykolyse', `<ul><li>Glucose + ATP → <b>Glucose-6-phosphat</b>. Die negative Phosphatgruppe macht Glucose so polar, dass sie die Zelle nicht mehr verlassen kann (Merke!).</li>
+    <li>Umbau zu Fructose-6-phosphat (Isomer, Summenformel gleich).</li><li>Zweites ATP: <b>Fructose-1,6-bisphosphat</b>.</li>
+    <li>Spaltung in zwei C₃-Teile → über Zwischenschritte <b>2 Pyruvat</b> (Anion der Brenztraubensäure). Dabei entstehen <b>4 ATP</b>: Ab Fructose-1,6-bisphosphat ist die Bilanz also <b>+4</b>, insgesamt <b>netto +2</b>.</li>
+    <li>H-Atome (bzw. Elektronen) gehen auf <b>NAD⁺</b> (Nicotinamidadenindinukleotid) → NADH + H⁺. „Elektronen“ und „Wasserstoff“ darf man hier gleichsetzen.</li></ul>`],
+  ['Aerob und anaerob', `<p><b>Mit O₂:</b> Pyruvat geht weiter in den Citratzyklus, NADH gibt seinen Wasserstoff in der Atmungskette an O₂ ab.</p>
+    <p><b>Ohne O₂:</b> NADH kann nichts abgeben, bald fehlt <b>NAD⁺</b>, und ohne NAD⁺ stoppt die Glykolyse. Lösung: Die H-Atome gehen auf Pyruvat → <b>Laktat</b> (Pyruvat wird reduziert, Ketogruppe → sekundäre Alkoholgruppe). So wird NAD⁺ regeneriert (Altfrage: <i>darum</i> stellt die Zelle um). Laktat geht ins Blut und kann wieder zu Pyruvat werden.</p>
+    <p><b>Erythrozyten</b> haben keine Mitochondrien → nur anaerobe Glykolyse: 2 ATP pro Glucose, kein Citratzyklus, keine Atmungskette.</p>
+    <p>Bei O₂-Mangel wird die Pyruvatdehydrogenase durch <b>Produkthemmung</b> gedrosselt (Acetyl-CoA und NADH stauen sich), nicht durch Sauerstoff direkt.</p>`],
+  ['Pyruvatdehydrogenase und Citratzyklus', `<p><b>Pyruvatdehydrogenase</b> (Enzymkomplex, Matrix): Pyruvat (C₃) → <b>CO₂</b> + Acetylrest (C₂), der auf Coenzym A geht = <b>Acetyl-CoA</b>; dabei NAD⁺ → NADH.</p>
+    <p><b>Citratzyklus</b> (Krebs-Zyklus, Mitochondrienmatrix): Acetyl (C₂) + Oxalacetat (C₄) → Citrat (C₆) → … → wieder Oxalacetat. Pro Umlauf: <b>2 CO₂</b>, mehrere NADH, ein <b>FADH₂</b>, ein <b>GTP</b> (≈ ATP).</p>
+    <p>Pro Glucose läuft er <b>zweimal</b> (2 Acetyl-CoA) → <b>4 CO₂</b> im Citratzyklus, zusammen mit der PDH <b>6 CO₂</b> pro Glucose. Namen der Zwischenprodukte muss man nicht können (Merkspruch: „Officer, can I keep selling sex for money?“).</p>`],
+  ['Atmungskette und ATP-Synthase', `<p>Ort: <b>innere Mitochondrienmembran</b>. Andere Namen: Endoxidation, Elektronentransportkette.</p>
+    <ul><li>4 Komplexe reichen die Elektronen von NADH und FADH₂ weiter, jeder folgende ist edler (höheres Redoxpotential). Die frei werdende Energie pumpt <b>H⁺ aktiv</b> aus der Matrix in den Intermembranraum.</li>
+    <li>Komplex IV: Elektronen + O₂ + H⁺ → <b>H₂O</b>.</li>
+    <li>Folge (Altfrage): Intermembranraum viel H⁺ und positiv, <b>Matrix stark negativ</b>.</li>
+    <li>Die H⁺ fließen <b>passiv</b>, getrieben von <b>chemischem und elektrischem Gradienten</b>, durch die <b>ATP-Synthase</b> zurück („Wasserrad“) → ADP + Pᵢ → ATP. Zusammen: <b>oxidative Phosphorylierung</b>.</li>
+    <li>Pro Glucose werden <b>24 Elektronen</b> transportiert (Altfrage): auf <b>10 NAD⁺ und 2 FAD</b>, je 2 Elektronen.</li>
+    <li>Fette und Proteine werden zu Acetyl-CoA zerlegt und eingeschleust. Fließen H⁺ ohne ATP-Synthase zurück, entsteht Wärme (braunes Fett bei Säuglingen).</li></ul>`]
+];
+window.BCARDS['b-atmung'] = [
+  ['Wo findet die Glykolyse statt?', 'Im Zytoplasma (als einziger Schritt der Zellatmung)'],
+  ['ATP-Bilanz der Glykolyse?', '2 verbraucht, 4 gebildet → netto 2 ATP pro Glucose; ab Fructose-1,6-bisphosphat +4'],
+  ['Warum wird Glucose zu Glucose-6-phosphat?', 'Die geladene Phosphatgruppe hält Glucose in der Zelle (kann nicht mehr hinaus)'],
+  ['Produkt der Glykolyse?', '2 Pyruvat (Anion der Brenztraubensäure, C₃) + 2 NADH'],
+  ['Was ist NAD⁺?', 'Elektronen-/Wasserstoff-Transporter (Nicotinamidadenindinukleotid) → NADH + H⁺'],
+  ['Altfrage: Warum anaerobe Glykolyse bei O₂-Mangel?', 'NAD⁺ muss regeneriert werden: H geht auf Pyruvat → Laktat'],
+  ['Laktat?', 'Reduziertes Pyruvat; entsteht ohne O₂, geht ins Blut, reversibel'],
+  ['ATP der Erythrozyten?', 'Nur anaerobe Glykolyse (keine Mitochondrien): 2 ATP pro Glucose'],
+  ['Pyruvatdehydrogenase?', 'Matrix: Pyruvat → CO₂ + Acetyl-CoA, NAD⁺ → NADH; bei O₂-Mangel per Produkthemmung gedrosselt'],
+  ['Wo läuft der Citratzyklus?', 'Mitochondrienmatrix (Prokaryoten: Zytoplasma)'],
+  ['Altfrage: CO₂ pro Glucose im Citratzyklus?', '4 (2 pro Umlauf, 2 Umläufe); mit PDH insgesamt 6'],
+  ['Was liefert ein Citratzyklus-Umlauf?', '2 CO₂, NADH, 1 FADH₂, 1 GTP (≈ ATP)'],
+  ['Wo läuft die Atmungskette?', 'Innere Mitochondrienmembran; Altfrage: bei Prokaryoten in der Zellmembran'],
+  ['Was passiert in Komplex IV?', 'Elektronen + O₂ + H⁺ → Wasser'],
+  ['Altfrage: Ladung der Mitochondrienmatrix?', 'Stark negativ (H⁺ werden in den Intermembranraum gepumpt)'],
+  ['Wie kommen H⁺ zurück in die Matrix?', 'Passiv durch die ATP-Synthase, getrieben von chemischem und elektrischem Gradienten'],
+  ['Oxidative Phosphorylierung?', 'Atmungskette + ATP-Synthase'],
+  ['Altfrage: Elektronen pro Glucose?', '24, auf 10 NAD⁺ und 2 FAD'],
+  ['ATP pro Glucose gesamt?', 'Eukaryoten ca. 30–32, Prokaryoten ca. 36–38'],
+  ['Anteil der Glykolyse an der Gesamtausbeute?', '2 von 32 ≈ 6 %']
+];
+window.BQUIZ['b-atmung'] = [
+  { q: 'Wie viele CO₂-Moleküle entstehen pro Glucose allein im Citratzyklus?', o: ['4', '2', '6', '1', '3'], a: 0, e: '2 pro Umlauf, 2 Umläufe pro Glucose. Die 2 CO₂ der Pyruvatdehydrogenase zählen nicht zum Citratzyklus.', alt: 1 },
+  { q: 'Wo läuft in einem Erythrozyten der Citratzyklus ab?', o: ['Nirgends, Erythrozyten haben keinen Citratzyklus', 'Im Zytosol', 'In den Mitochondrien', 'Am endoplasmatischen Retikulum', 'In den Ribosomen'], a: 0, e: 'Ohne Mitochondrien nur anaerobe Glykolyse.' },
+  { q: 'Welche Zuordnung stimmt für Eukaryoten?', o: ['Glykolyse im Zytoplasma, Citratzyklus in der Matrix, Atmungskette in der inneren Mitochondrienmembran', 'Alle drei im Mitochondrium', 'Glykolyse und Citratzyklus im Zytoplasma, Atmungskette im Mitochondrium', 'Citratzyklus im Zytoplasma, Atmungskette in der äußeren Membran', 'Glykolyse in der Matrix, Atmungskette im Zytoplasma'], a: 0, e: 'Nur die Glykolyse liegt außerhalb des Mitochondriums.' },
+  { q: 'Warum stellt eine Zelle bei O₂-Mangel auf anaerobe Glykolyse (Laktat) um?', o: ['Weil NAD⁺ sonst nicht regeneriert werden kann', 'Damit mehr O₂ für die Atmungskette bleibt', 'Weil ohne O₂ in der Glykolyse kein CO₂ entsteht', 'Um weniger Laktat zu bilden', 'Weil Laktat mehr ATP liefert'], a: 0, e: 'Ohne NAD⁺ stoppt die Glykolyse. Die H-Atome gehen deshalb auf Pyruvat.', alt: 1 },
+  { q: 'Wie gelangen H⁺-Ionen aus dem Intermembranraum zurück in die Mitochondrienmatrix?', o: ['Passiv, getrieben von elektrischem und chemischem Gradienten (durch die ATP-Synthase)', 'Aktiv durch eine Protonenpumpe', 'Aktiv durch die Na⁺/K⁺-Pumpe', 'Passiv nur durch die elektrische Triebkraft, gegen die chemische', 'Sekundär aktiv im Austausch gegen K⁺'], a: 0, e: 'Außen viel H⁺ und positiv, innen wenig H⁺ und negativ: beide Kräfte zeigen nach innen.' },
+  { q: 'Wo liegt die Atmungskette bei Prokaryoten?', o: ['In der Zellmembran', 'In den Mitochondrien', 'Im Zytoplasma', 'In der Mureinschicht', 'Prokaryoten haben keine Atmungskette'], a: 0, e: 'Kein Mitochondrium, darum übernimmt die Zellmembran die Rolle der inneren Mitochondrienmembran.', alt: 1 },
+  { q: 'Wie lautet die ATP-Bilanz der Glykolyse ab Fructose-1,6-bisphosphat bis Pyruvat (pro Glucose)?', o: ['+4', '+2', '−2', '0', '+32'], a: 0, e: 'Die 2 verbrauchten ATP liegen davor (Glucose → Fructose-1,6-bisphosphat). Gesamt netto +2.' },
+  { q: 'Welchen Anteil der gesamten ATP-Ausbeute aus Glucose liefert die Glykolyse ungefähr?', o: ['ca. 6 %', 'ca. 33 %', 'ca. 50 %', 'ca. 12,5 %', 'ca. 1 %'], a: 0, e: '2 von ca. 32 ATP = 6,25 %.' },
+  { q: 'Wie ist die Ladung der Mitochondrienmatrix gegenüber dem Intermembranraum?', o: ['Stark negativ', 'Stark positiv', 'Neutral', 'Wechselnd mit dem Zellzyklus'], a: 0, e: 'Die Atmungskette pumpt H⁺ nach außen.', alt: 1 },
+  { q: 'Wie viele Elektronen übertragen die Transporter pro Glucose zur Atmungskette?', o: ['24', '12', '10', '2', '32'], a: 0, e: '10 NADH + 2 FADH₂, je 2 Elektronen.', alt: 1 },
+  { q: 'Wie wird die Pyruvatdehydrogenase bei O₂-Mangel gedrosselt?', o: ['Durch Produkthemmung (Acetyl-CoA, NADH stauen sich)', 'Sauerstoff aktiviert sie direkt', 'Sie wird abgebaut', 'Durch Laktat als kompetitiven Hemmstoff'], a: 0, e: 'Klassische Produkthemmung, keine direkte Beteiligung von O₂.', alt: 1 },
+  { q: 'Wofür steht NAD⁺?', o: ['Nicotinamidadenindinukleotid', 'Natrium-Adenosin-Diphosphat', 'Nukleinsäure-Desoxyribose', 'Nitrat-Adenin-Dimer'], a: 0, e: 'Hat in einer Altfrage geholfen: das ist der Elektronentransporter.', alt: 1 },
+  { q: 'Was macht die Glucose-6-phosphat-Bildung direkt nach dem Eintritt in die Zelle?', o: ['Sie hält Glucose in der Zelle', 'Sie gewinnt 2 ATP', 'Sie spaltet Glucose in zwei Teile', 'Sie setzt CO₂ frei'], a: 0, e: 'Phosphat macht Glucose zu polar für Membran und Glucosekanäle.' }
+];
+// Kursaufgaben-Stil Cytologie (eigene Formulierungen)
+window.BQUIZ['b-zelle'].push(
+  { q: 'Worin unterscheiden sich die Chromosomen von Pro- und Eukaryoten am ehesten?', o: ['Prokaryoten haben keine Telomere (ringförmige DNA ohne Enden)', 'Sie bestehen aus Nukleotiden mit anderen Basen', 'Prokaryoten-Chromosomen bestehen aus 70S-Einheiten', 'Das Prokaryoten-Chromosom hat eine einfache Kernmembran', 'Keine der genannten Antworten'], a: 0, e: 'Ringförmige DNA hat keine Enden, also keine Telomere. 70S betrifft Ribosomen, eine Kernmembran gibt es gar nicht.', alt: 1 },
+  { q: 'Warum schrumpfen Erythrozyten in konzentriertem Salzwasser?', o: ['Wasser strömt aus den Zellen heraus (Osmose)', 'Salz dringt ein und verdrängt Hämoglobin', 'Salz spaltet das Zellwasser in H₂ und O₂', 'Sie nehmen Wasser auf, platzen und fallen zusammen', 'Dipol-Wechselwirkungen mit den Phosphatköpfen'], a: 0, e: 'Hypertone Umgebung → Wasser folgt dem Konzentrationsgefälle nach außen.', alt: 1 },
+  { q: 'Welche Zelle besitzt keinen Zellkern?', o: ['Erythrozyt', 'Herzmuskelzelle', 'Nervenzelle', 'Polkörperchen', 'Spermium'], a: 0, e: 'Rote Blutkörperchen stoßen Kern und Organellen bei der Reifung aus.', alt: 1, lvl: 2 },
+  { q: 'Wo kommt Murein vor?', o: ['In der Zellwand von Bakterien', 'In der Zellwand menschlicher Zellen', 'In Erythrozyten', 'Im Zellkern', 'In Neuronen'], a: 0, e: 'Menschliche Zellen haben gar keine Zellwand.', alt: 1, lvl: 2 },
+  { q: 'Was gilt für Pilze UND Pflanzen?', o: ['Ihre Membranen enthalten kein Cholesterin', 'Sie sind Prokaryoten', 'Beide sind autotroph', 'Beide sind heterotroph', 'Beide haben Zellwände aus Cellulose'], a: 0, e: 'Pflanzen autotroph, Pilze heterotroph; Zellwand Cellulose bzw. Chitin. Gemeinsam: kein Cholesterin.', alt: 1, lvl: 2 },
+  { q: 'Penicillin (ein β-Laktam) schadet dem Menschen selbst in hoher Dosis kaum. Warum?', o: ['Das gehemmte Enzym (Zellwand-Aufbau) gibt es in menschlichen Zellen nicht', 'Menschen sind evolutionär resistent geworden', 'Die Leber inaktiviert Penicillin sofort', 'Penicillin wird durch Bakterien inaktiviert', 'In kleinen Zellen reichert es sich stärker an'], a: 0, e: 'β-Laktame hemmen den Mureinaufbau der Bakterienzellwand. Menschen haben keine Zellwand.', alt: 1 },
+  { q: 'Über welche Bindung hängt die Phosphatgruppe am Glycerin eines Phospholipids?', o: ['Esterbindung', 'Säureanhydridbindung', 'Etherbindung', 'Säureamidbindung', 'Peptidbindung'], a: 0, e: 'Säure (Phosphorsäure) + Alkohol (Glycerin) → Ester. Säureanhydrid gibt es zwischen zwei Phosphaten (ATP).' },
+  { q: 'Was bedeutet Konjugation in der Biologie?', o: ['Übertragung genetischer Information von einer Zelle auf eine andere', 'Bildung von Geschlechtszellen', 'Einstülpen der Membran bei der Endozytose', 'Aufnahme eines Endosymbionten', 'Vervielfältigung von DNA in der PCR'], a: 0, e: 'Bei Bakterien: Plasmid-Übertragung über einen Pilus.' },
+  { q: 'Was nutzen Bakterien NICHT, um Erbinformation auszutauschen oder zu erweitern?', o: ['Meiose', 'Konjugation', 'Transformation', 'Transduktion'], a: 0, e: 'Meiose gibt es nur bei Eukaryoten. Die anderen drei sind parasexuelle Vorgänge.' }
+);
+window.BQUIZ['b-teilung'].push(
+  { q: 'Welche Zelle kann genau 22 Autosomen und ein X-Chromosom enthalten?', o: ['Ein Spermium', 'Eine weibliche Nervenzelle', 'Eine weibliche Leberzelle nach der Mitose', 'Ein weiblicher Embryo', 'Keine der genannten Antworten'], a: 0, e: 'Haploide Keimzellen: 22 + X (Spermium oder Eizelle) bzw. 22 + Y. Körperzellen haben 44 + XX oder 44 + XY.' },
+  { q: 'In welcher Mitosephase bildet sich der Spindelapparat?', o: ['Prophase', 'Metaphase', 'Anaphase', 'Telophase', 'Interphase'], a: 0, e: 'Die Zentrosomen wandern zu den Polen und bauen die Spindel auf.' },
+  { q: 'Wie viele Chromosomen hat eine menschliche Leberzelle direkt nach der Mitose?', o: ['46', '23', '92', '44', '22'], a: 0, e: 'Mitose erhält den Chromosomensatz (2n 2C).' },
+  { q: 'Wie viele Keimzellen entstehen bei der Meiose einer männlichen Urkeimzelle MEHR als bei einer weiblichen?', o: ['3', '0', '1', '2', '4'], a: 0, e: 'Mann: 4 Spermien. Frau: 1 Eizelle + 3 Polkörperchen. Differenz 3.', alt: 1 },
+  { q: 'Ursamenzelle nach der ersten meiotischen Teilung: Welche Angabe zu Ploidie und DNA-Gehalt stimmt?', o: ['1n 2C', '1n 1C', '2n 1C', '2n 4C', '4n 4C'], a: 0, e: 'Meiose I trennt die Homologen: haploid, aber jedes Chromosom noch mit 2 Chromatiden.', alt: 1 },
+  { q: 'Was ist Crossing-over?', o: ['Austausch von Abschnitten zwischen homologen Chromosomen', 'Fehlverteilung der Chromosomen in der Meiose', 'Überkreuzung von Schwesterchromatiden', 'Kreuzung heterozygoter Organismen', 'Translokation von p-Armen'], a: 0, e: 'In der Prophase I, zwischen den Homologen (nicht den identischen Schwesterchromatiden).' },
+  { q: 'In welcher Reihenfolge läuft der Zellzyklus?', o: ['G1, S, G2, M', 'G1, G2, S, M', 'G1, S, M, G2', 'G1, M, G2, S', 'S, G1, G2, M'], a: 0, e: 'Interphase = G1 + S + G2, dann M-Phase.' },
+  { q: 'Wann liegt die DNA am ehesten als Euchromatin vor?', o: ['In der G0-Phase', 'In der Metaphase', 'In der Anaphase', 'In der Prophase', 'In der M-Phase allgemein'], a: 0, e: 'Euchromatin = locker, Arbeitsform. In der Mitose ist die DNA kondensiert.' },
+  { q: 'In welchem Zustand sind Chromosomen im Karyogramm meist abgebildet?', o: ['2n 4C', '1n 1C', '1n 2C', '2n 2C', '4n 4C'], a: 0, e: 'Aufnahme in der Metaphase: alle 46 Chromosomen verdoppelt (Zwei-Chromatid-Chromosomen).' },
+  { q: 'Wie ändert sich der Kernzustand einer Leberzelle von G1 nach G2?', o: ['2n 2C → 2n 4C', '1n 2C → 2n 2C', '2n 2C → 4n 4C', '2n 2C → 1n 1C', 'bleibt 2n 2C'], a: 0, e: 'In der S-Phase wird die DNA verdoppelt, die Ploidie bleibt.' },
+  { q: 'Wie viele Kombinationen gibt es für die Chromosomen einer Zelle nach der Meiose I (Mensch, ohne Crossing-over)?', o: ['2²³', '23²', '2 · 23', '23²³', '2⁴⁶'], a: 0, e: '23 Paare, je 2 Möglichkeiten: 2²³ ≈ 8,4 Millionen.' }
+);
+window.BQUIZ['b-viren'].push(
+  { q: 'Was sind Reverse-Transkriptase-Hemmer?', o: ['Medikamente, die das Umschreiben von Virus-RNA in DNA hemmen', 'Proteine, die in der PCR RNA-Bildung unterdrücken', 'Medikamente gegen die Bildung von Anticodons', 'Proteine, die Proteine in mRNA umschreiben', 'Keine der genannten Antworten'], a: 0, e: 'Wichtige HIV-Medikamente.', alt: 1 }
+);
+window.BQUIZ['b-stoff'].push(
+  { q: 'Warum koppelt der Körper manche Reaktionen an die Spaltung von ATP?', o: ['Weil sie endergon sind und allein nicht ablaufen würden', 'Um die Aktivierungsenergie zu senken', 'Um sie zu beschleunigen', 'Um die Energie aus ADP zu nutzen', 'Um sie langsamer ablaufen zu lassen'], a: 0, e: 'ATP-Hydrolyse ist stark exergon (≈ −30 kJ/mol) und „bezahlt“ die endergone Reaktion. Aktivierungsenergie senken nur Enzyme.', alt: 1 },
+  { q: 'Eine Kinase hängt Phosphat an ein Molekül. Woher kommt die nötige Energie?', o: ['Aus der Hydrolyse von ATP', 'Aus der Senkung der Aktivierungsenergie', 'Die Esterbildung ist von selbst exergon', 'Aus einer Abnahme der Entropie', 'Aus direkter Kopplung an die Atmungskette'], a: 0, e: 'ATP → ADP + Pᵢ liefert Energie und das Phosphat.', alt: 1 },
+  { q: 'Ein Protein bindet einige hundert Basen hinter einem Promotor, danach sinkt die Transkription des Gens. Was ist die Bindungsstelle?', o: ['Silencer', 'Enhancer', 'Repressor', 'Operon', 'Operator'], a: 0, e: 'Silencer = DNA-Abschnitt, der die Transkription senkt. Der Repressor ist ein Protein, keine Bindungsstelle; Operon/Operator gibt es bei Bakterien.', alt: 1 },
+  { q: 'Welches Enzym phosphoryliert Proteine?', o: ['Kinase', 'Phosphatase', 'Phosphorylase', 'Cyclase', 'Polymerase'], a: 0, e: 'Phosphatasen nehmen das Phosphat wieder ab.' }
+);
