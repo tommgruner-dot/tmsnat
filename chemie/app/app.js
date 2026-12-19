@@ -1652,6 +1652,7 @@ CARDS.saeure = [
   ...ANIONS.map(a => [`Formel von <b>${a[0]}</b>?`, a[1]])
 ];
 CARDS.redox = [
+  ['Verzinktes Stahlblech wird zerkratzt. Was passiert und warum?', 'Zink ist unedler (−0,76 V) als Eisen (−0,44 V) und wird oxidiert: Zn → Zn²⁺ + 2 e⁻. Die Elektronen fließen durch das Eisen zum Sauerstoff: O₂ + 2 H₂O + 4 e⁻ → 4 OH⁻. Das Eisen bleibt geschützt (Zink = Opferanode).<span class="cexp">Merkhilfe: Oxidation = Elektronenabgabe, Reduktion = Elektronenaufnahme. Das unedlere Metall opfert sich. Gegenbeispiel Weißblech (Zinn, edler als Eisen): Dort rostet das Eisen an der Kratzstelle sogar schneller.</span>'],
   ['Oxidation?', 'Elektronenabgabe, Oxidationszahl steigt'], ['Reduktion?', 'Elektronenaufnahme, Oxidationszahl sinkt'], ['Oxidationsmittel …', 'wird selbst reduziert'], ['Reduktionsmittel …', 'wird selbst oxidiert'],
   ['Hydrierung (H₂-Aufnahme) ist …', 'eine Reduktion'], ['Dehydrierung (H₂-Abgabe) ist …', 'eine Oxidation'], ['F, O, H, Alkali, Erdalkali?', 'F −I · O −II (Peroxid −I) · H +I (Metallhydrid −I) · Alkali +I · Erdalkali +II'],
   ['Zink- oder Eisenblech in Cu²⁺-Lösung?', 'Kupferüberzug, Zn bzw. Fe geht in Lösung'], ['Kupferblech in Zn²⁺-Lösung?', 'nichts passiert'], ['Anode / Kathode?', 'Anode = Oxidation, Kathode = Reduktion'],
