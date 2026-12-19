@@ -378,6 +378,9 @@ function kartenView() {
   };
 }
 
+// Countdown pro Aufgabe wie im TMSnat (60 min für 40 Fragen ≈ 1:30)
+const Q_TIME = 90; let cdT = null, cdStart = 0;
+const mmss = sec => { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 function practice(el, sources, chap) {
   let cur = null, srcIdx = -1, done = false, streak = 0, ast = {};
   el.innerHTML = `<div class="chips"></div><div class="qwrap"></div>`;
@@ -396,12 +399,16 @@ function practice(el, sources, chap) {
     if (q.type === 'mc') body = `<div class="opts">${q.o.map((t, i) => `<button data-o="${i}"><span class="abc">${'ABCDE'[i]}</span>${t}</button>`).join('')}</div>`;
     else if (q.type === 'num') body = `<form class="numin"><input type="text" inputmode="decimal" id="ans-${chap}" autocomplete="off" aria-label="Antwort" placeholder="Zahl"><span>${q.unit || ''}</span><button class="btn p">Prüfen</button></form><p class="muted">Komma oder Punkt; Zehnerpotenz als 1e-3 oder 10^-3.</p>`;
     else if (q.type === 'coef') body = `<form><div class="coef">${q.sp.map((s, i) => (i === q.left ? '<span>→</span>' : i ? '<span>+</span>' : '') + `<input type="text" inputmode="numeric" data-k="${i}" aria-label="Koeffizient ${i + 1}" value=""><span>${s}</span>`).join('')}</div><p class="muted">Leeres Feld zählt als 1.</p><button class="btn p">Prüfen</button></form>`;
-    wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span><button class="chip tmode">${store.get('typeIn', false) ? 'Modus: selbst eintippen' : 'Modus: 5 Antworten wie im Test'}</button></div>
+    wrap.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="score">${st.n ? `${st.r} von ${st.n} richtig` : 'Noch keine Aufgabe gelöst'}${streak > 1 ? ` · ${streak} in Folge` : ''}</span><span class="cdown" role="timer" aria-label="Restzeit für diese Aufgabe">1:30</span></div>
+      <div class="row" style="margin:-2px 0 6px"><button class="chip tmode">${store.get('typeIn', false) ? 'Modus: selbst eintippen' : 'Modus: 5 Antworten wie im Test'}</button></div>
       ${q.lvl ? `<span class="lvbadge l${q.lvl}">Schwierigkeit ${q.lvl}</span>` : ''}${q.alt ? '<span class="altbadge">Altfragen-Thema</span>' : ''}${q.rep ? '<span class="altbadge repbadge">Wiederholung: letztes Mal falsch</span>' : ''}${q.svg ? `<div class="molwrap" style="margin:8px 0">${q.svg}</div>` : ''}<div class="q">${q.q}</div>${body}<div class="fbw"></div></div>`;
     const card = $('.qcard', wrap);
     card.addEventListener('click', e => { if (e.target.closest('.tmode')) { store.set('typeIn', !store.get('typeIn', false)); toast(store.get('typeIn', false) ? 'Rechenaufgaben: Ergebnis selbst eintippen' : 'Rechenaufgaben: 5 Antworten wie im TMSnat'); next(); return; } const b = e.target.closest('[data-o]'); if (b && !done) answer(+b.dataset.o); });
     const f = $('form', card); if (f) f.addEventListener('submit', e => { e.preventDefault(); if (!done) answer(); });
     ast = {}; attachAsk(card, () => cur, () => ast);
+    clearInterval(cdT); cdStart = Date.now(); const cd = $('.cdown', card);
+    const tick = () => { if (!cd.isConnected) return clearInterval(cdT); const left = Q_TIME - (Date.now() - cdStart) / 1000; cd.textContent = left >= 0 ? mmss(left) : '+' + mmss(-left); cd.classList.toggle('warn', left <= 20 && left > 0); cd.classList.toggle('over', left <= 0); };
+    tick(); cdT = setInterval(tick, 250);
   }
   function answer(o) {
     const q = cur; let ok;
@@ -414,8 +421,9 @@ function practice(el, sources, chap) {
       const g = v.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; });
       if (ok && g > 1) q.sol = 'Stimmt – aber kürze noch durch ' + g + '. ' + q.sol;
     }
+    clearInterval(cdT); const used = (Date.now() - cdStart) / 1000; const cdx = $('.cdown', wrap); if (cdx) { cdx.textContent = mmss(used); cdx.classList.add('stop'); }
     done = true; addStat(q.ch, ok, q.alt); srUpdate(q._k, ok); srUpdate(q._ik, ok); streak = ok ? streak + 1 : 0; ast.answered = true; ast.ok = ok; ast.picked = o;
-    $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
+    $('.fbw', wrap).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'} <span class="tused">${mmss(used)} min${used > Q_TIME ? ' · über 1:30' : ''}</span></b>${q.type === 'num' ? `Lösung: <b>${fmt(q.ans, 4)} ${q.unit || ''}</b><br>` : ''}${q.type === 'coef' ? `Lösung: <b>${q.c.join(' : ')}</b><br>` : ''}${q.sol || ''}</div><div class="row" style="margin-top:10px"><button class="btn a nx">Nächste Aufgabe</button></div>`;
     $('.nx', wrap).addEventListener('click', next);
     $('.nx', wrap).focus({ preventScroll: true });
   }

@@ -236,3 +236,8 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .lvnum{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--c2) 18%,transparent);white-space:nowrap}
 .lvup{margin-top:10px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--c2) 16%,transparent);border:1px solid var(--c2)}
 .lvup.down{background:var(--card);border-color:var(--line)}
+.cdown{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;padding:3px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.cdown.warn{border-color:#e8a317;color:#b07500}
+.cdown.over{background:#d33;border-color:#d33;color:#fff}
+.cdown.stop{opacity:.7}
+.tused{font-weight:500;font-size:13px;opacity:.75;margin-left:6px}
