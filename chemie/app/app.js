@@ -2243,10 +2243,19 @@ BG.chromSet = () => {
   const [c, r] = pick(L), right = pick(r);
   return mc4(`Welche Chromosomenausstattung kann ${c} haben?`, right, ['22 Autosomen + X', '22 Autosomen + Y', '44 Autosomen + XX', '44 Autosomen + XY', '23 Autosomen + X', 'keine Chromosomen', '46 Autosomen + XY'].filter(x => !r.includes(x)), 'Keimzellen haploid: 22 + 1 Gonosom. Körperzellen diploid: 44 + XX/XY. Erythrozyten haben keinen Kern.');
 };
+BG.apPhase = () => {
+  const L = [['Na⁺-Einstrom über spannungsgesteuerte Kanäle', 'Depolarisation'], ['K⁺-Ausstrom über spannungsgesteuerte Kanäle', 'Repolarisation'], ['Membran kurz negativer als in Ruhe', 'Hyperpolarisation'], ['Membran fast nur für K⁺ durchlässig, ca. −70 mV', 'Ruhepotenzial'], ['Kein AP auslösbar, egal wie stark der Reiz', 'absolute Refraktärzeit'], ['AP nur mit stärkerem Reiz als normal', 'relative Refraktärzeit']];
+  const [d, r] = pick(L);
+  if (Math.random() < 0.5) return mc4(`Welche Phase oder welcher Zustand passt? „${d}“`, r, L.map(x => x[1]), 'Ruhe (K⁺) → Schwelle → Depolarisation (Na⁺ rein) → Repolarisation (K⁺ raus) → Hyperpolarisation; Refraktärzeit, weil Na⁺-Kanäle erst wieder bereit werden müssen.');
+  const I = [['Na⁺-Einstrom', 'positiver (Depolarisation)'], ['K⁺-Ausstrom', 'negativer'], ['Cl⁻-Einstrom', 'negativer'], ['Ca²⁺-Einstrom', 'positiver (Depolarisation)'], ['Cl⁻-Ausstrom', 'positiver (Depolarisation)'], ['K⁺-Einstrom', 'positiver (Depolarisation)']];
+  const [ion, eff] = pick(I);
+  return mc4(`Wie verändert ein ${ion} das Membranpotenzial der Zelle?`, eff, ['positiver (Depolarisation)', 'negativer', 'gar nicht', 'erst positiver, dann sofort negativer'], 'Positive Ladung hinein oder negative hinaus → positiver. Positive hinaus oder negative hinein → negativer.');
+};
 const BSOURCES = {
   'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
   'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
   'b-atmung': [{ label: 'Kurs: Rechnen (Pyruvat, ATP, CO₂)', gen: BG.atmCalc, alt: 1 }, { label: 'Wo läuft was ab?', gen: BG.atmOrt }, { label: 'Wissensfragen', gen: BQ('b-atmung') }, { label: 'Altfragen-Wissen', gen: BQA('b-atmung'), alt: 1, hide: 1 }],
+  'b-sinne': [{ label: 'Kurs: Nerven & Hormone', gen: fromQuiz(BQUIZ['b-sinne'].slice(0, 8)), alt: 1 }, { label: 'Ionen & Phasen', gen: BG.apPhase }, { label: 'Wissensfragen', gen: BQ('b-sinne') }, { label: 'Altfragen-Wissen', gen: BQA('b-sinne'), alt: 1, hide: 1 }],
   'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
   'b-stoff': [{ label: 'Kurs: ATP & Regulation', gen: fromQuiz(BQUIZ['b-stoff'].slice(11)), alt: 1 }, { label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
 };

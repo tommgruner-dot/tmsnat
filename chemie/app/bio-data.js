@@ -365,3 +365,80 @@ window.BQUIZ['b-stoff'].push(
   { q: 'Ein Protein bindet einige hundert Basen hinter einem Promotor, danach sinkt die Transkription des Gens. Was ist die Bindungsstelle?', o: ['Silencer', 'Enhancer', 'Repressor', 'Operon', 'Operator'], a: 0, e: 'Silencer = DNA-Abschnitt, der die Transkription senkt. Der Repressor ist ein Protein, keine Bindungsstelle; Operon/Operator gibt es bei Bakterien.', alt: 1 },
   { q: 'Welches Enzym phosphoryliert Proteine?', o: ['Kinase', 'Phosphatase', 'Phosphorylase', 'Cyclase', 'Polymerase'], a: 0, e: 'Phosphatasen nehmen das Phosphat wieder ab.' }
 );
+
+// ===== Tag 3: Prinzipien der Signalweitergabe (Textbook) + passende Kursaufgaben =====
+window.BCHAPTERS.find(c => c.id === 'b-sinne').soon = 0;
+window.BCHAPTERS.find(c => c.id === 'b-sinne').short = 'Hormone, Ruhe- und Aktionspotenzial, Synapse (Auge und Ohr folgen)';
+window.THEORY['b-sinne'] = [
+  ['Hormone: Peptid vs. Steroid', `<p>Hormone sind Botenstoffe, von spezialisierten Zellen meist ins Blut abgegeben. Schon kleinste Mengen wirken, meist über die <b>Transkription</b> (welche Proteine mehr oder weniger gebildet werden).</p>
+    <table class="tbl"><tr><th></th><th>Peptidhormone</th><th>Steroidhormone</th></tr>
+    <tr><td>Bausteine</td><td>Aminosäuren</td><td>Steroid-Ringgerüst, meist aus Cholesterin (Testosteron, Östrogen, Cortisol)</td></tr>
+    <tr><td>Löslichkeit</td><td>wasserlöslich, nicht fettlöslich</td><td>fettlöslich, schlecht wasserlöslich (Transportproteine im Blut)</td></tr>
+    <tr><td>Rezeptor</td><td><b>außen</b> an der Membran</td><td><b>in der Zelle</b> (Zytoplasma), wandert mit dem Hormon in den Kern</td></tr>
+    <tr><td>Weiterleitung</td><td>über <b>Second Messenger</b> (z. B. Ca²⁺ aus dem glatten ER, cAMP); das Hormon ist der First Messenger</td><td>direkt, kein Second Messenger</td></tr>
+    <tr><td>Wirkdauer</td><td>kürzer</td><td>meist länger</td></tr></table>
+    <p><b>Altfrage:</b> Second Messenger braucht man bei der intrazellulären Signalweiterleitung von <b>Peptidhormonen</b>.</p>`],
+  ['Hypothalamus-Hypophysen-Achse', `<p>Hypothalamus (Gehirn) → Hormon → <b>Hypophyse</b> (Hirnanhangsdrüse) → Hormon → Zielorgan → eigentliches Hormon. Beispiele (nicht auswendig): TRH → TSH → Schilddrüsenhormone; CRH → ACTH → Cortisol (Nebenniere); ebenso Sexualhormone (Eierstöcke, Hoden).</p>
+    <p>Das Endhormon hemmt Hypophyse und Hypothalamus: <b>negative Rückkopplung</b>.</p>`],
+  ['Ruhemembranpotenzial', `<p>Innen ist die Zelle <b>negativ</b> gegenüber außen. Innen viel <b>K⁺</b> (und negative Proteine), außen viel <b>Na⁺ und Cl⁻</b>.</p>
+    <ul><li>In Ruhe ist die Membran fast nur für <b>K⁺</b> durchlässig (K⁺-Kanäle). Etwas K⁺ strömt nach außen (chemische Triebkraft), bis die entstehende Spannung es zurückhält (elektrische Triebkraft) = <b>Gleichgewichtspotenzial</b>. Nur sehr wenige Ionen wechseln dabei die Seite.</li>
+    <li><b>Na⁺/K⁺-ATPase</b>: pumpt pro Umlauf <b>3 Na⁺ hinaus, 2 K⁺ hinein</b>, gegen beide Gradienten, darum mit ATP. Großer Teil des Grundumsatzes.</li>
+    <li>Negativer machen (Hyperpolarisation/stärkere Polarisation): <b>K⁺-Ausstrom</b> oder <b>Cl⁻-Einstrom</b>. Positiver (Depolarisation): Na⁺- oder Ca²⁺-Einstrom.</li></ul>`],
+  ['Aktionspotenzial', `<ol><li>Erregende Signale an den Dendriten → Kationen strömen ein → Membran positiver.</li>
+    <li>Wird am <b>Axonhügel</b> die <b>Schwelle (ca. −55 mV)</b> erreicht, öffnen <b>spannungsgesteuerte Na⁺-Kanäle</b> → Na⁺ strömt ein, die Zelle wird kurz sogar positiv = <b>Depolarisation</b>. Unterschwellig: kein AP (Alles-oder-nichts).</li>
+    <li>Na⁺-Kanäle schließen (inaktiviert), <b>spannungsgesteuerte K⁺-Kanäle</b> öffnen → K⁺ strömt aus = <b>Repolarisation</b>.</li>
+    <li>Kurz negativer als vorher = <b>Hyperpolarisation</b>. Dauer insgesamt ca. 1–2 ms.</li></ol>
+    <p><b>Refraktärzeit:</b> Na⁺-Kanäle sind nicht sofort wieder aktivierbar. <b>Absolut:</b> gar kein AP möglich. <b>Relativ:</b> nur bei stärkerer Depolarisation als normal ein (kleineres) AP, weil erst ein Teil der Kanäle bereit ist.</p>
+    <p>APs sind immer gleich groß → Reizstärke wird über die <b>Frequenz</b> codiert. Nicht jeder Reiz löst ein AP aus.</p>
+    <p><b>Altfragen mit Giften/Medikamenten:</b> Na⁺-Kanal-Blocker (z. B. Lidocain) → <b>Depolarisation gehemmt</b>. Verlangsamte Inaktivierung der Na⁺-Kanäle (z. B. Aconitin) → Na⁺ strömt weiter ein → <b>Repolarisation gehemmt</b>.</p>`],
+  ['Fortleitung am Axon', `<ul><li>Eingeströmtes Na⁺ verteilt sich und bringt den Nachbarabschnitt über die Schwelle → neues AP dort. Die <b>Refraktärzeit</b> sorgt dafür, dass das AP nur in <b>eine Richtung</b> (weg vom Soma) läuft.</li>
+    <li><b>Myelinscheiden</b> (von <b>Schwann-Zellen</b>) isolieren; Na⁺-Kanäle nur an den Lücken (<b>Ranvier-Schnürringe</b>) → AP „springt“ = <b>saltatorische</b> Erregungsleitung, viel schneller.</li></ul>`],
+  ['Synapse', `<ul><li>AP am Endknöpfchen → <b>spannungsgesteuerte Ca²⁺-Kanäle</b> öffnen → <b>Ca²⁺-Einstrom</b> → Vesikel entleeren <b>Neurotransmitter</b> (Glutamat, GABA, Serotonin, Acetylcholin) in den synaptischen Spalt. Elektrisch → chemisch.</li>
+    <li>Transmitter binden an Rezeptoren der nächsten Zelle (postsynaptisch), die Ionenkanäle öffnen: Kationen → <b>EPSP</b> (erregend), Anionen oder K⁺-Ausstrom → <b>IPSP</b> (hemmend).</li>
+    <li>Ein EPSP allein reicht meist nicht: <b>räumliche Summation</b> (viele Dendriten gleichzeitig) oder <b>zeitliche Summation</b> (ein Dendrit schnell hintereinander). Verrechnet wird am Axonhügel.</li>
+    <li>Präsynaptisch = Axonseite, postsynaptisch = Dendritenseite.</li></ul>`],
+  ['Auge, Ohr, Gleichgewicht', `<p>Kommt, sobald du die Textbook-Kapitel zu den Sinnesorganen lernst.</p>`]
+];
+window.BCARDS['b-sinne'] = [
+  ['Peptidhormone: Löslichkeit und Rezeptor?', 'Wasserlöslich, nicht fettlöslich → Rezeptor außen an der Membran, Weiterleitung über Second Messenger'],
+  ['Steroidhormone: Löslichkeit und Rezeptor?', 'Fettlöslich (aus Cholesterin) → durch die Membran, Rezeptor im Zytoplasma, wandert in den Kern'],
+  ['Beispiele Second Messenger?', 'cAMP, Ca²⁺ (aus dem glatten ER)'],
+  ['Altfrage: Wo braucht man Second Messenger?', 'Intrazelluläre Signalweiterleitung bei Peptidhormonen'],
+  ['Wessen Wirkung hält länger an?', 'Steroidhormone (meist länger als Peptidhormone)'],
+  ['Hypothalamus-Hypophysen-Achse?', 'Hypothalamus → Hypophyse → Zielorgan; Endhormon hemmt beide (negative Rückkopplung)'],
+  ['Ionenverteilung in Ruhe?', 'Innen viel K⁺ und negative Proteine, außen viel Na⁺ und Cl⁻'],
+  ['Wodurch entsteht das Ruhepotenzial?', 'Membran in Ruhe fast nur für K⁺ durchlässig; K⁺ strömt aus bis zum Gleichgewicht chemisch = elektrisch'],
+  ['Na⁺/K⁺-ATPase?', '3 Na⁺ raus, 2 K⁺ rein pro Umlauf, mit ATP; erhält die Gradienten'],
+  ['Was macht die Membran negativer?', 'K⁺-Ausstrom oder Cl⁻-Einstrom'],
+  ['Schwellenpotenzial?', 'ca. −55 mV; darunter kein AP (Alles-oder-nichts)'],
+  ['Depolarisation durch …', 'Na⁺-Einstrom über spannungsgesteuerte Na⁺-Kanäle'],
+  ['Repolarisation durch …', 'K⁺-Ausstrom über spannungsgesteuerte K⁺-Kanäle (Na⁺-Kanäle inaktiviert)'],
+  ['Hyperpolarisation?', 'Kurz negativer als das Ruhepotenzial nach dem AP'],
+  ['Dauer eines AP?', 'ca. 1–2 ms'],
+  ['Absolute vs. relative Refraktärzeit?', 'Absolut: kein AP möglich. Relativ: AP nur bei stärkerer Depolarisation als normal (kleiner)'],
+  ['Wie wird Reizstärke codiert?', 'Über die Frequenz der APs (APs sind gleich groß)'],
+  ['Altfrage: Na⁺-Kanal-Blocker (Lidocain)?', 'Depolarisation wird gehemmt → keine APs (Lokalanästhesie)'],
+  ['Altfrage: Verlangsamte Inaktivierung der Na⁺-Kanäle (Aconitin)?', 'Repolarisation wird gehemmt'],
+  ['Warum läuft das AP nur in eine Richtung?', 'Der Abschnitt dahinter ist in der Refraktärzeit'],
+  ['Saltatorische Erregungsleitung?', 'AP springt zwischen Ranvier-Schnürringen; Myelin von Schwann-Zellen; schneller'],
+  ['Was passiert am Endknöpfchen?', 'Ca²⁺-Einstrom → Vesikel schütten Neurotransmitter aus'],
+  ['EPSP und IPSP?', 'EPSP: Kationen-Einstrom, positiver. IPSP: Anionen-Einstrom oder K⁺-Ausstrom, negativer'],
+  ['Räumliche vs. zeitliche Summation?', 'Räumlich: viele Synapsen gleichzeitig. Zeitlich: eine Synapse schnell hintereinander'],
+  ['Wo wird entschieden, ob ein AP entsteht?', 'Am Axonhügel']
+];
+window.BQUIZ['b-sinne'] = [
+  { q: 'Wodurch wird das Membranpotenzial einer Nervenzelle noch negativer (stärker polarisiert)?', o: ['Ausstrom von Kalium', 'Einstrom von Natrium', 'Ausstrom von Chlorid', 'Einstrom von Calcium', 'Keine der genannten Antworten'], a: 0, e: 'Positive Ladung verlässt die Zelle. Auch Cl⁻-Einstrom würde negativer machen, Cl⁻-Ausstrom dagegen positiver.' },
+  { q: 'Ein Lokalanästhetikum blockiert spannungsabhängige Natriumkanäle. Was passiert mit Aktionspotenzialen?', o: ['Die Depolarisation wird gehemmt', 'Sie treten früher auf', 'Die Hyperpolarisation wird verlängert', 'Die Repolarisation wird verstärkt', 'Die Nervenzellen sterben ab'], a: 0, e: 'Ohne Na⁺-Einstrom keine Depolarisation → kein AP → kein Schmerzsignal.', alt: 1 },
+  { q: 'Was trifft auf Nervenzellen NICHT zu?', o: ['Jeder aufgenommene Reiz führt zu einem Aktionspotenzial', 'Myelin beschleunigt die Erregungsleitung', 'Die Refraktärzeit lässt das AP am Axon nur in eine Richtung laufen', 'Am Endknöpfchen strömt Calcium ein', 'Beim Erwachsenen sind sie meist in der G0-Phase'], a: 0, e: 'Nur Reize, die die Schwelle (ca. −55 mV) erreichen, lösen ein AP aus.' },
+  { q: 'Welche Folge hat die Refraktärzeit beim Aktionspotenzial?', o: ['Ein AP vom Axonhügel läuft am Axon nur in eine Richtung', 'Etwa 1 Sekunde lang ist kein neues AP möglich', 'Das benachbarte AP wird sofort ausgelöst (saltatorisch)', 'Kaliumkanäle können erst danach öffnen', 'Alle Antworten sind richtig'], a: 0, e: 'Der gerade erregte Abschnitt ist nicht erregbar, darum kein Zurücklaufen. Die Refraktärzeit liegt im Millisekundenbereich, nicht bei 1 s.' },
+  { q: 'Welches dieser Teilchen gelangt am ehesten durch eine ruhende Nervenzellmembran?', o: ['Kalium', 'Natrium', 'Chlorid', 'Calcium', 'Insulin'], a: 0, e: 'In Ruhe sind vor allem K⁺-Kanäle offen. Insulin ist ein großes Peptid.' },
+  { q: 'Was gilt in der relativen Refraktärzeit?', o: ['Ein AP entsteht nur bei stärkerer Depolarisation als normal', 'Alle Natriumkanäle sind inaktiviert', 'Alle Natriumkanäle sind offen', 'Schon die normale Schwelle löst ein AP aus', 'Selbst der stärkste Reiz löst kein AP aus'], a: 0, e: 'Ein Teil der Na⁺-Kanäle ist wieder bereit, darum braucht es mehr. Kein AP trotz stärkstem Reiz = absolute Refraktärzeit.' },
+  { q: 'Ein Pflanzengift verlangsamt die Inaktivierung spannungsabhängiger Natriumkanäle. Was folgt daraus?', o: ['Die Repolarisation wird gehemmt', 'Die Depolarisation wird gehemmt', 'Die Hyperpolarisation wird verstärkt', 'Die Polarisation wird gehemmt', 'Die Repolarisation wird verstärkt'], a: 0, e: 'Na⁺ strömt länger ein und hält die Zelle positiv, das Zurück ins Negative wird gebremst (z. B. Aconitin aus Eisenhut).', alt: 1 },
+  { q: 'Wo werden „Second Messenger“ am ehesten benötigt?', o: ['Bei der Signalweiterleitung in der Zelle nach Bindung eines Peptidhormons', 'Bei Steroidhormonen in der Zelle', 'Im synaptischen Spalt', 'Bei Ausfall hormonbildender Zellen', 'Zur Synchronisation verschiedener Organe'], a: 0, e: 'Peptidhormone docken außen an, das Signal muss mit cAMP oder Ca²⁺ ins Innere weitergegeben werden.', alt: 1, lvl: 3 },
+  { q: 'Wie viele Ionen transportiert die Na⁺/K⁺-ATPase pro Umlauf?', o: ['3 Na⁺ hinaus, 2 K⁺ hinein', '2 Na⁺ hinaus, 3 K⁺ hinein', '1 Na⁺ hinaus, 1 K⁺ hinein', '3 Na⁺ hinein, 2 K⁺ hinaus'], a: 0, e: 'Netto eine positive Ladung nach außen, gegen beide Gradienten, darum mit ATP.' },
+  { q: 'Welche Kanäle öffnen am Synapsenendknöpfchen, wenn ein AP ankommt?', o: ['Spannungsgesteuerte Calciumkanäle', 'Spannungsgesteuerte Chloridkanäle', 'Ligandengesteuerte Natriumkanäle', 'Aquaporine'], a: 0, e: 'Ca²⁺-Einstrom löst die Ausschüttung der Neurotransmitter aus.' },
+  { q: 'Warum ist die Erregungsleitung an myelinisierten Axonen schneller?', o: ['Das AP springt von Schnürring zu Schnürring (saltatorisch)', 'Myelin enthält mehr Na⁺-Kanäle', 'Myelin leitet Strom wie ein Draht ohne APs', 'Die Refraktärzeit entfällt'], a: 0, e: 'Na⁺-Kanäle sitzen nur an den Ranvier-Schnürringen.' },
+  { q: 'Wie wird die Stärke eines Reizes in der Nervenzelle codiert?', o: ['Über die Frequenz der Aktionspotenziale', 'Über die Höhe des Aktionspotenzials', 'Über die Dauer eines einzelnen AP', 'Über die Richtung der Fortleitung'], a: 0, e: 'APs sind nach dem Alles-oder-nichts-Prinzip immer gleich groß.' },
+  { q: 'Welche Aussage zu Steroidhormonen trifft zu?', o: ['Ihr Rezeptor liegt im Zytoplasma und wandert in den Kern', 'Sie brauchen cAMP als Second Messenger', 'Sie sind gut wasserlöslich', 'Sie bestehen aus Aminosäuren', 'Sie wirken kürzer als Peptidhormone'], a: 0, e: 'Fettlöslich, gehen durch die Membran, meist längere Wirkung.' },
+  { q: 'Was bewirkt das Endhormon einer Hypothalamus-Hypophysen-Achse?', o: ['Es hemmt Hypothalamus und Hypophyse (negative Rückkopplung)', 'Es verstärkt die Freisetzung im Hypothalamus', 'Es wird vom Hypothalamus selbst gebildet', 'Es wirkt nur auf die Hypophyse ein'], a: 0, e: 'So wird verhindert, dass zu viel Hormon gebildet wird.' }
+];
