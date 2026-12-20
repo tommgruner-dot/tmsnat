@@ -319,7 +319,7 @@ function cNext(id, r) {
   const iv = r === 1 ? Math.max(1, c.iv * 1.2) : r === 2 ? (c.iv ? c.iv * c.e : 1) : (c.iv ? c.iv * c.e * 1.3 : 4);
   return { iv, e: r === 1 ? Math.max(1.3, c.e - 0.15) : r === 3 ? c.e + 0.15 : c.e, due: Date.now() + iv * DAY };
 }
-function cRate(id, r) { const c = CSR[id] || { n: 0 }; CSR[id] = Object.assign(c, cNext(id, r), { n: (c.n || 0) + 1 }); store.set('csr', CSR); }
+function cRate(id, r) { const c = CSR[id] || { n: 0 }; CSR[id] = Object.assign({}, c, cNext(id, r), { n: (c.n || 0) + 1 }); store.set('csr', CSR); }
 const ivTxt = id => r => { const x = cNext(id, r); return r === 0 ? '1 min' : x.iv < 1.5 ? '1 Tag' : x.iv < 30 ? Math.round(x.iv) + ' Tage' : Math.round(x.iv / 30) + ' Mon.'; };
 const deckCount = cards => { const o = { neu: 0, 'fällig': 0, lernend: 0, sicher: 0 }; cards.forEach(c => o[cState(c.id)]++); return o; };
 function cardSession(el, cards, opts = {}) {
@@ -2840,6 +2840,8 @@ const SYNC = { db: null, ref: null, dirty: false, timer: null, ready: false };
 function mergeMax(a = {}, b = {}, keys) { const o = Object.assign({}, a); for (const [d, v] of Object.entries(b || {})) { if (!o[d]) { o[d] = v; continue; } const m = Object.assign({}, o[d]); keys.forEach(k => { m[k] = Math.max(m[k] || 0, v[k] || 0); }); o[d] = m; } return o; }
 function mergeAll(remote) {
   if (!remote) return;
+  // Daten aus der Datenbank können eingefroren sein: tief kopieren, damit Bewertungen sie ändern dürfen
+  try { remote = JSON.parse(JSON.stringify(remote)); } catch (e) { return; }
   const st = Object.assign({}, stats); for (const [k, v] of Object.entries(remote.stats || {})) if (!st[k] || (v.n || 0) > (st[k].n || 0)) st[k] = v; stats = st;
   const rr = remote.rt || {}, mods = Object.assign({}, RTS.mods); for (const [k, v] of Object.entries(rr.mods || {})) if (!mods[k] || (v.seen || 0) > (mods[k].seen || 0)) mods[k] = v;
   RTS = { mods, days: mergeMax(RTS.days, rr.days, ['min', 'n', 'r']) };
