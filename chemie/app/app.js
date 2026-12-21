@@ -352,7 +352,7 @@ function cardSession(el, cards, opts = {}) {
   draw();
 }
 function toolCards(deck) { return b => { const cards = deckOf(deck); b.innerHTML = '<div class="csess"></div><p class="muted" style="margin-top:8px">Alle Merkkarten aller Kapitel findest du auch im Bereich <a href="#karten">Merkkarten</a>.</p>'; cardSession($('.csess', b), cards); }; }
-const CARD_GROUPS = () => [['Chemie', CHAPTERS.filter(c => c.id !== 'baukasten' && deckOf(c.id).length)], ['Physik', PCHAPTERS.filter(c => c.id !== 'p-mix' && deckOf(c.id).length)], ['Biologie', BCHAPTERS.filter(c => c.id !== 'b-mix' && deckOf(c.id).length)]];
+const CARD_GROUPS = () => [['Chemie', CHAPTERS.filter(c => c.id !== 'baukasten' && deckOf(c.id).length)], ['Physik', PCHAPTERS.filter(c => c.id !== 'p-mix' && deckOf(c.id).length)], ['Biologie', BCHAPTERS.filter(c => c.id !== 'b-mix' && deckOf(c.id).length)], ['Quanti & AP', MCHAPTERS.filter(c => c.id !== 'm-mix' && deckOf(c.id).length)]];
 function cardsDue() { let n = 0; CARD_GROUPS().forEach(([, l]) => l.forEach(c => deckOf(c.id).forEach(k => { if (cState(k.id) === 'fällig') n++; }))); return n; }
 function kartenView() {
   $('#crumb').textContent = 'Merkkarten';
@@ -1649,6 +1649,7 @@ CARDS['p-optik'] = [
 ];
 
 Object.assign(CARDS, window.BCARDS || {});
+Object.assign(CARDS, window.MCARDS || {});
 CARDS.saeure = [
   ['Starke Säuren (TMS-Einteilung)?', 'HCl, HBr, HI, HNO₃, H₂SO₄. Alles andere schwach (auch HF, H₃PO₄)'], ['Starke Basen?', 'NaOH, KOH (OH⁻). NH₃, Acetat, Carbonat = schwach'],
   ['pH starke Säure?', 'pH = −lg c(Säure)'], ['pH schwache Säure?', 'pH = ½ · (pKs − lg c)'], ['pOH schwache Base?', 'pOH = ½ · (pKB − lg c), danach pH = 14 − pOH'], ['pKs + pKB =', '14 (konjugiertes Paar)'],
@@ -2472,7 +2473,7 @@ const BSOURCES = {
   'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
   'b-stoff': [{ label: 'Kurs: ATP & Regulation', gen: fromQuiz(BQUIZ['b-stoff'].slice(11)), alt: 1 }, { label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
 };
-const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id);
+const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id) || MCHAPTERS.find(x => x.id === id);
 
 // ================= Werkzeuge =================
 function toolPSE(box, pairMode) {
@@ -2781,9 +2782,9 @@ const R2 = (a, b) => rnd(a, b);
 const frac = (n, d) => `${n}/${d}`;
 const RT = {};
 // Rechentrainer: Stufe des gerade geübten Moduls + Lernrhythmus pro Aufgabenart
-let RTCUR = null, RTK = null;
+let RTCUR = null, RTK = null, RT_FORCE = null;
 const rtL = () => (RTCUR ? modState(RTCUR).lvl : 1);
-function rtT(n, unlock = []) { const L = rtL(), idx = Array.from({ length: n + 1 }, (_, i) => i).filter(i => (unlock[i] || 1) <= L); const k = srPick(idx, i => 'rt|' + RTCUR + '|' + i); RTK = 'rt|' + RTCUR + '|' + k; srNote(RTK); return k; }
+function rtT(n, unlock = []) { if (RT_FORCE != null) { RTK = 'rtm|' + (RTCUR || '') + '|' + RT_FORCE; return RT_FORCE; } const L = rtL(), idx = Array.from({ length: n + 1 }, (_, i) => i).filter(i => (unlock[i] || 1) <= L); const k = srPick(idx, i => 'rt|' + RTCUR + '|' + i); RTK = 'rt|' + RTCUR + '|' + k; srNote(RTK); return k; }
 RT.kopf = () => {
   const t = rtT(6);
   if (t === 0) { const L = rtL(), a = R2(13, Math.min(99, 29 + 8 * L)), b = R2(3, 9); return { type: 'num', q: `${a} · ${b} = ?`, ans: a * b, abs: 0, wrong: [a * (b + 1), a * (b - 1), a * b + 10, a * b - 10, a * b + b], sol: `Zerlegen: ${a} · ${b} = ${Math.floor(a / 10) * 10} · ${b} + ${a % 10} · ${b} = ${Math.floor(a / 10) * 10 * b} + ${(a % 10) * b}.` }; }
@@ -2978,6 +2979,40 @@ RT.kette = () => {
   const right = ok.length === 0 ? 'Keine der Aussagen' : ok.length === 3 ? 'I, II und III' : ok.length === 1 ? `Nur ${ok[0]}` : `${ok.join(' und ')}`;
   return mc4(`${txt}<br>${N[0]} ${up ? 'nimmt zu' : 'nimmt ab'}. Welche Aussagen lassen sich ableiten?<br>I: ${pickS[0][0]}<br>II: ${pickS[1][0]}<br>III: ${pickS[2][0]}`, right, ['Nur I', 'Nur II', 'Nur III', 'I und II', 'I und III', 'II und III', 'I, II und III', 'Keine der Aussagen'],
     `Jede Aussage einzeln entlang der Kette prüfen: ${pickS.map((s, i) => `${['I', 'II', 'III'][i]} ${s[1] ? 'stimmt' : 'stimmt nicht'}`).join(', ')}. Tipp: Pfeile mit + und − an den Rand skizzieren statt alles auszuschreiben.`);
+};
+// ===== Bereich „Quanti & AP“: Aufgaben aus den Rechentrainer-Generatoren je Untertyp + eigene Quanti-Generatoren =====
+const RTW = (mod, k) => () => { RT_FORCE = k; try { return RT[mod](); } finally { RT_FORCE = null; } };
+const MG = {};
+MG.rearrange = () => {
+  const F = pick([
+    ['c = n / V', 'V', 'V = n / c', ['V = c / n', 'V = n · c', 'V = c − n']], ['c = n / V', 'n', 'n = c · V', ['n = c / V', 'n = V / c', 'n = c + V']],
+    ['ρ = m / V', 'm', 'm = ρ · V', ['m = ρ / V', 'm = V / ρ', 'm = ρ − V']], ['P = W / t', 't', 't = W / P', ['t = P / W', 't = W · P', 't = P − W']],
+    ['E = ½ · m · v²', 'v', 'v = √(2E / m)', ['v = 2E / m', 'v = √(E / 2m)', 'v = (2E / m)²']], ['F = k · q / r²', 'r', 'r = √(k · q / F)', ['r = k · q / F', 'r = √(F / (k · q))', 'r = (k · q / F)²']],
+    ['T = 2π · √(l / g)', 'l', 'l = g · (T / 2π)²', ['l = g · T / 2π', 'l = (T / 2π)² / g', 'l = √(g · T / 2π)']], ['Q = c · m · ΔT', 'ΔT', 'ΔT = Q / (c · m)', ['ΔT = Q · c · m', 'ΔT = c · m / Q', 'ΔT = Q − c · m']],
+    ['pH = pKs + lg(b / s)', 'b / s', 'b / s = 10^(pH − pKs)', ['b / s = pH − pKs', 'b / s = 10^(pKs − pH)', 'b / s = lg(pH − pKs)']]]);
+  return mc4(`Stelle ${F[0]} nach <b>${F[1]}</b> um.`, F[2], F[3], `1. ${F[1]} einkreisen. 2. Was mit ${F[1]} multipliziert ist, auf die andere Seite teilen; was ${F[1]} teilt, rübermultiplizieren. 3. Quadrat ↔ Wurzel, lg ↔ 10ˣ zum Schluss. Ergebnis: ${F[2]}. Kontrolle: Einheiten einsetzen.`);
+};
+MG.dose = () => {
+  const v = pick([0, 1, 2]);
+  if (v === 0) { const d = pick([5, 10, 15, 20]), kg = pick([50, 60, 70, 80]), c = pick([25, 50, 100]), ml = d * kg / c;
+    return { type: 'num', q: `Ein Medikament wird mit ${d} mg pro kg Körpergewicht dosiert. Die Patientin wiegt ${kg} kg, die Lösung enthält ${c} mg/ml. Wie viel ml werden gegeben?`, ans: ml, unit: 'ml', tol: 0.001, wrong: [d * kg, ml * 10, c / (d * kg), d * kg / c / 10], sol: `1. Dosis: ${d} mg/kg · ${kg} kg = ${d * kg} mg. 2. Volumen: ${d * kg} mg ÷ ${c} mg/ml = ${fmt(ml)} ml. Einheiten: mg ÷ (mg/ml) = ml.` }; }
+  if (v === 1) { const V = pick([250, 500, 1000]), h = pick([2, 4, 5, 8]), tr = 20, r = V * tr / (h * 3600);
+    return { type: 'num', q: `${V} ml Infusion sollen in ${h} Stunden einlaufen. 20 Tropfen entsprechen 1 ml. Wie viele Tropfen pro Sekunde?`, ans: r, unit: 'Tropfen/s', abs: 0.02, wrong: [V * tr / (h * 60), V / (h * 3600), r * 10, V * tr / h], sol: `1. Tropfen gesamt: ${V} · 20 = ${V * 20}. 2. Sekunden: ${h} · 3600 = ${h * 3600}. 3. ${V * 20} / ${h * 3600} ≈ ${fmt(r, 2)} Tropfen/s.` }; }
+  const C0 = pick([2, 4, 8]), t12 = pick([2, 3, 4, 6]), n = pick([2, 3, 4]), r = C0 / 2 ** n;
+  return { type: 'num', q: `Ein Wirkstoff hat im Blut eine Halbwertszeit von ${t12} h. Direkt nach der Gabe misst man ${C0} mg/l. Wie hoch ist die Konzentration nach ${n * t12} h?`, ans: r, unit: 'mg/l', tol: 0.001, wrong: [C0 / (2 * n), C0 - n, C0 / n, r * 2], sol: `${n * t12} h = ${n} Halbwertszeiten → ${C0} · (½)${sup(n)} = ${fmt(r)} mg/l. Falle: linear abziehen.` };
+};
+MG.pow10 = () => {
+  const a = pick([2, 3, 4, 6, 8]), e1 = pick([-6, -3, 3, 4, 5]), b = pick([2, 3, 5]), e2 = pick([-9, -6, -2, 2, 6]), op = Math.random() < .5 ? '·' : ':';
+  const val = op === '·' ? a * b * 10 ** (e1 + e2) : a / b * 10 ** (e1 - e2);
+  return mc4(`Rechne ohne Taschenrechner: ${a} · 10${sup(e1)} ${op} (${b} · 10${sup(e2)})`, fmt(val), [val * 10, val / 10, op === '·' ? a * b * 10 ** (e1 - e2) : a / b * 10 ** (e1 + e2), val * 100].map(x => fmt(x)), `Zahlen und Zehnerpotenzen getrennt: ${a} ${op} ${b} = ${fmt(op === '·' ? a * b : a / b)}, 10${sup(e1)} ${op} 10${sup(e2)} = 10${sup(op === '·' ? e1 + e2 : e1 - e2)} (Exponenten ${op === '·' ? 'addieren' : 'subtrahieren'}). Ergebnis ${fmt(val)}.`);
+};
+const MSOURCES = {
+  'm-strategie': [{ label: 'Kopfrechnen', gen: () => RT.kopf() }, { label: 'Zehnerpotenzen', gen: MG.pow10 }],
+  'm-formel': [{ label: 'Faktor-Methode: Wie ändert sich …?', gen: RTW('quanti', 0) }, { label: 'Zwei Größen ändern sich', gen: RTW('quanti', 4) }, { label: 'Prozentänderung in Formeln', gen: RTW('quanti', 2) }, { label: 'Formeln umstellen', gen: MG.rearrange }, { label: 'Volumen & Fläche skalieren', gen: RTW('geo', 7) }],
+  'm-quantitext': [{ label: 'Protein & Leucin', gen: RTW('quanti', 3) }, { label: 'Dosierung, Infusion, Halbwertszeit', gen: MG.dose }, { label: 'Zehnerpotenzen', gen: MG.pow10 }, { label: 'Einheiten', gen: () => RT.einheit() }, { label: 'Dreisatz Medizin', gen: () => pick([RTW('dreisatz', 2), RTW('dreisatz', 3), RTW('dreisatz', 5)])() }],
+  'm-prozent': [{ label: 'Grundwert rückwärts (Rabatt)', gen: RTW('ap', 0) }, { label: 'Prozentwert, -satz, Grundwert', gen: () => pick([RTW('prozent', 0), RTW('prozent', 1), RTW('prozent', 2)])() }, { label: 'Mehrere Änderungen', gen: () => pick([RTW('prozent', 3), RTW('prozent', 4)])() }, { label: 'Anteil vom Rest', gen: RTW('ap', 2) }, { label: 'Anteil vom Anteil', gen: RTW('ap', 3) }, { label: 'Ketten (Klinikbetten)', gen: RTW('ap', 1) }, { label: 'Mischungen', gen: RTW('prozent', 6) }],
+  'm-prop': [{ label: 'Direkt proportional', gen: () => pick([RTW('ap', 4), RTW('dreisatz', 0), RTW('dreisatz', 4)])() }, { label: 'Umgekehrt proportional', gen: () => pick([RTW('ap', 5), RTW('dreisatz', 1)])() }, { label: 'Arbeiter & Helfer', gen: RTW('ap', 6) }, { label: 'Falle: schneller ≠ weniger Zeit', gen: RTW('ap', 7) }, { label: 'Gewichteter Mittelwert', gen: RTW('stat', 1) }],
+  'm-komb': [{ label: 'Wahrscheinlichkeiten', gen: RTW('stat', 3) }, { label: 'Geburtstagsproblem', gen: RTW('ap', 10) }, { label: 'Anstoßen (jeder mit jedem)', gen: RTW('ap', 8) }, { label: 'Mit oder ohne Reihenfolge', gen: () => pick([RTW('ap', 9), RTW('stat', 5)])() }, { label: 'Anordnungen (n!)', gen: RTW('stat', 4) }]
 };
 const FORMULAS = [
   ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
@@ -3193,7 +3228,7 @@ function statsView() {
     if (i % 2 === 1 || i === 13) svg += `<text x="${X + w / 2}" y="${H - 8}" class="ax" text-anchor="middle">${i === 13 ? 'heute' : wd(x.d)}</text>`;
   });
   svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/><text x="${W - 6}" y="${y(goal) - 5}" class="ax gl" text-anchor="end">Ziel ${goal} min</text></svg>`;
-  const chs = CHAPTERS.concat(PCHAPTERS, BCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
+  const chs = CHAPTERS.concat(PCHAPTERS, BCHAPTERS, MCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
   const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
   view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
   <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
@@ -3255,7 +3290,7 @@ function home() {
     const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
     return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}${c.soon ? ' soon' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
   };
-  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join(''), btiles = BCHAPTERS.map(tileOf).join('');
+  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join(''), btiles = BCHAPTERS.map(tileOf).join(''), mtiles = MCHAPTERS.map(tileOf).join('');
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
   const tm = minsOf(TIME.days[dayStr()]);
@@ -3270,10 +3305,10 @@ function home() {
   const dtn = DTS.log.filter(e => e.ts > Date.now() - 864e5 * 7), dtr = dtn.filter(e => e.ok).length;
   const dBlock = `<a class="rtbanner db" href="#diagramme"><span class="sym">Dg</span><span><b>Diagramme & Tabellen${dtn.length ? ' · 7 Tage: ' + dtr + ' / ' + dtn.length + ' richtig' : ''}</b><br><span>Aussagen prüfen mit Zeitlimit (ohne, 3:00, 2:30), Fallen erkennen, Fehlerprotokoll.</span></span></a>`;
   const subj = store.get('subj', 'chemie');
-  const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
+  const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph'], ['mathe', 'Quanti/AP', 'Qa']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
-  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : subj === 'mathe' ? `<h1>Quanti & Arithmetisches Problemlösen</h1><p>Zwei Untertests, ein Werkzeugkasten: Formeln verstehen und verändern, Prozent, Proportionalität, Wahrscheinlichkeit. Jede Aufgabe hat einen Rechenweg Schritt für Schritt. Prozentzahl = deine Trefferquote.</p><div class="tiles">${mtiles}</div><p class="muted" style="margin-top:12px">Für tägliches Tempo-Training mit Stufen: Rechentrainer → Module „Arithmetisches Problemlösen“ und „Formeln verändern“.</p>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
   view.innerHTML = rtBlock + tmBlock + kBlock + dBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
@@ -3641,6 +3676,11 @@ function chapter(id) {
     byCh.push({ label: 'Altfragen Biologie', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'b-mix' });
     practice($('#pm'), byCh, 'b-mix'); return;
   }
+  if (id === 'm-mix') {
+    view.innerHTML = headerHTML + '<p style="max-width:65ch">Quanti- und AP-Aufgaben aus allen Kapiteln durcheinander, wie im Test. Stell oben rechts den Timer ein und übe unter Zeitdruck.</p><div id="pm"></div>';
+    const byCh = Object.keys(MSOURCES).filter(ch => ch !== 'm-strategie').map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, MSOURCES[ch]), ch }));
+    practice($('#pm'), byCh, 'm-mix'); return;
+  }
   if (id === 'mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Aufgaben aus allen Kapiteln durcheinander – so wie im Test. Wähle oben ein Kapitel, wenn du gezielt üben willst.</p><div id="pm"></div>';
     const all = []; Object.entries(SOURCES).forEach(([ch, list]) => list.forEach(s => all.push({ label: s.label, gen: s.gen, ch })));
@@ -3658,7 +3698,7 @@ function chapter(id) {
     <section id="s-u"><h2>Üben</h2><div id="pr"></div></section>`;
   view.querySelector('nav.sec').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); $('#s-' + a.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   tools.forEach(([, fn], i) => fn($('#tool' + i)));
-  const src = SOURCES[id] || PSOURCES[id] || BSOURCES[id];
+  const src = SOURCES[id] || PSOURCES[id] || BSOURCES[id] || MSOURCES[id];
   if (src) practice($('#pr'), src, id); else $('#pr').innerHTML = '<p class="muted">Aufgaben kommen, sobald du dieses Kapitel gelernt hast.</p>';
 }
 let curPage = (location.hash.slice(1) || 'start');
@@ -3680,5 +3720,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { dt: { DT_GEN, dtMake, get DTS() { return DTS; } }, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { dt: { DT_GEN, dtMake, get DTS() { return DTS; } }, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
