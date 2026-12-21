@@ -442,3 +442,61 @@ window.BQUIZ['b-sinne'] = [
   { q: 'Welche Aussage zu Steroidhormonen trifft zu?', o: ['Ihr Rezeptor liegt im Zytoplasma und wandert in den Kern', 'Sie brauchen cAMP als Second Messenger', 'Sie sind gut wasserlöslich', 'Sie bestehen aus Aminosäuren', 'Sie wirken kürzer als Peptidhormone'], a: 0, e: 'Fettlöslich, gehen durch die Membran, meist längere Wirkung.' },
   { q: 'Was bewirkt das Endhormon einer Hypothalamus-Hypophysen-Achse?', o: ['Es hemmt Hypothalamus und Hypophyse (negative Rückkopplung)', 'Es verstärkt die Freisetzung im Hypothalamus', 'Es wird vom Hypothalamus selbst gebildet', 'Es wirkt nur auf die Hypophyse ein'], a: 0, e: 'So wird verhindert, dass zu viel Hormon gebildet wird.' }
 ];
+
+// ===== Tag 4: Auge (Biologie) + passende Kursaufgaben =====
+(function () {
+  const T = window.THEORY['b-sinne'];
+  const i = T.findIndex(s => s[0].startsWith('Auge'));
+  T.splice(i, 1,
+    ['Auge: Iris und Pupille', `<p>Hornhaut und Linse brechen das Licht (siehe Physik, Optik). Die <b>Iris</b> ist die Blende, ihre Öffnung ist die <b>Pupille</b>. Muskeln passen die Größe an: <b>hell → klein</b> (Schutz der Netzhaut), <b>dunkel → groß</b>. Gesteuert vom <b>vegetativen Nervensystem</b>, also nicht willentlich.</p>
+      <ul><li><b>Stress</b> („fight or flight“) → weite Pupillen.</li>
+      <li>Aktivierende Drogen ahmen Stress nach: <b>Kokain, Amphetamin → große Pupillen</b>.</li>
+      <li>Stark beruhigende Drogen: <b>Heroin und andere Opiate → stecknadelkopfgroße Pupillen</b> (wichtig in der Notaufnahme).</li></ul>`],
+    ['Netzhaut: Stäbchen und Zapfen', `<p>Die <b>Netzhaut (Retina)</b> kleidet das Auge innen aus. Photorezeptoren: <b>Zapfen</b> und <b>Stäbchen</b>, je mehrere Millionen.</p>
+      <table class="tbl"><tr><th></th><th>Zapfen</th><th>Stäbchen</th></tr>
+      <tr><td>Wann</td><td>Tag, Helligkeit</td><td>Nacht, Dunkelheit</td></tr>
+      <tr><td>Farben</td><td>ja: <b>3 Typen</b> (Blau, Grün, Rot)</td><td>nein, nur ein Typ, alles grau</td></tr>
+      <tr><td>Empfindlichkeit</td><td>geringer</td><td>viel höher, Maximum bei <b>grün-blauem</b> Licht</td></tr></table>
+      <p><b>Additive Farbmischung:</b> Die Zapfen-Bereiche überlappen, meist werden mehrere gleichzeitig unterschiedlich stark erregt. Weiß = alle drei gleich. <b>Rot + Grün = Gelb</b> (Altfrage). Etwas längere Wellenlänge → Grün weniger, Rot mehr → orange.</p>
+      <p><b>Farbsehschwäche:</b> Ein Zapfentyp fällt aus oder arbeitet falsch, z. B. Rot- oder Grünzapfen bei Rot-Grün-Schwäche.</p>
+      <p><b>Fies (Altfrage):</b> Höchste Empfindlichkeit für <b>grünes</b> Licht haben die <b>Stäbchen</b>, nicht die Grünzapfen. Rotes Licht nachts (Militär) sehen Stäbchen kaum.</p>`],
+    ['Verschaltung und rezeptives Feld', `<p>Photorezeptoren → <b>Bipolarzellen</b> → <b>Ganglienzellen</b>. Die Axone der Ganglienzellen bilden zusammen den <b>Sehnerv</b>.</p>
+      <p>Oft laufen Signale vieler Rezeptoren auf wenige Ganglienzellen zusammen. <b>Rezeptives Feld</b> = der Sehbereich (die Photorezeptoren), dessen Information an <b>eine einzelne nachgeschaltete Ganglienzelle</b> geht (Altfrage).</p>
+      <ul><li><b>Kleines</b> Feld (bis 1:1) → <b>scharfes</b> Sehen.</li>
+      <li><b>Großes</b> Feld → unscharf, aber <b>schwache Lichtreize</b> (Dunkelheit) werden besser bemerkt.</li></ul>`],
+    ['Gelber Fleck und blinder Fleck', `<ul><li><b>Gelber Fleck (Makula)</b>: Ort des <b>schärfsten Sehens</b>, höchste <b>Zapfendichte</b>. In seiner Mitte die <b>Fovea</b>: nur Zapfen, keine Stäbchen, Umschaltung 1:1.</li>
+      <li><b>Papille</b>: Hier verlassen die Axone als Sehnerv die Netzhaut, und Gefäße (Zentralarterie) treten ein und aus. Keine Photorezeptoren → <b>blinder Fleck</b>. Ursache sind die <b>Axone des Sehnervs</b> (Altfrage), nicht die Gefäße.</li>
+      <li>Den blinden Fleck merkt man im Alltag nicht, nur im einäugigen Test. Er liegt im Gesichtsfeld jeweils zur <b>Schläfe hin (temporal)</b>.</li></ul>`],
+    ['Ohr und Gleichgewicht', `<p>Kommt, sobald du das Textbook zum Ohr lernst.</p>`]
+  );
+})();
+window.BCHAPTERS.find(c => c.id === 'b-sinne').short = 'Hormone, Nerven, Synapse, Auge (Ohr folgt)';
+window.BCARDS['b-sinne'].push(
+  ['Pupille bei Helligkeit / Dunkelheit?', 'Hell → klein (Schutz der Netzhaut), dunkel → groß. Vegetativ gesteuert'],
+  ['Pupillen bei Kokain oder Amphetamin?', 'Groß (aktivierend, ahmt Stress nach)'],
+  ['Pupillen bei Heroin oder Opiaten?', 'Stecknadelkopfgroß'],
+  ['Zapfen?', 'Tagsehen und Farbsehen; 3 Typen: Blau-, Grün-, Rotzapfen'],
+  ['Stäbchen?', 'Nachtsehen, keine Farben (alles grau), viel lichtempfindlicher'],
+  ['Altfrage: Rot + Grün ergibt beim Sehen …', 'Gelb (additive Farbmischung)'],
+  ['Altfrage: Welche Zelle ist am empfindlichsten für grünes Licht?', 'Stäbchen (nicht Grünzapfen); Maximum grün-blau'],
+  ['Farbsehschwäche?', 'Ein Zapfentyp fällt aus oder ist verschoben, z. B. Grünzapfen → Rot-Grün-Schwäche'],
+  ['Verschaltung in der Netzhaut?', 'Photorezeptoren → Bipolarzellen → Ganglienzellen; deren Axone = Sehnerv'],
+  ['Altfrage: Rezeptives Feld?', 'Sehbereich, dessen Photorezeptoren an eine einzelne nachgeschaltete Ganglienzelle melden'],
+  ['Kleines vs. großes rezeptives Feld?', 'Klein: scharf. Groß: unscharf, aber empfindlich für schwaches Licht'],
+  ['Gelber Fleck (Makula)?', 'Schärfstes Sehen, höchste Zapfendichte; Mitte = Fovea (nur Zapfen, 1:1)'],
+  ['Papille?', 'Austritt des Sehnervs, Ein- und Austritt der Gefäße'],
+  ['Altfrage: Warum entsteht der blinde Fleck?', 'Axone des Sehnervs treten durch die Papille, dort keine Photorezeptoren'],
+  ['Wo liegt der blinde Fleck im Gesichtsfeld?', 'Temporal, zur Schläfe hin']
+);
+window.BQUIZ['b-sinne'].push(
+  { q: 'Bei einer Form der Farbsehschwäche sprechen die Grünzapfen eher auf etwas längere Wellenlängen an als normal. Welche Folge ist am ehesten zu erwarten?', o: ['Rot-Grün-Sehschwäche', 'Grünblindheit', 'Rotblindheit', 'Blau-Grün-Sehschwäche', 'Blau-Rot-Sehschwäche'], a: 0, e: 'Grün- und Rotzapfen reagieren dann ähnlicher, Rot und Grün lassen sich schlechter unterscheiden. Blind ist man nicht, der Zapfen arbeitet ja noch (Deuteranomalie).' },
+  { q: 'Welche Photorezeptoren ermöglichen das Sehen bei Nacht?', o: ['Stäbchen', 'Zapfen', 'Bipolarzellen', 'Ganglienzellen', 'Oligodendrozyten'], a: 0, e: 'Bipolar- und Ganglienzellen sind nachgeschaltete Nervenzellen, Oligodendrozyten bilden Myelin im ZNS.' },
+  { q: 'Die Einnahme welcher Substanz führt am ehesten zu sehr weiten Pupillen?', o: ['Amphetamin', 'Heroin', 'Morphin', 'Alkohol', 'Cannabis'], a: 0, e: 'Aktivierende Drogen ahmen die Stressreaktion nach. Opiate wie Heroin und Morphin machen die Pupillen eng.', alt: 1 },
+  { q: 'Was trifft am ehesten auf den gelben Fleck zu?', o: ['Dort sind die Zapfen besonders dicht', 'Dort treten Sehnerv und Gefäße aus', 'Dort finden sich fast nur Stäbchen', 'Dort entsteht ein Bereich, in dem man nichts sieht', 'Er ist eine Pigmentierung der Linse'], a: 0, e: 'Makula = schärfstes Sehen. Nerv, Gefäße und Lücke im Sichtfeld gehören zur Papille (blinder Fleck).' },
+  { q: 'Welche Zellen der Netzhaut haben die höchste Empfindlichkeit für grünes Licht?', o: ['Stäbchen', 'Grünzapfen', 'Rotzapfen', 'Blauzapfen', 'Ganglienzellen'], a: 0, e: 'Stäbchen sind aufs Nachtsehen spezialisiert und viel empfindlicher, Maximum bei grün-blau.', alt: 1 },
+  { q: 'Licht erregt Rot- und Grünzapfen etwa gleich stark, die Blauzapfen kaum. Welche Farbe sieht man?', o: ['Gelb', 'Weiß', 'Braun', 'Violett', 'Grau'], a: 0, e: 'Additive Farbmischung: Rot + Grün = Gelb. Weiß wäre, wenn alle drei gleich stark erregt werden.', alt: 1 },
+  { q: 'Was beschreibt ein rezeptives Feld im menschlichen Auge?', o: ['Den Sehbereich, aus dem Photorezeptoren ihre Information an eine einzelne Ganglienzelle weitergeben', 'Die Fläche des gelben Flecks', 'Den Bereich des Gesichtsfelds, den beide Augen sehen', 'Die Öffnung der Iris', 'Die Austrittsstelle des Sehnervs'], a: 0, e: 'Kleine Felder ergeben scharfes Sehen, große Felder machen empfindlicher für schwaches Licht.', alt: 1 },
+  { q: 'Wodurch entsteht der blinde Fleck?', o: ['Die Axone des Sehnervs verlassen dort die Netzhaut, Photorezeptoren fehlen', 'Die Zentralarterie verdeckt die Rezeptoren', 'Dort liegen nur Stäbchen', 'Die Linse ist dort getrübt', 'Die Iris schattet ihn ab'], a: 0, e: 'An der Papille treten zwar auch Gefäße durch, die Ursache sind aber die Axone des Sehnervs.', alt: 1 },
+  { q: 'Wie ist der Weg des Lichtsignals in der Netzhaut?', o: ['Photorezeptor → Bipolarzelle → Ganglienzelle → Sehnerv', 'Ganglienzelle → Bipolarzelle → Photorezeptor → Sehnerv', 'Photorezeptor → Ganglienzelle → Bipolarzelle → Sehnerv', 'Bipolarzelle → Photorezeptor → Sehnerv', 'Photorezeptor → direkt in den Sehnerv'], a: 0, e: 'Die Axone der Ganglienzellen bilden zusammen den Sehnerv.' },
+  { q: 'Was gilt in der Fovea?', o: ['Nur Zapfen, Umschaltung auf Ganglienzellen etwa 1:1', 'Nur Stäbchen, große rezeptive Felder', 'Keine Photorezeptoren', 'Hier tritt der Sehnerv aus', 'Gleich viele Stäbchen wie Zapfen'], a: 0, e: 'Darum ist sie die Stelle der größten Sehschärfe.' }
+);

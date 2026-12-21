@@ -2251,11 +2251,19 @@ BG.apPhase = () => {
   const [ion, eff] = pick(I);
   return mc4(`Wie verändert ein ${ion} das Membranpotenzial der Zelle?`, eff, ['positiver (Depolarisation)', 'negativer', 'gar nicht', 'erst positiver, dann sofort negativer'], 'Positive Ladung hinein oder negative hinaus → positiver. Positive hinaus oder negative hinein → negativer.');
 };
+BG.eye = () => {
+  const L = [['Sehen in der Dunkelheit', 'Stäbchen'], ['Farbsehen', 'Zapfen'], ['Ort des schärfsten Sehens', 'gelber Fleck'], ['Austritt des Sehnervs, keine Photorezeptoren', 'Papille'], ['Nur Zapfen, Umschaltung 1:1', 'Fovea'], ['Gibt das Signal der Photorezeptoren an Ganglienzellen weiter', 'Bipolarzelle'], ['Ihre Axone bilden den Sehnerv', 'Ganglienzelle'], ['Blende, steuert den Lichteinfall', 'Iris'], ['Höchste Empfindlichkeit für grünes Licht', 'Stäbchen']];
+  const [d, r] = pick(L);
+  if (Math.random() < 0.6) return mc4(`Welche Struktur passt am ehesten? „${d}“`, r, [...new Set(L.map(x => x[1]))], 'Stäbchen: Nacht, grau, sehr empfindlich. Zapfen: Tag, Farbe. Makula/gelber Fleck: schärfstes Sehen, Fovea in der Mitte. Papille: blinder Fleck.');
+  const P = [['Amphetamin', 'weit'], ['Kokain', 'weit'], ['Heroin', 'eng'], ['Morphin (Opiat)', 'eng'], ['eine Stresssituation', 'weit'], ['helles Licht', 'eng'], ['Dunkelheit', 'weit']];
+  const [x, e] = pick(P);
+  return mc4(`Wie verändern sich die Pupillen am ehesten durch ${x}?`, e, ['weit', 'eng', 'gar nicht', 'ungleich (eine weit, eine eng)'], 'Aktivierend und Stress, Dunkelheit → weit. Opiate und helles Licht → eng.');
+};
 const BSOURCES = {
   'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
   'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
   'b-atmung': [{ label: 'Kurs: Rechnen (Pyruvat, ATP, CO₂)', gen: BG.atmCalc, alt: 1 }, { label: 'Wo läuft was ab?', gen: BG.atmOrt }, { label: 'Wissensfragen', gen: BQ('b-atmung') }, { label: 'Altfragen-Wissen', gen: BQA('b-atmung'), alt: 1, hide: 1 }],
-  'b-sinne': [{ label: 'Kurs: Nerven & Hormone', gen: fromQuiz(BQUIZ['b-sinne'].slice(0, 8)), alt: 1 }, { label: 'Ionen & Phasen', gen: BG.apPhase }, { label: 'Wissensfragen', gen: BQ('b-sinne') }, { label: 'Altfragen-Wissen', gen: BQA('b-sinne'), alt: 1, hide: 1 }],
+  'b-sinne': [{ label: 'Kurs: Nerven & Hormone', gen: fromQuiz(BQUIZ['b-sinne'].slice(0, 8)), alt: 1 }, { label: 'Kurs: Auge', gen: fromQuiz(BQUIZ['b-sinne'].slice(14, 18)), alt: 1 }, { label: 'Ionen & Phasen', gen: BG.apPhase }, { label: 'Auge: Was passt?', gen: BG.eye }, { label: 'Wissensfragen', gen: BQ('b-sinne') }, { label: 'Altfragen-Wissen', gen: BQA('b-sinne'), alt: 1, hide: 1 }],
   'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
   'b-stoff': [{ label: 'Kurs: ATP & Regulation', gen: fromQuiz(BQUIZ['b-stoff'].slice(11)), alt: 1 }, { label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
 };
