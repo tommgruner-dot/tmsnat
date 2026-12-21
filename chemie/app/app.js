@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'dt'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'dt', 'plan'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -3166,6 +3166,7 @@ function mergeAll(remote) {
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
   if (remote.dt && Array.isArray(remote.dt.log)) { const seen = new Set(DTS.log.map(e => e.ts)); DTS = { lvl: DTS.log.length ? DTS.lvl : (remote.dt.lvl || DTS.lvl), log: DTS.log.concat(remote.dt.log.filter(e => !seen.has(e.ts))).sort((a, b) => a.ts - b.ts) }; store.set('dt', DTS); }
+  if (remote.plan && remote.plan.days) { const pd = Object.assign({}, remote.plan.days); for (const [k, v] of Object.entries(DPLAN.days)) { const o = Object.assign({}, pd[k] || {}); for (const [i, x] of Object.entries(v)) o[i] = Math.max(o[i] || 0, x || 0); pd[k] = o; } DPLAN = { days: pd }; store.set('plan', DPLAN); }
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
 function markDirty() { SYNC.dirty = true; if (!SYNC.timer) SYNC.timer = setTimeout(flushSync, 15000); }
@@ -3173,7 +3174,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, dt: DTS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, dt: DTS, plan: DPLAN, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
@@ -3284,6 +3285,35 @@ function standHTML() {
 }
 
 // ================= Seiten =================
+// ================= Tagesplan „Heute“ (aus dem Langzeitplan: Naturwiss., Rechnen, MedNat, Fakten lernen, Textverständnis, Diagramme) =================
+let DPLAN = store.get('plan', { days: {} });
+const planSave = () => { const keep = Object.keys(DPLAN.days).sort().slice(-60); DPLAN.days = Object.fromEntries(keep.map(k => [k, DPLAN.days[k]])); store.set('plan', DPLAN); };
+const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+function planPhase(d = dayStr()) { const m = +d.slice(5, 7), y = +d.slice(0, 4); if (y < 2027 || m <= 2) return ['grund', 'Grundlagen (bis Februar)']; if (m <= 4) return ['tempo', 'Tempo (März–April)']; return ['sim', 'Simulation (ab Mai)']; }
+function planToday() {
+  const d = dayStr(), w = new Date().getDay(), ph = planPhase(d)[0], items = [];
+  const dtToday = DTS.log.filter(e => dayStr(new Date(e.ts)) === d).length, rtDone = !!RTS.days[d], tm = tmToday(), due = cardsDue();
+  items.push({ id: 'rt', t: 'Rechentrainer', min: 15, href: '#rechentrainer', note: 'Kopfrechnen, Formeln, fällige Module', auto: rtDone });
+  items.push({ id: 'nat', t: 'Naturwissenschaften: Tagesmix', min: 30, href: '#tagesmix', note: `${Math.min(tm.q, TM_GOAL)} / ${TM_GOAL} Aufgaben, Schwächen kommen öfter`, auto: tm.q >= TM_GOAL });
+  if (due) items.push({ id: 'karten', t: 'Merkkarten', min: Math.min(15, Math.ceil(due / 4)), href: '#karten', note: `${due} Karten fällig`, auto: false });
+  items.push({ id: 'mednat', t: 'MedNat', min: 20, note: ph === 'grund' ? '2 Texte ohne Zeit. Nicht mitschreiben, nur Pfeilskizze am Rand.' : ph === 'tempo' ? '3 Texte mit 2:30 pro Aufgabe, danach Fehler anschauen.' : (w === 6 ? 'Volle Simulation (20 Aufgaben, 50 min).' : '3 Texte mit Zeit.'), href: '#rechentrainer', link: 'Wirkketten üben' });
+  items.push({ id: 'loci', t: 'Fakten lernen (Loci)', min: 10, note: d <= '2026-12-27' ? 'Diese Woche: festen Weg mit 15 Orten anlegen und einmal ablaufen.' : (w === 0 ? 'Volle Simulation: 15 Personen in 6 min einprägen.' : '5 Personen in 2 min auf deinen Weg legen, danach abfragen.') });
+  if ([1, 2, 4, 5].includes(w)) items.push({ id: 'tv', t: 'Textverständnis', min: 20, note: ph === 'grund' ? 'Erst die Fragen lesen, dann den Text. Nur Schlüsselwörter markieren.' : 'Ein Text mit Zeit (ca. 12 min).' });
+  if ([1, 3, 5].includes(w)) items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
+  if ([3, 6].includes(w)) items.push({ id: 'dt', t: 'Diagramme & Tabellen', min: 15, href: '#diagramme', note: `5 Diagramme mit Zeit (${Math.min(dtToday, 5)} / 5)`, auto: dtToday >= 5 });
+  if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Fehlerprotokoll und Statistik anschauen, eine Untertest-Simulation.' });
+  const man = DPLAN.days[d] || {};
+  items.forEach(it => { it.done = !!(it.auto || man[it.id]); });
+  return items;
+}
+function planBlock() {
+  const items = planToday(), n = items.filter(x => x.done).length, mins = items.filter(x => !x.done).reduce((s, x) => s + x.min, 0);
+  const d = new Date(), ph = planPhase()[1];
+  return `<section class="today" aria-label="Plan für heute"><div class="tdh"><div><h2>Heute</h2><p>${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. · Phase: ${ph}</p></div><div class="tdc"><b>${n} / ${items.length}</b><span>${mins ? 'noch ca. ' + mins + ' min' : 'alles geschafft'}</span></div></div>
+    <div class="tdbar" aria-hidden="true"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
+    <ul class="tdl">${items.map(it => `<li class="${it.done ? 'done' : ''}"><button type="button" class="tck" data-pl="${it.id}" aria-pressed="${it.done}" ${it.auto ? 'disabled title="Wird automatisch abgehakt"' : ''} aria-label="${it.t} ${it.done ? 'erledigt' : 'offen'}">${it.done ? '✓' : ''}</button><div><b>${it.t}</b> <span class="tmin">${it.min} min</span><br><span class="tnote">${it.note}</span></div>${it.href ? `<a class="tgo" href="${it.href}">${it.link || 'Los'} →</a>` : ''}</li>`).join('')}</ul>
+    <p class="tfoot">Grüne Haken bei Rechentrainer, Tagesmix und Diagrammen setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
+}
 function home() {
   $('#crumb').textContent = '';
   const tileOf = c => {
@@ -3309,10 +3339,12 @@ function home() {
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
   const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : subj === 'mathe' ? `<h1>Quanti & Arithmetisches Problemlösen</h1><p>Zwei Untertests, ein Werkzeugkasten: Formeln verstehen und verändern, Prozent, Proportionalität, Wahrscheinlichkeit. Jede Aufgabe hat einen Rechenweg Schritt für Schritt. Prozentzahl = deine Trefferquote.</p><div class="tiles">${mtiles}</div><p class="muted" style="margin-top:12px">Für tägliches Tempo-Training mit Stufen: Rechentrainer → Module „Arithmetisches Problemlösen“ und „Formeln verändern“.</p>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
-  view.innerHTML = rtBlock + tmBlock + kBlock + dBlock + `<section class="hero">${tabs}${heroInner}</section>
-  <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
-  <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
+  const NAVS = [['#rechentrainer', '∑', 'Rechentrainer', done ? 'heute erledigt' : streak() + ' Tage Serie', 'var(--c2)'], ['#tagesmix', '★', 'Tagesmix', tmt.q >= TM_GOAL ? 'heute erledigt' : tmt.q + ' / ' + TM_GOAL, 'var(--c5)'], ['#karten', 'Mk', 'Merkkarten', cdue ? cdue + ' fällig' : 'nichts fällig', 'var(--c4)'], ['#diagramme', 'Dg', 'Diagramme', dtn.length ? dtr + ' / ' + dtn.length + ' (7 T.)' : 'Fallen trainieren', '#0b6b4f'], ['#m-mix', 'Qa', 'Quanti & AP', 'Testmodus', 'var(--c1)'], ['#statistik', '▥', 'Statistik', Math.round(tm) + ' / ' + TIME.goal + ' min heute', '#3b4250']];
+  const navBlock = `<nav class="qnav" aria-label="Bereiche">${NAVS.map(([h, sy, nm, sub, col]) => `<a href="${h}" style="--t:${col}"><span class="qs">${sy}</span><span><b>${nm}</b><br><small>${sub}</small></span></a>`).join('')}</nav>`;
+  view.innerHTML = planBlock() + navBlock + `<section class="hero">${tabs}${heroInner}</section>
+  <p class="muted" style="max-width:65ch">So lernst du am besten: im Kapitel erst <b>Verstehen</b>, dann <b>Werkzeug</b>, dann <b>Üben</b>. Kurz und täglich bringt mehr als selten und lang.</p>` + stBlock;
   view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
+  view.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { const d = dayStr(), m = Object.assign({}, DPLAN.days[d] || {}); m[b.dataset.pl] = m[b.dataset.pl] ? 0 : 1; DPLAN.days = Object.assign({}, DPLAN.days, { [d]: m }); planSave(); const y = scrollY; home(); scrollTo(0, y); });
 }
 // ================= Diagramme & Tabellen (Trainer) =================
 // Eigene, ausgedachte Diagramme im Stil des Untertests: „Welche Aussage lässt sich (nicht) ableiten?“

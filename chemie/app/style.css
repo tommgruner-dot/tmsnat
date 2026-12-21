@@ -257,3 +257,24 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .dtbars div{display:grid;grid-template-columns:minmax(120px,38%) 1fr 28px;align-items:center;gap:8px;margin:4px 0;font-size:14px}
 .dtbars i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--c1);min-width:4px}
 .dtmiss{font-size:14px;margin:6px 0;line-height:1.4}
+/* Startseite: Heute-Plan + kompakte Bereiche */
+.today{border:1px solid var(--line);border-radius:14px;padding:16px 16px 10px;margin:6px 0 16px;max-width:720px}
+.tdh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tdh h2{margin:0;font-size:24px}.tdh p{margin:2px 0 0;color:var(--mut,#6b7280);font-size:14px}
+.tdc{text-align:right;flex:none}.tdc b{display:block;font-size:22px;font-family:"Space Grotesk",Inter,sans-serif}.tdc span{font-size:13px;color:var(--mut,#6b7280)}
+.tdbar{height:6px;border-radius:99px;background:var(--card);margin:12px 0 6px;overflow:hidden}.tdbar i{display:block;height:100%;background:#16a34a;border-radius:99px}
+.tdl{list-style:none;margin:0;padding:0}
+.tdl li{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.tdl li:last-child{border-bottom:0}
+.tdl li>div{flex:1;min-width:0;font-size:15px;line-height:1.35}
+.tdl .tmin{font-size:12px;color:var(--mut,#6b7280);font-weight:600}.tdl .tnote{font-size:13.5px;color:var(--mut,#6b7280)}
+.tdl li.done b{text-decoration:line-through;opacity:.6}
+.tck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;font-weight:800;font-size:16px;cursor:pointer;display:grid;place-items:center;padding:0}
+.tdl li.done .tck{background:#16a34a;border-color:#16a34a}
+.tck:disabled{cursor:default}
+.tgo{flex:none;font-weight:600;font-size:14px;text-decoration:none;padding:7px 10px;border-radius:999px;background:var(--card);color:inherit;white-space:nowrap}
+.tfoot{font-size:12.5px;color:var(--mut,#6b7280);margin:8px 0 4px}
+.qnav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 20px;max-width:720px}
+@media (min-width:640px){.qnav{grid-template-columns:repeat(3,1fr)}}
+.qnav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--t);color:#fff;text-decoration:none;min-width:0}
+.qnav .qs{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:20px;min-width:30px;text-align:center}
+.qnav b{font-size:14.5px}.qnav small{font-size:12px;opacity:.9}
