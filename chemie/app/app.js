@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'dt', 'plan', 'nv'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'plan'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -2474,7 +2474,7 @@ const BSOURCES = {
   'b-viren': [{ label: 'Wissensfragen', gen: BQ('b-viren') }, { label: 'Altfragen-Wissen', gen: BQA('b-viren'), alt: 1 }],
   'b-stoff': [{ label: 'Kurs: ATP & Regulation', gen: fromQuiz(BQUIZ['b-stoff'].slice(11)), alt: 1 }, { label: 'Kompetitiv oder nicht?', gen: BG.hemm }, { label: 'Wissensfragen', gen: BQ('b-stoff') }, { label: 'Altfragen-Wissen', gen: BQA('b-stoff'), alt: 1, hide: 1 }]
 };
-const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id) || MCHAPTERS.find(x => x.id === id) || NCHAPTERS.find(x => x.id === id);
+const chInfo = id => CHAPTERS.find(x => x.id === id) || PCHAPTERS.find(x => x.id === id) || BCHAPTERS.find(x => x.id === id) || MCHAPTERS.find(x => x.id === id);
 
 // ================= Werkzeuge =================
 function toolPSE(box, pairMode) {
@@ -2964,23 +2964,6 @@ RT.quanti = () => {
   const a = pick([2, 3]), b = pick([2, 4]), r = a * a / b;
   return { type: 'num', q: `Es gilt X = Y² / Z. Y wird ver${a === 2 ? 'doppelt' : 'dreifacht'}, Z wird ver${b === 2 ? 'doppelt' : 'vierfacht'}. Um welchen Faktor ändert sich X?`, ans: r, tol: 0.001, wrong: [a / b, a * a * b, a * b, r * 2], sol: `Faktoren einzeln einsetzen: ${a}² / ${b} = ${fmt(r)}.` };
 };
-// MedNat: Wirkketten (fördert/hemmt) und Aussagen I/II/III, eigene Aufgaben
-RT.kette = () => {
-  const t = rtT(3, [1, 1, 3, 5]);
-  const NAMES = shuffle(['Hormon X', 'Enzym K', 'Protein P', 'Faktor F', 'Rezeptor R', 'Botenstoff M', 'Kinase L', 'Zytokin Z', 'Transporter T']);
-  const len = t === 0 ? 3 : t === 1 ? 4 : 5, N = NAMES.slice(0, len), rel = Array.from({ length: len - 1 }, () => Math.random() < .5 ? 1 : -1);
-  const txt = rel.map((r, i) => `${N[i]} ${r > 0 ? 'fördert' : 'hemmt'} ${N[i + 1]}.`).join(' ');
-  const sign = rel.reduce((a, b) => a * b, 1), up = Math.random() < .5, end = up ? sign : -sign;
-  const word = s => s > 0 ? 'steigt' : 'sinkt';
-  if (t <= 2) return mc4(`${txt}<br>Was passiert mit ${N[len - 1]}, wenn ${N[0]} ${up ? 'zunimmt' : 'abnimmt'}?`, `${N[len - 1]} ${word(end)}`, [`${N[len - 1]} ${word(-end)}`, `${N[len - 1]} bleibt gleich`, 'Das lässt sich nicht ableiten'],
-    `Vorzeichen zählen: fördert = +, hemmt = −. ${rel.map(r => r > 0 ? '+' : '−').join(' · ')} = ${sign > 0 ? '+' : '−'}. ${N[0]} ${up ? '↑' : '↓'} → ${N[len - 1]} ${end > 0 ? '↑' : '↓'}. Merke: zweimal hemmen = fördern (doppelte Hemmung).`);
-  // I/II/III-Format
-  const S = [[`${N[1]} ${word(up ? rel[0] : -rel[0])}`, true], [`${N[2]} ${word(up ? rel[0] * rel[1] : -rel[0] * rel[1])}`, true], [`${N[2]} ${word(up ? -rel[0] * rel[1] : rel[0] * rel[1])}`, false], [`${N[3]} bleibt gleich`, false], [`${N[3]} ${word(up ? rel[0] * rel[1] * rel[2] : -rel[0] * rel[1] * rel[2])}`, true]];
-  const pickS = shuffle(S).slice(0, 3), ok = pickS.map((s, i) => s[1] ? ['I', 'II', 'III'][i] : null).filter(Boolean);
-  const right = ok.length === 0 ? 'Keine der Aussagen' : ok.length === 3 ? 'I, II und III' : ok.length === 1 ? `Nur ${ok[0]}` : `${ok.join(' und ')}`;
-  return mc4(`${txt}<br>${N[0]} ${up ? 'nimmt zu' : 'nimmt ab'}. Welche Aussagen lassen sich ableiten?<br>I: ${pickS[0][0]}<br>II: ${pickS[1][0]}<br>III: ${pickS[2][0]}`, right, ['Nur I', 'Nur II', 'Nur III', 'I und II', 'I und III', 'II und III', 'I, II und III', 'Keine der Aussagen'],
-    `Jede Aussage einzeln entlang der Kette prüfen: ${pickS.map((s, i) => `${['I', 'II', 'III'][i]} ${s[1] ? 'stimmt' : 'stimmt nicht'}`).join(', ')}. Tipp: Pfeile mit + und − an den Rand skizzieren statt alles auszuschreiben.`);
-};
 // ===== Bereich „Quanti & AP“: Aufgaben aus den Rechentrainer-Generatoren je Untertyp + eigene Quanti-Generatoren =====
 const RTW = (mod, k) => () => { RT_FORCE = k; try { return RT[mod](); } finally { RT_FORCE = null; } };
 const MG = {};
@@ -3017,6 +3000,7 @@ const MSOURCES = {
 };
 // Quanti auf Testniveau: mehrere Schritte, Zehnerpotenzen, Einheiten, Formeln mit Potenzen
 const mml = c => fmt(c * 1000) + " mmol/l";
+const de = (x, d = 1) => { const f = 10 ** d; return String(Math.round(x * f) / f).replace(".", ","); };
 MG.poiseuille = () => {
   const p = pick([10, 20, 50]), f = (1 - p / 100) ** 4, r = Math.round(f * 1000) / 10;
   if (Math.random() < .5) return mc4(`Der Volumenstrom durch ein Gefäß ist proportional zur vierten Potenz des Radius (bei gleichem Druck und gleicher Länge). Der Radius einer Arterie verringert sich durch Ablagerungen um ${p} %. Auf etwa wie viel Prozent des Ausgangswerts sinkt der Volumenstrom?`, `${de(r)} %`, [`${100 - p} %`, `${de(Math.round((1 - p / 100) ** 2 * 1000) / 10)} %`, `${100 - 4 * p} %`, `${de(Math.round((1 - p / 100) ** 3 * 1000) / 10)} %`], `Faktor ${fmt(1 - p / 100)} hoch 4: ${fmt(1 - p / 100)}² = ${fmt((1 - p / 100) ** 2)}, nochmal quadriert ≈ ${fmt(f)} → ${de(r)} %. Falle: ${p} % × 4 abziehen.`);
@@ -3049,196 +3033,6 @@ MG.verd = () => {
 };
 MSOURCES['m-formel'].push({ label: 'Testniveau: drei Größen ändern sich', gen: MG.formel3, lvl: 2 }, { label: 'Testniveau: r⁴ (Gefäße)', gen: MG.poiseuille }, { label: 'Testniveau: Diffusion (Fick)', gen: MG.fick });
 MSOURCES['m-quantitext'].push({ label: 'Testniveau: Clearance', gen: MG.clearance }, { label: 'Testniveau: Blutzellen & Zehnerpotenzen', gen: MG.cells }, { label: 'Testniveau: Wachstum', gen: MG.growth }, { label: 'Testniveau: Verdünnungsreihe', gen: MG.verd });
-// ===== MedNat: eigene Texte, alle Aufgabentypen (keine Kursinhalte) =====
-const NG = {};
-const NPOOL = ['Lerin', 'Tamosin', 'Kinase Ro', 'Faktor Ve', 'Peptid Q', 'Mediator Ul', 'Enzym Sarase', 'Protein Kef', 'Botenstoff Imar', 'Zytokin Bel', 'Hormon Daxin', 'Transporter Nep', 'Kanal Oru', 'Rezeptor Ost', 'Peptid Halin', 'Faktor Tyx'];
-const nNames = n => shuffle(NPOOL).slice(0, n);
-const NIII = ['Nur I', 'Nur II', 'Nur III', 'Nur I und II', 'Nur I und III', 'Nur II und III', 'I, II und III', 'Keine der Aussagen lässt sich ableiten.'];
-const nText = s => `<div class="ntext">${s}</div>`;
-function nIII(text, S, sol) {
-  const ok = S.map((s, i) => s[1] ? ['I', 'II', 'III'][i] : null).filter(Boolean);
-  const right = ok.length === 0 ? NIII[7] : ok.length === 3 ? NIII[6] : ok.length === 1 ? 'Nur ' + ok[0] : 'Nur ' + ok.join(' und ');
-  return mc4(`${nText(text)}Welche der folgenden Aussagen lässt/lassen sich aus dem Text ableiten?<br>I. ${S[0][0]}<br>II. ${S[1][0]}<br>III. ${S[2][0]}`, right, NIII,
-    `${sol}<br>${S.map((s, i) => `${['I', 'II', 'III'][i]}: ${s[1] ? 'ableitbar' : 'nicht ableitbar'}${s[2] ? ' (' + s[2] + ')' : ''}`).join('<br>')}`);
-}
-// 3 Aussagen aus wahren (T) und falschen (F) mischen
-function nPick3(T, F) {
-  const k = Math.min(T.length, pick([0, 1, 1, 2, 2, 2, 3])), f = Math.min(F.length, 3 - k);
-  return shuffle(shuffle(T).slice(0, 3 - f).concat(shuffle(F).slice(0, f)));
-}
-const nPos = (a, b) => pick([`${a} fördert ${b}.`, `${a} steigert die Bildung von ${b}.`, `${a} aktiviert ${b}.`, `${b} wird durch ${a} aktiviert.`, `Je mehr ${a} vorliegt, desto mehr ${b} entsteht.`]);
-const nNeg = (a, b) => pick([`${a} hemmt ${b}.`, `${a} vermindert die Freisetzung von ${b}.`, `${b} wird von ${a} blockiert.`, `Je mehr ${a} vorliegt, desto weniger ${b} wird gebildet.`, `${a} bremst die Bildung von ${b}.`]);
-const nRel = (s, a, b) => s > 0 ? nPos(a, b) : nNeg(a, b);
-const nUp = s => s > 0 ? 'steigt' : 'sinkt';
-const NFILL = n => pick([`${n} wurde zuerst in Nierengewebe nachgewiesen.`, `${n} besteht aus zwei Untereinheiten.`, `${n} wird vor allem nachts gebildet.`, `${n} kommt auch bei vielen Säugetieren vor.`, `Die Halbwertszeit von ${n} beträgt wenige Minuten.`]);
-
-// 1) Wirkketten mit Verzweigung
-NG.kette = () => {
-  const [X, A, B, Cc, D] = nNames(5), s = Array.from({ length: 4 }, () => pick([1, -1]));
-  const conv = Math.random() < .5, start = pick(['up', 'down', 'blockA']);
-  const sent = conv ? [nRel(s[0], X, A), nRel(s[1], X, B), nRel(s[2], A, Cc), nRel(s[3], B, Cc)] : [nRel(s[0], X, A), nRel(s[1], X, B), nRel(s[2], A, Cc), nRel(s[3], B, D)];
-  if (Math.random() < .5) sent.push(NFILL(pick([X, A, B])));
-  const txt = (Math.random() < .4 ? shuffle(sent) : sent).join(' ');
-  const s0 = start === 'down' ? -1 : 1;
-  const eff = start === 'blockA' ? { A: -1, B: 0, C: -s[2], D: 0 } : { A: s0 * s[0], B: s0 * s[1], C: conv ? (s[0] * s[2] === s[1] * s[3] ? s0 * s[0] * s[2] : null) : s0 * s[0] * s[2], D: conv ? 0 : s0 * s[1] * s[3] };
-  const scen = start === 'up' ? `Die Bildung von ${X} wird stark gesteigert.` : start === 'down' ? `Die Bildung von ${X} fällt vollständig aus.` : `Ein Medikament blockiert ${A} vollständig.`;
-  const T = [], F = [];
-  const st = (n, e, why) => { if (e === null) { F.push([`${n} steigt.`, false, 'zwei Wege mit gegensätzlicher Wirkung'], [`${n} sinkt.`, false, 'zwei Wege mit gegensätzlicher Wirkung']); return; } if (e === 0) { F.push([`${n} ${pick(['steigt', 'sinkt'])}.`, false, 'liegt nicht auf dem betroffenen Weg']); return; } T.push([`${n} ${nUp(e)}.`, true, why]); F.push([`${n} ${nUp(-e)}.`, false, 'Vorzeichen falsch']); };
-  st(A, eff.A, start === 'blockA' ? 'direkt blockiert' : 'direkte Wirkung'); st(B, eff.B, 'direkte Wirkung'); st(Cc, eff.C, 'Vorzeichen entlang des Wegs'); if (!conv) st(D, eff.D, 'Vorzeichen entlang des Wegs');
-  F.push([`${Cc} wirkt auf ${X} zurück.`, false, 'steht nicht im Text']);
-  const sk = conv ? `${X} ${s[0] > 0 ? '→' : '⊣'} ${A} ${s[2] > 0 ? '→' : '⊣'} ${Cc} und ${X} ${s[1] > 0 ? '→' : '⊣'} ${B} ${s[3] > 0 ? '→' : '⊣'} ${Cc}` : `${X} ${s[0] > 0 ? '→' : '⊣'} ${A} ${s[2] > 0 ? '→' : '⊣'} ${Cc} und ${X} ${s[1] > 0 ? '→' : '⊣'} ${B} ${s[3] > 0 ? '→' : '⊣'} ${D}`;
-  return nIII(`${txt} ${scen}`, nPick3(T, F), `Skizze: ${sk}. Vorzeichen entlang jedes Wegs multiplizieren.${conv && eff.C === null ? ` Über die beiden Wege wirkt ${X} gegensätzlich auf ${Cc}: nicht ableitbar.` : ''}`);
-};
-
-// 2) Regelkreise
-NG.regel = () => {
-  const [R, E] = shuffle(['Torelin', 'Samotropin', 'Kalitropin', 'Vexin', 'Duramin', 'Pelostin']).slice(0, 2);
-  const Z = pick(['Zentrum Z im Zwischenhirn', 'Kern K im Hypothalamus']), Dr = pick(['Drüse D am Hals', 'Nebendrüse N', 'Drüse G in der Bauchhöhle']), Gq = pick(['den Grundumsatz', 'den Blutzucker', 'die Herzfrequenz', 'den Natriumspiegel']);
-  const txt = `Im ${Z} wird das Steuerhormon ${R} gebildet. ${R} gelangt über das Blut zur ${Dr} und regt dort die Freisetzung des Hormons ${E} an. ${E} erhöht ${Gq}. Steigt die Konzentration von ${E} im Blut, hemmt ${E} die Bildung von ${R} (negative Rückkopplung).`;
-  const SC = [
-    ['Durch eine Entzündung wird die ' + Dr + ' weitgehend zerstört.', -1, 1, 'Drüse fällt aus: E ↓, über die Rückkopplung fällt die Hemmung weg: R ↑.'],
-    ['Ein Tumor drückt auf das Bildungsgebiet von ' + R + ', sodass dort kaum noch ' + R + ' entsteht.', -1, -1, 'Zentrum fällt aus: R ↓, ohne Anreiz auch E ↓.'],
-    ['Ein Tumor der Drüse setzt unkontrolliert ' + E + ' frei.', 1, -1, 'E ↑ unabhängig von R, Rückkopplung hemmt R: R ↓.'],
-    ['Ein Patient nimmt über Wochen hoch dosiert ' + E + ' als Tablette ein.', 1, -1, 'E im Blut ↑, Rückkopplung: R ↓. Ohne R-Anreiz bildet die eigene Drüse weniger E.'],
-    ['Ein Tumor in der Lunge bildet unkontrolliert ' + R + '.', 1, 1, 'R ↑ (die Rückkopplung erreicht den Tumor nicht), dadurch E ↑.'],
-    ['Antikörper besetzen die ' + R + '-Rezeptoren der Drüse und aktivieren sie dauerhaft.', 1, -1, 'Drüse dauerhaft angeregt: E ↑, Rückkopplung: R ↓.']];
-  const [sc, e, r, why] = pick(SC);
-  if (Math.random() < .5) {
-    const arr = x => x > 0 ? '↑' : '↓', right = `${R} ${arr(r)}, ${E} ${arr(e)}, ${Gq.replace(/^(den|die) /, '')} ${arr(e)}`;
-    const wr = [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([a, b]) => !(a === r && b === e)).map(([a, b]) => `${R} ${arr(a)}, ${E} ${arr(b)}, ${Gq.replace(/^(den|die) /, '')} ${arr(b)}`).concat([`${R} ${arr(r)}, ${E} ${arr(e)}, ${Gq.replace(/^(den|die) /, '')} ${arr(-e)}`]);
-    return mc4(`${nText(txt + ' ' + sc)}Welche Befundkonstellation ist am ehesten zu erwarten?`, right, wr, `Regelkreis skizzieren: ${R} → Drüse → ${E} ⊣ ${R}. ${why}`);
-  }
-  const T = [[`${R} ist erhöht.`, r > 0], [`${R} ist erniedrigt.`, r < 0], [`${E} ist erhöht.`, e > 0], [`${E} ist erniedrigt.`, e < 0], [`${Gq.replace(/^den /, 'Der ').replace(/^die /, 'Die ')} ist ${e > 0 ? 'erhöht' : 'erniedrigt'}.`, true], [`${Gq.replace(/^den /, 'Der ').replace(/^die /, 'Die ')} ist ${e > 0 ? 'erniedrigt' : 'erhöht'}.`, false]];
-  const S = nPick3(T.filter(x => x[1]), T.filter(x => !x[1]).concat([[`Die Rückkopplung von ${E} auf ${R} ist ausgefallen.`, false, 'steht nicht im Text']]));
-  return nIII(txt + ' ' + sc, S, `Skizze: ${R} → Drüse → ${E} ⊣ ${R}. ${why}`);
-};
-
-// 3) Bedingungen: notwendig / hinreichend
-NG.bedingung = () => {
-  const [T, A, B, Cc, D] = nNames(5), and = Math.random() < .6;
-  const txt = (and ? `${T} ist nur dann aktiv, wenn gleichzeitig ${A} gebunden ist und ${B} vorliegt.` : `${T} wird aktiv, sobald ${A} gebunden ist oder ${B} vorliegt; eines von beiden genügt.`) + ` ${A} entsteht ausschließlich aus ${Cc}. ${D} baut ${B} ab.` + (Math.random() < .5 ? ' ' + NFILL(T) : '');
-  const S = and ? [[`Fehlt ${A}, ist ${T} inaktiv.`, true, `${A} ist notwendig`], [`Liegt ${A} vor, ist ${T} aktiv.`, false, `${B} wird zusätzlich gebraucht`], [`Fehlt ${Cc}, ist ${T} inaktiv.`, true, `ohne ${Cc} kein ${A}`],
-    [`Wird ${D} gehemmt, ist ${T} sicher aktiv.`, false, `${A} könnte fehlen`], [`Ist ${T} aktiv, war ${Cc} vorhanden.`, true, `${T} aktiv ⇒ ${A} da ⇒ ${Cc} war da`], [`Ist ${T} inaktiv, fehlt ${A}.`, false, `es könnte auch ${B} fehlen`], [`${T} kann auch ohne ${B} aktiv sein.`, false, `${B} ist notwendig`]]
-    : [[`Fehlt ${A}, ist ${T} inaktiv.`, false, `${B} genügt auch`], [`Liegt ${A} vor, ist ${T} aktiv.`, true, `${A} ist hinreichend`], [`Ist ${T} inaktiv, fehlen ${A} und ${B}.`, true, 'sonst wäre es aktiv'], [`Ist ${T} aktiv, liegt ${A} vor.`, false, `es könnte auch nur ${B} sein`],
-      [`Fehlt ${Cc}, ist ${T} inaktiv.`, false, `${B} kann ${T} trotzdem aktivieren`], [`Wird ${D} gehemmt, kann ${T} auch ohne ${A} aktiv sein.`, true, `${B} bleibt erhalten und genügt`]];
-  return nIII(txt, nPick3(S.filter(x => x[1]), S.filter(x => !x[1])), and ? `Kürzel: ${A} + ${B} ⇒ ${T}, ${Cc} → ${A}, ${D} ⊣ ${B}. Beides ist notwendig, keines allein hinreichend.` : `Kürzel: ${A} ∨ ${B} ⇒ ${T}, ${Cc} → ${A}, ${D} ⊣ ${B}. Jedes allein ist hinreichend, keines notwendig.`);
-};
-
-// 4) Bahnen und Lokalisation
-NG.ort = () => {
-  const early = Math.random() < .5, [sense, sreiz] = pick([['Schmerz', 'Schmerzreize'], ['Temperatur', 'Temperaturreize'], ['Druck', 'Druckreize'], ['Vibration', 'Vibrationsreize']]), part = pick(['Bein', 'Arm', 'Fuß']);
-  const txt = `${sreiz} aus dem ${part} werden über einen peripheren Nerv zum Rückenmark geleitet und dort im Hinterhorn auf ein zweites Neuron umgeschaltet. Bereits im Hinterhorn zweigt ein Reflexbogen ab, der über ein Motoneuron einen Schutzreflex derselben Seite auslöst. ` +
-    (early ? `Unmittelbar nach der Umschaltung kreuzt die Bahn auf die Gegenseite und steigt dort im Rückenmark als Strang S nach oben.` : `Die Bahn steigt zunächst auf derselben Seite im Rückenmark als Strang S nach oben und kreuzt erst im Hirnstamm auf die Gegenseite.`) +
-    ` Über den Thalamus erreicht sie schließlich die Großhirnrinde, wo der Reiz bewusst wahrgenommen wird.`;
-  const o = s => s === 'rechts' ? 'links' : 'rechts';
-  const L = [['Nerv', 'rechts'], ['Nerv', 'links'], ['Strang', 'rechts'], ['Strang', 'links'], ['Rinde', 'rechts'], ['Rinde', 'links']];
-  const name = ([st, sd]) => st === 'Nerv' ? `der periphere Nerv ${sd === 'rechts' ? 'im rechten' : 'im linken'} ${part}` : st === 'Strang' ? `der Strang S im Rückenmark ${sd}` : `die Großhirnrinde ${sd}`;
-  const sig = ([st, sd]) => ['rechts', 'links'].map(b => { const refl = !(st === 'Nerv' && sd === b); const strSide = early ? o(b) : b; const perc = !((st === 'Nerv' && sd === b) || (st === 'Strang' && sd === strSide) || (st === 'Rinde' && sd === o(b))); return (refl ? 1 : 0) + (perc ? 2 : 0); }).join('');
-  const les = pick(L), sg = sig(les), [rr, rl] = [+sg[0], +sg[1]];
-  const desc = b => `${part} ${b}: Reflex ${(b === 'rechts' ? rr : rl) & 1 ? 'erhalten' : 'fehlt'}, ${sense} ${(b === 'rechts' ? rr : rl) & 2 ? 'wird wahrgenommen' : 'wird nicht wahrgenommen'}`;
-  if (Math.random() < .5) {
-    const cand = L.filter(l => sig(l) !== sg).filter((l, i, a) => a.findIndex(m => sig(m) === sig(l)) === i);
-    const right = name(les)[0].toUpperCase() + name(les).slice(1);
-    return mc4(`${nText(txt)}Bei einem Patienten findet man: ${desc('rechts')}; ${desc('links')}. Wo liegt die Schädigung am ehesten?`, right, cand.map(l => name(l)[0].toUpperCase() + name(l).slice(1)),
-      `Weg skizzieren: Nerv → Hinterhorn (Reflex zweigt ab) → ${early ? 'sofort kreuzen → Strang S Gegenseite' : 'Strang S gleiche Seite → Kreuzung im Hirnstamm'} → Thalamus → Rinde. Reflex erhalten heißt: Schädigung liegt hinter dem Hinterhorn. ${right} erklärt alle Befunde.`);
-  }
-  const adj = b => b === 'rechts' ? 'rechten' : 'linken';
-  const S = ['rechts', 'links'].flatMap(b => { const v = b === 'rechts' ? rr : rl; return [[`Der Reflex am ${adj(b)} ${part} fehlt.`, !(v & 1)], [`${sense} am ${adj(b)} ${part} wird nicht bewusst wahrgenommen.`, !(v & 2)]]; });
-  return nIII(`${txt} Bei einem Patienten ist ${name(les)} vollständig geschädigt.`, nPick3(S.filter(x => x[1]), S.filter(x => !x[1])), `Weg skizzieren: Nerv → Hinterhorn (Reflex) → ${early ? 'Kreuzung sofort → Strang S Gegenseite' : 'Strang S gleiche Seite → Kreuzung im Hirnstamm'} → Thalamus → Rinde. Ausfall betrifft alles ab der Schädigung, der Reflex nur bei Schaden vor der Abzweigung.`);
-};
-
-// 5) Abläufe und Reihenfolgen
-NG.ablauf = () => {
-  const SETS = [
-    ['Aufnahme im Dünndarm', 'Transport über die Pfortader', 'Umbau in der Leber', 'Bindung an ein Transportprotein im Blut', 'Filtration in der Niere', 'Ausscheidung mit dem Urin'],
-    ['Bildung der Vorstufe am rauen ER', 'Abspaltung des Signalpeptids', 'Glykosylierung im Golgi-Apparat', 'Speicherung in Vesikeln', 'Freisetzung durch Exozytose', 'Bindung an den Rezeptor der Zielzelle'],
-    ['Aufnahme des Erregers durch die Fresszelle', 'Präsentation des Antigens', 'Aktivierung der Helferzelle', 'Vermehrung der B-Zellen', 'Bildung von Antikörpern', 'Markierung des Erregers']];
-  const P = pick(SETS), n = P.length, q = x => `„${x}“`, cap = x => x;
-  const pair = i => pick([`${q(P[i + 1])} folgt unmittelbar auf den Schritt ${q(P[i])}.`, `Der Schritt ${q(P[i])} geht direkt dem Schritt ${q(P[i + 1])} voraus.`, `Direkt nach dem Schritt ${q(P[i])} kommt ${q(P[i + 1])}.`]);
-  const txt = shuffle(Array.from({ length: n - 1 }, (_, i) => pair(i))).join(' ') + ` Der Ablauf beginnt mit ${q(P[0])}.`;
-  const v = pick([0, 1, 2]);
-  if (v === 0) { const k = rnd(0, n - 2); return mc4(`${nText(txt)}Welcher Schritt folgt direkt auf ${q(P[k])}?`, cap(P[k + 1]), P.filter((_, i) => i !== k + 1).map(cap), `Reihenfolge am Rand durchnummerieren: ${P.map((p, i) => i + 1 + '. ' + p).join(', ')}.`); }
-  if (v === 1) { const k = rnd(1, n - 2), right = `Nur ${P.slice(0, k).join(', ')}`; return mc4(`${nText(txt)}Ein Hemmstoff verhindert den Schritt ${q(P[k])} vollständig. Welche Schritte finden noch statt?`, right, [`Nur ${P.slice(0, k + 1).join(', ')}`, `Nur ${P.slice(k + 1).join(', ')}`, `Nur ${P.slice(0, Math.max(1, k - 1)).join(', ')}`, 'Keiner der Schritte', `Alle außer ${q(P[k])}`], `Reihenfolge: ${P.map((p, i) => i + 1 + '. ' + p).join(', ')}. Blockade bei Schritt ${k + 1}: alles davor läuft weiter, alles danach fällt aus.`); }
-  const pairs = shuffle(Array.from({ length: 12 }, () => { const a = rnd(0, n - 1); let b = rnd(0, n - 1); while (b === a) b = rnd(0, n - 1); return [a, b]; }));
-  const S = pairs.slice(0, 6).map(([a, b]) => [`${q(P[a])} findet vor ${q(P[b])} statt.`, a < b]);
-  return nIII(txt, nPick3(S.filter(x => x[1]), S.filter(x => !x[1])), `Reihenfolge: ${P.map((p, i) => i + 1 + '. ' + p).join(', ')}.`);
-};
-
-// 6) Vergleiche und Einteilungen
-NG.vergleich = () => {
-  const ty = pick([['R1', 'R2', 'R3'], ['Typ α', 'Typ β', 'Typ γ'], ['Untereinheit A', 'Untereinheit B', 'Untereinheit C']]);
-  const org = shuffle(['im Herzmuskel', 'in den Bronchien', 'in der Darmwand', 'in den Blutgefäßen der Haut', 'in der Niere']).slice(0, 3);
-  const up = [pick([true, false]), pick([true, false]), pick([true, false])]; if (up.every(x => x === up[0])) up[rnd(0, 2)] = !up[0];
-  const blk = shuffle([0, 1, 2]).slice(0, pick([1, 2])), [Ag, St] = pick([['Lerin', 'Tamosin'], ['Daxin', 'Halin'], ['Faktor Ve', 'Hemmstoff Tyx']]);
-  const txt = `Der Botenstoff ${Ag} wirkt über drei Rezeptortypen. ${ty.map((t, i) => `${t} kommt vor allem ${org[i]} vor und ${up[i] ? 'erhöht' : 'senkt'} nach Aktivierung den cAMP-Spiegel der Zelle.`).join(' ')} Der Stoff ${St} blockiert ${blk.length === 1 ? 'ausschließlich ' + ty[blk[0]] : ty[blk[0]] + ' und ' + ty[blk[1]]}, die übrigen Typen erreicht er nicht.`;
-  const free = [0, 1, 2].filter(i => !blk.includes(i));
-  const S = [];
-  [0, 1, 2].forEach(i => { S.push([`${St} verändert die Wirkung von ${Ag} ${org[i]}.`, blk.includes(i)]); S.push([`${org[i][0].toUpperCase() + org[i].slice(1)} steigt nach Gabe von ${Ag} der cAMP-Spiegel.`, up[i]]); });
-  S.push([`Gibt man ${Ag} zusammen mit ${St}, wirkt ${Ag} nur noch ${free.map(i => org[i]).join(' und ')}.`, true]);
-  S.push([`Alle Rezeptortypen, die ${St} blockiert, erhöhen cAMP.`, blk.every(i => up[i])]);
-  S.push([`${Ag} senkt in allen Geweben den cAMP-Spiegel.`, false]);
-  return nIII(txt, nPick3(S.filter(x => x[1]), S.filter(x => !x[1])), `Mini-Tabelle: ${ty.map((t, i) => `${t}: ${org[i]}, cAMP ${up[i] ? '↑' : '↓'}, ${blk.includes(i) ? 'durch ' + St + ' blockiert' : 'nicht blockiert'}`).join('; ')}.`);
-};
-
-// 7) Erbgänge
-NG.erbgang = () => {
-  const K = pick(['Morbus Tellan', 'die Kerrin-Krankheit', 'das Losen-Syndrom', 'die Varsch-Anämie']);
-  const AR = `${K} wird autosomal-rezessiv vererbt: Erkrankt ist nur, wer zwei veränderte Kopien des Gens trägt. Menschen mit einer veränderten Kopie sind gesund, aber Überträger.`;
-  const AD = `${K} wird autosomal-dominant vererbt: Schon eine veränderte Kopie des Gens führt zur Erkrankung. Zwei veränderte Kopien kommen praktisch nicht vor.`;
-  const XR = `${K} wird X-chromosomal-rezessiv vererbt: Männer (XY) erkranken, wenn ihr einziges X-Chromosom die Veränderung trägt. Frauen erkranken nur mit zwei veränderten X-Chromosomen; mit einem sind sie gesunde Überträgerinnen.`;
-  const SC = [
-    [AR, 'Zwei gesunde Eltern haben bereits ein erkranktes Kind.', 'Wie hoch ist die Wahrscheinlichkeit, dass ihr nächstes Kind erkrankt?', '25 %', 'Krankes Kind gesunder Eltern ⇒ beide Aa. Aa × Aa: 1/4 aa.'],
-    [AR, 'Zwei gesunde Eltern haben bereits ein erkranktes Kind. Ihr zweites Kind ist gesund.', 'Wie hoch ist die Wahrscheinlichkeit, dass dieses gesunde Kind Überträger ist?', 'ca. 67 %', 'Aa × Aa: AA, Aa, Aa, aa. Gesund sind AA, Aa, Aa, davon 2 von 3 Überträger.'],
-    [AR, 'Ein erkrankter Mann bekommt Kinder mit einer gesunden Frau, die Überträgerin ist.', 'Mit welcher Wahrscheinlichkeit erkrankt ein Kind?', '50 %', 'aa × Aa: Hälfte aa.'],
-    [AR, 'Eine erkrankte Frau bekommt Kinder mit einem Mann ohne veränderte Genkopie.', 'Mit welcher Wahrscheinlichkeit ist ein Kind Überträger?', '100 %', 'aa × AA: alle Kinder Aa, gesund, aber Überträger.'],
-    [AD, 'Eine erkrankte Frau bekommt Kinder mit einem gesunden Mann.', 'Mit welcher Wahrscheinlichkeit erkrankt ein Kind?', '50 %', 'Aa × aa: Hälfte Aa.'],
-    [AD, 'Beide Eltern sind erkrankt (je eine veränderte Kopie).', 'Mit welcher Wahrscheinlichkeit ist ein Kind gesund?', '25 %', 'Aa × Aa: 1/4 aa = gesund.'],
-    [XR, 'Eine gesunde Frau, deren Vater erkrankt war, bekommt Kinder mit einem gesunden Mann.', 'Wie hoch ist die Wahrscheinlichkeit, dass ihr erstes Kind ein erkrankter Sohn ist?', '25 %', 'Ihr Vater gab ihr sein krankes X ⇒ Überträgerin. Kind: 1/2 Sohn × 1/2 krankes X = 1/4.'],
-    [XR, 'Eine gesunde Frau, deren Vater erkrankt war, erwartet einen Sohn. Der Vater des Kindes ist gesund.', 'Wie hoch ist die Wahrscheinlichkeit, dass der Sohn erkrankt?', '50 %', 'Sie ist sicher Überträgerin. Es ist schon ein Sohn: 1/2.'],
-    [XR, 'Ein erkrankter Mann bekommt Kinder mit einer Frau ohne veränderte Genkopie.', 'Mit welcher Wahrscheinlichkeit ist eine Tochter Überträgerin?', '100 %', 'Jede Tochter bekommt das X des Vaters.'],
-    [XR, 'Ein erkrankter Mann bekommt Kinder mit einer Frau ohne veränderte Genkopie.', 'Mit welcher Wahrscheinlichkeit erkrankt ein Sohn?', '0 %', 'Söhne bekommen das Y des Vaters und ein gesundes X der Mutter.']];
-  const [rule, fam, q, right, sol] = pick(SC);
-  return mc4(`${nText(rule[0].toUpperCase() + rule.slice(1) + ' ' + fam)}${q}`, right, ['0 %', '25 %', '50 %', 'ca. 67 %', '75 %', '100 %', '12,5 %'], `${sol} Tipp: Genotypen der Eltern aufschreiben, dann Kreuzungsquadrat. Bezugsgröße beachten (alle Kinder oder nur Söhne?).`);
-};
-
-const NSOURCES = {
-  'n-strategie': [{ label: 'Probe: Wirkkette', gen: NG.kette }, { label: 'Probe: Bedingung', gen: NG.bedingung }, { label: 'Probe: Regelkreis', gen: NG.regel }],
-  'n-kette': [{ label: 'Verzweigte Wirkketten', gen: NG.kette }, { label: 'Einfache Ketten (I/II/III)', gen: () => RT.kette() }],
-  'n-regel': [{ label: 'Regelkreise', gen: NG.regel }],
-  'n-bedingung': [{ label: 'notwendig / hinreichend', gen: NG.bedingung }],
-  'n-ort': [{ label: 'Wo liegt die Schädigung?', gen: NG.ort }],
-  'n-ablauf': [{ label: 'Reihenfolgen', gen: NG.ablauf }],
-  'n-vergleich': [{ label: 'Rezeptortypen', gen: NG.vergleich }],
-  'n-erbgang': [{ label: 'Erbgänge', gen: NG.erbgang }]
-};
-// 8) Fallaufgaben mit Laborwerten (eigenes Modell: Vorstufe V → Produkt P, Regulator R)
-NG.labor = () => {
-  const [V, P, R] = pick([['Selanin', 'Tirosol', 'Kortropin'], ['Varin', 'Morasol', 'Pelotropin'], ['Ostin', 'Ferulin', 'Galotropin']]);
-  const O = pick(['Leber', 'Niere', 'Darmschleimhaut']), G = pick(['Drüse G', 'Drüse H']);
-  const txt = `${V} wird mit der Nahrung aufgenommen und in der ${O} durch das Enzym Vx-Synthase in ${P} umgewandelt. ${P} wird über die Niere ausgeschieden. Die ${G} setzt das Hormon ${R} frei, das die Vx-Synthase aktiviert. Sinkt ${P} im Blut, schüttet die ${G} mehr ${R} aus; steigt ${P}, schüttet sie weniger aus. Ist die Vx-Synthase weniger aktiv, sammelt sich ${V} im Blut an.`;
-  const C = [['Angeborener Defekt der Vx-Synthase', [1, -1, 1]], [`Mangel an ${V} in der Nahrung`, [-1, -1, 1]], [`Nierenversagen (${P} wird kaum ausgeschieden)`, [1, 1, -1]], [`Tumor, der unkontrolliert ${R} bildet`, [-1, 1, 1]], [`Zerstörung der ${G}`, [1, -1, -1]]];
-  const [cause, pat] = pick(C);
-  const rng = [[40, 80, 'µmol/l'], [2, 6, 'mg/l'], [10, 30, 'ng/l']];
-  const val = (k, d) => { const [lo, hi, u] = rng[k]; const x = d > 0 ? hi + Math.round((hi - lo) * pick([.4, .7, 1])) : Math.max(1, lo - Math.round((hi - lo) * pick([.2, .3, .4]))); return x + ' ' + u; };
-  const tbl = `<table class="tbl"><tr><th></th><th>${V}</th><th>${P}</th><th>${R}</th></tr><tr><td>Normwert</td>${rng.map(([lo, hi, u]) => `<td>${lo}–${hi} ${u}</td>`).join('')}</tr><tr><td>Patient</td>${pat.map((d, k) => `<td>${val(k, d)}</td>`).join('')}</tr></table>`;
-  const ar = d => d > 0 ? '↑' : '↓';
-  return mc4(`${nText(txt)}${tbl}Welche Ursache passt am ehesten zu den Blutwerten?`, cause, C.map(c => c[0]), `Erst Pfeile in die Tabelle: ${V} ${ar(pat[0])}, ${P} ${ar(pat[1])}, ${R} ${ar(pat[2])}. Dann jede Ursache durchspielen. ${C.map(([c, p]) => `${c}: ${V} ${ar(p[0])}, ${P} ${ar(p[1])}, ${R} ${ar(p[2])}`).join('; ')}. Merke: ${R} und ${P} gegenläufig heißt Rückkopplung intakt, die Störung liegt nicht in der ${G}.`);
-};
-// 9) Stoffwechselwege mit Enzymdefekt
-NG.weg = () => {
-  const [A, B, Cc, D, F] = pick([['Alanol', 'Betarin', 'Citrol', 'Dexan', 'Fumarol'], ['Kerin', 'Lamin', 'Mevol', 'Nordan', 'Pirol'], ['Somal', 'Tarin', 'Uvol', 'Wexan', 'Zitrin']]);
-  const txt = `In der Zelle wird ${A} durch Enzym 1 zu ${B} umgebaut, ${B} durch Enzym 2 zu ${Cc}. ${Cc} wird anschließend entweder durch Enzym 3 zu ${D} oder durch Enzym 4 zu ${F} umgesetzt. ${F} ist für die Zelle lebensnotwendig, ${D} dient als Speicherform. Fehlt ein Enzym, häuft sich sein Ausgangsstoff an. Stoffe, die nach dem Defekt im Weg liegen, kann die Zelle auch aus dem Blut aufnehmen.`;
-  const def = pick([1, 2, 3, 4]), sub = [A, B, Cc, Cc][def - 1];
-  const T = [], Fs = [];
-  T.push([`Bei einem Defekt von Enzym ${def} häuft sich ${sub} an.`, true]);
-  if (def <= 2) { T.push([`Bei einem Defekt von Enzym ${def} wird weniger ${F} gebildet.`, true], [`Gibt man bei einem Defekt von Enzym ${def} ${Cc} von außen, kann wieder ${F} entstehen.`, true]); Fs.push([`Gibt man bei einem Defekt von Enzym ${def} ${A} von außen, wird der Mangel ausgeglichen.`, false, 'der Defekt liegt hinter ' + A], [`Bei einem Defekt von Enzym ${def} häuft sich ${D} an.`, false]); }
-  if (def === 3) { T.push([`Bei einem Defekt von Enzym 3 fehlt die Speicherform ${D}.`, true]); Fs.push([`Bei einem Defekt von Enzym 3 fehlt ${F}.`, false, 'Weg über Enzym 4 bleibt'], [`Bei einem Defekt von Enzym 3 häuft sich ${B} an.`, false, 'Ausgangsstoff von Enzym 3 ist ' + Cc]); }
-  if (def === 4) { T.push([`Bei einem Defekt von Enzym 4 muss ${F} von außen zugeführt werden, damit die Zelle überlebt.`, true]); Fs.push([`Bei einem Defekt von Enzym 4 lässt sich der Mangel durch Gabe von ${Cc} ausgleichen.`, false, Cc + ' liegt vor dem Defekt'], [`Bei einem Defekt von Enzym 4 wird kein ${D} mehr gebildet.`, false, 'Enzym 3 arbeitet weiter']); }
-  Fs.push([`${D} hemmt Enzym 1.`, false, 'steht nicht im Text']);
-  return nIII(txt, nPick3(T, Fs), `Weg skizzieren: ${A} →(1) ${B} →(2) ${Cc} →(3) ${D} und ${Cc} →(4) ${F}. Defekt bei Enzym ${def}: davor staut sich ${sub}, alles danach fehlt, Gabe eines Stoffs <i>nach</i> dem Defekt hilft.`);
-};
-NSOURCES['n-fall'] = [{ label: 'Laborwerte: Ursache finden', gen: NG.labor }];
-NSOURCES['n-weg'] = [{ label: 'Enzymdefekte', gen: NG.weg }];
 const FORMULAS = [
   ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
   ['Mathe', 'Fläche Dreieck (rechtwinklig)', 'A = a · b / 2', ['A = a · b', 'A = (a + b) / 2', 'A = a² + b²']], ['Mathe', 'Volumen Zylinder', 'V = π · r² · h', ['V = 1/3 · π · r² · h', 'V = 2 · π · r · h', 'V = π · r · h²']],
@@ -3269,7 +3063,7 @@ const RTMODS = [
   ['log', 'Logarithmus', 'Lg', 35, 'lg, pH, Dezibel, log₂, ln, Halbwertszeiten'], ['einheit', 'Einheiten & Präfixe', 'Ei', 25, 'Femto bis Tera, Liter ↔ m³, km/h'],
   ['prozent', 'Prozent', 'Pz', 40, 'Prozentwert, Zu-/Abnahme, Mischungen, Promille'], ['geo', 'Flächen & Volumen', 'Fv', 45, 'Kreis, Quader, Zylinder, Kegel, Kugel'],
   ['dreieck', 'Dreiecke & Winkel', 'Dr', 35, 'Pythagoras, sin/cos/tan, Radiant'], ['stat', 'Statistik & Wahrscheinlichkeit', 'St', 50, 'Mittelwert, Median, Kombinatorik, Hardy-Weinberg'],
-  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['ap', 'Arithmetisches Problemlösen', 'Ap', 60, 'Prozent rückwärts, Anteile, Proportional, Kombinatorik'], ['quanti', 'Formeln verändern (Quanti)', 'Qf', 45, 'Wie ändert sich eine Größe, wenn …'], ['kette', 'MedNat: Wirkketten', 'Wk', 40, 'fördert/hemmt, doppelte Hemmung, Aussagen I/II/III'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
+  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['ap', 'Arithmetisches Problemlösen', 'Ap', 60, 'Prozent rückwärts, Anteile, Proportional, Kombinatorik'], ['quanti', 'Formeln verändern (Quanti)', 'Qf', 45, 'Wie ändert sich eine Größe, wenn …'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
 ].map(([id, name, sym, target, desc]) => ({ id, name, sym, target, desc, gen: RT[id] }));
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
@@ -3390,8 +3184,6 @@ function mergeAll(remote) {
   const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
-  if (remote.dt && Array.isArray(remote.dt.log)) { const seen = new Set(DTS.log.map(e => e.ts)); DTS = { lvl: DTS.log.length ? DTS.lvl : (remote.dt.lvl || DTS.lvl), log: DTS.log.concat(remote.dt.log.filter(e => !seen.has(e.ts))).sort((a, b) => a.ts - b.ts) }; store.set('dt', DTS); }
-  if (remote.nv && Array.isArray(remote.nv.log)) { const seen = new Set(NVS.log.map(e => e.ts)); NVS = { lvl: NVS.log.length ? NVS.lvl : (remote.nv.lvl || NVS.lvl), log: NVS.log.concat(remote.nv.log.filter(e => !seen.has(e.ts)).map(e => Object.assign({}, e))).sort((a, b) => a.ts - b.ts) }; store.set('nv', NVS); }
   if (remote.plan && remote.plan.days) { const pd = Object.assign({}, remote.plan.days); for (const [k, v] of Object.entries(DPLAN.days)) { const o = Object.assign({}, pd[k] || {}); for (const [i, x] of Object.entries(v)) o[i] = Math.max(o[i] || 0, x || 0); pd[k] = o; } DPLAN = { days: pd }; store.set('plan', DPLAN); }
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
@@ -3400,7 +3192,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, dt: DTS, nv: NVS, plan: DPLAN, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, plan: DPLAN, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
@@ -3455,7 +3247,7 @@ function statsView() {
     if (i % 2 === 1 || i === 13) svg += `<text x="${X + w / 2}" y="${H - 8}" class="ax" text-anchor="middle">${i === 13 ? 'heute' : wd(x.d)}</text>`;
   });
   svg += `<line x1="${pl}" x2="${W - 4}" y1="${y(goal)}" y2="${y(goal)}" class="goal"/><text x="${W - 6}" y="${y(goal) - 5}" class="ax gl" text-anchor="end">Ziel ${goal} min</text></svg>`;
-  const chs = CHAPTERS.concat(PCHAPTERS, BCHAPTERS, NCHAPTERS, MCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
+  const chs = CHAPTERS.concat(PCHAPTERS, BCHAPTERS, MCHAPTERS).map(c => ({ c, s: stats[c.id] })).filter(x => x.s && x.s.n);
   const mods = RTMODS.map(m => ({ m, s: modState(m.id) })).filter(x => x.s.seen);
   view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">%</div><div><h1>Lernstatistik</h1><p>Wie viel du lernst, wie gut es sitzt und was sinnvoll ist</p></div></div>
   <div class="kpis"><div><span>Heute</span><b>${hm(minsOf(TIME.days[today]))}</b><i class="pbar"><i style="width:${Math.min(100, minsOf(TIME.days[today]) / goal * 100)}%"></i></i></div><div><span>Ø letzte 7 Tage</span><b>${hm(avg7)}</b></div><div><span>Diese Woche</span><b>${hm(week)}</b></div><div><span>Tage am Stück</span><b>${st}</b></div></div>
@@ -3511,23 +3303,19 @@ function standHTML() {
 }
 
 // ================= Seiten =================
-// ================= Tagesplan „Heute“ (aus dem Langzeitplan: Naturwiss., Rechnen, MedNat, Fakten lernen, Textverständnis, Diagramme) =================
+// ================= Tagesplan „Heute“ (Naturwissenschaften, Rechnen, Quanti/AP) =================
 let DPLAN = store.get('plan', { days: {} });
 const planSave = () => { const keep = Object.keys(DPLAN.days).sort().slice(-60); DPLAN.days = Object.fromEntries(keep.map(k => [k, DPLAN.days[k]])); store.set('plan', DPLAN); };
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 function planPhase(d = dayStr()) { const m = +d.slice(5, 7), y = +d.slice(0, 4); if (y < 2027 || m <= 2) return ['grund', 'Grundlagen (bis Februar)']; if (m <= 4) return ['tempo', 'Tempo (März–April)']; return ['sim', 'Simulation (ab Mai)']; }
 function planToday() {
   const d = dayStr(), w = new Date().getDay(), ph = planPhase(d)[0], items = [];
-  const dtToday = DTS.log.filter(e => dayStr(new Date(e.ts)) === d).length, rtDone = !!RTS.days[d], tm = tmToday(), due = cardsDue();
+  const rtDone = !!RTS.days[d], tm = tmToday(), due = cardsDue();
   items.push({ id: 'rt', t: 'Rechentrainer', min: 15, href: '#rechentrainer', note: 'Kopfrechnen, Formeln, fällige Module', auto: rtDone });
   items.push({ id: 'nat', t: 'Naturwissenschaften: Tagesmix', min: 30, href: '#tagesmix', note: `${Math.min(tm.q, TM_GOAL)} / ${TM_GOAL} Aufgaben, Schwächen kommen öfter`, auto: tm.q >= TM_GOAL });
   if (due) items.push({ id: 'karten', t: 'Merkkarten', min: Math.min(15, Math.ceil(due / 4)), href: '#karten', note: `${due} Karten fällig`, auto: false });
-  items.push({ id: 'mednat', t: 'MedNat', min: 20, note: ph === 'grund' ? '5 min Verdichten, dann 2 Texte im MedNat-Bereich ohne Zeit. Nur Kürzel am Rand.' : ph === 'tempo' ? '3 Texte mit 2:30 pro Aufgabe, danach Fehler anschauen.' : (w === 6 ? 'Volle Simulation (20 Aufgaben, 50 min).' : '3 Texte mit Zeit.'), href: ph === 'grund' ? '#n-verdichten' : '#n-mix', link: ph === 'grund' ? 'Verdichten' : 'Üben' });
-  items.push({ id: 'loci', t: 'Fakten lernen (Loci)', min: 10, note: d <= '2026-12-27' ? 'Diese Woche: festen Weg mit 15 Orten anlegen und einmal ablaufen.' : (w === 0 ? 'Volle Simulation: 15 Personen in 6 min einprägen.' : '5 Personen in 2 min auf deinen Weg legen, danach abfragen.') });
-  if ([1, 2, 4, 5].includes(w)) items.push({ id: 'tv', t: 'Textverständnis', min: 20, note: ph === 'grund' ? 'Erst die Fragen lesen, dann den Text. Nur Schlüsselwörter markieren.' : 'Ein Text mit Zeit (ca. 12 min).' });
-  if ([1, 3, 5].includes(w)) items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
-  if ([3, 6].includes(w)) items.push({ id: 'dt', t: 'Diagramme & Tabellen', min: 15, href: '#diagramme', note: `5 Diagramme mit Zeit (${Math.min(dtToday, 5)} / 5)`, auto: dtToday >= 5 });
-  if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Fehlerprotokoll und Statistik anschauen, eine Untertest-Simulation.' });
+  items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
+  if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Statistik anschauen: Welche Kapitel sind noch schwach?' });
   const man = DPLAN.days[d] || {};
   items.forEach(it => { it.done = !!(it.auto || man[it.id]); });
   return items;
@@ -3538,7 +3326,7 @@ function planBlock() {
   return `<section class="today" aria-label="Plan für heute"><div class="tdh"><div><h2>Heute</h2><p>${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. · Phase: ${ph}</p></div><div class="tdc"><b>${n} / ${items.length}</b><span>${mins ? 'noch ca. ' + mins + ' min' : 'alles geschafft'}</span></div></div>
     <div class="tdbar" aria-hidden="true"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
     <ul class="tdl">${items.map(it => `<li class="${it.done ? 'done' : ''}"><button type="button" class="tck" data-pl="${it.id}" aria-pressed="${it.done}" ${it.auto ? 'disabled title="Wird automatisch abgehakt"' : ''} aria-label="${it.t} ${it.done ? 'erledigt' : 'offen'}">${it.done ? '✓' : ''}</button><div><b>${it.t}</b> <span class="tmin">${it.min} min</span><br><span class="tnote">${it.note}</span></div>${it.href ? `<a class="tgo" href="${it.href}">${it.link || 'Los'} →</a>` : ''}</li>`).join('')}</ul>
-    <p class="tfoot">Grüne Haken bei Rechentrainer, Tagesmix und Diagrammen setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
+    <p class="tfoot">Grüne Haken bei Rechentrainer und Tagesmix setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
 }
 function home() {
   $('#crumb').textContent = '';
@@ -3546,7 +3334,7 @@ function home() {
     const s = stats[c.id]; const pr = s && s.n ? `${Math.round(s.r / s.n * 100)} %` : '';
     return `<a class="tile${c.id === 'baukasten' ? ' big' : ''}${c.soon ? ' soon' : ''}" href="#${c.id}" style="--t:${c.color}" ${c.color === 'var(--c3)' ? 'data-dark' : ''}><span class="nr">${c.nr}</span><span class="pr">${pr}</span><span class="sym">${c.sym}</span><span><span class="nm">${c.name}</span><br><span class="sh">${c.short}</span></span></a>`;
   };
-  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join(''), btiles = BCHAPTERS.map(tileOf).join(''), mtiles = MCHAPTERS.map(tileOf).join(''), ntiles = NCHAPTERS.map(tileOf).join('');
+  const tiles = CHAPTERS.map(tileOf).join(''), ptiles = PCHAPTERS.map(tileOf).join(''), btiles = BCHAPTERS.map(tileOf).join(''), mtiles = MCHAPTERS.map(tileOf).join('');
   const due = duePlan(), done = RTS.days[dayStr()];
   const rtBlock = `<a class="rtbanner" href="#rechentrainer"><span class="sym">∑</span><span><b>Rechentrainer${done ? ' · heute ' + done.min + ' min geschafft' : ' · Tagesplan offen'}</b><br><span>${done ? 'Stark! Morgen geht es weiter. ' : 'Ca. 15 min: Kopfrechnen, ' + (due.length ? due.map(m => m.name).join(', ') : 'gemischte Themen') + ', Formel-Karten. '}${streak()} Tag(e) am Stück.</span></span></a>`;
   const tm = minsOf(TIME.days[dayStr()]);
@@ -3558,424 +3346,17 @@ function home() {
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
   const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
   const cdue = cardsDue(); const kBlock = `<a class="rtbanner kb" href="#karten"><span class="sym">Mk</span><span><b>Merkkarten · ${cdue ? cdue + ' fällig' : 'nichts fällig'}</b><br><span>Alle Karten aus Chemie, Physik und Biologie, mit Lernrhythmus: schwere Karten kommen öfter.</span></span></a>`;
-  const dtn = DTS.log.filter(e => e.ts > Date.now() - 864e5 * 7), dtr = dtn.filter(e => e.ok).length;
-  const dBlock = `<a class="rtbanner db" href="#diagramme"><span class="sym">Dg</span><span><b>Diagramme & Tabellen${dtn.length ? ' · 7 Tage: ' + dtr + ' / ' + dtn.length + ' richtig' : ''}</b><br><span>Aussagen prüfen mit Zeitlimit (ohne, 3:00, 2:30), Fallen erkennen, Fehlerprotokoll.</span></span></a>`;
   const subj = store.get('subj', 'chemie');
-  const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph'], ['mathe', 'Untertests', 'Ut']];
+  const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph'], ['mathe', 'Quanti/AP', 'Qa']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
-  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : subj === 'mathe' ? `<h1>MedNat</h1><p>Medizinisch-naturwissenschaftliches Grundverständnis: kurze Texte, nur ableiten, was dasteht. Starte mit „So gehst du MedNat an“ und täglich 5 min Verdichten.</p><div class="tiles">${ntiles}</div><h1 style="margin-top:28px">Quanti & Arithmetisches Problemlösen</h1><p>Formeln verstehen und verändern, Prozent, Proportionalität, Wahrscheinlichkeit. Jede Aufgabe hat einen Rechenweg Schritt für Schritt. „Testniveau“ = so schwer wie im Test.</p><div class="tiles">${mtiles}</div>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
-  const NAVS = [['#rechentrainer', '∑', 'Rechentrainer', done ? 'heute erledigt' : streak() + ' Tage Serie', 'var(--c2)'], ['#tagesmix', '★', 'Tagesmix', tmt.q >= TM_GOAL ? 'heute erledigt' : tmt.q + ' / ' + TM_GOAL, 'var(--c5)'], ['#karten', 'Mk', 'Merkkarten', cdue ? cdue + ' fällig' : 'nichts fällig', 'var(--c4)'], ['#diagramme', 'Dg', 'Diagramme', dtn.length ? dtr + ' / ' + dtn.length + ' (7 T.)' : 'Fallen trainieren', '#0b6b4f'], ['#m-mix', 'Qa', 'Quanti & AP', 'Testmodus', 'var(--c1)'], ['#n-mix', 'Mn', 'MedNat', 'alle Aufgabentypen', '#3b4250']];
+  const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : subj === 'mathe' ? `<h1>Quanti & Arithmetisches Problemlösen</h1><p>Formeln verstehen und verändern, Prozent, Proportionalität, Wahrscheinlichkeit. Jede Aufgabe hat einen Rechenweg Schritt für Schritt. „Testniveau“ = so schwer wie im Test.</p><div class="tiles">${mtiles}</div>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
+  const NAVS = [['#rechentrainer', '∑', 'Rechentrainer', done ? 'heute erledigt' : streak() + ' Tage Serie', 'var(--c2)'], ['#tagesmix', '★', 'Tagesmix', tmt.q >= TM_GOAL ? 'heute erledigt' : tmt.q + ' / ' + TM_GOAL, 'var(--c5)'], ['#karten', 'Mk', 'Merkkarten', cdue ? cdue + ' fällig' : 'nichts fällig', 'var(--c4)'], ['#baukasten', 'Mb', 'Baukasten', 'Moleküle bauen', '#0b6b4f'], ['#m-mix', 'Qa', 'Quanti & AP', 'Testmodus', 'var(--c1)'], ['#statistik', '▥', 'Statistik', Math.round(tm) + ' / ' + TIME.goal + ' min heute', '#3b4250']];
   const navBlock = `<nav class="qnav" aria-label="Bereiche">${NAVS.map(([h, sy, nm, sub, col]) => `<a href="${h}" style="--t:${col}"><span class="qs">${sy}</span><span><b>${nm}</b><br><small>${sub}</small></span></a>`).join('')}</nav>`;
   view.innerHTML = planBlock() + navBlock + `<section class="hero">${tabs}${heroInner}</section>
   <p class="muted" style="max-width:65ch">So lernst du am besten: im Kapitel erst <b>Verstehen</b>, dann <b>Werkzeug</b>, dann <b>Üben</b>. Kurz und täglich bringt mehr als selten und lang.</p>` + stBlock;
   view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
   view.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { const d = dayStr(), m = Object.assign({}, DPLAN.days[d] || {}); m[b.dataset.pl] = m[b.dataset.pl] ? 0 : 1; DPLAN.days = Object.assign({}, DPLAN.days, { [d]: m }); planSave(); const y = scrollY; home(); scrollTo(0, y); });
-}
-// ================= Diagramme & Tabellen (Trainer) =================
-// Eigene, ausgedachte Diagramme im Stil des Untertests: „Welche Aussage lässt sich (nicht) ableiten?“
-const de = (x, d = 1) => { const f = 10 ** d; return String(Math.round(x * f) / f).replace('.', ','); };
-const DT_TRAPS = {
-  anteil: ['Anteil ≠ Anzahl', 'Prozentwerte innerhalb einer Gruppe sagen nichts darüber, wie groß die Gruppen sind. Ohne Gruppengrößen keine Aussage über Anzahlen („die meisten“, „doppelt so viele“).', 'Frage dich: Addieren sich die Prozente pro Balken oder über alle Gruppen zu 100?'],
-  relabs: ['Relativ ≠ absolut', 'Von 3 auf 4 sind +1 (absolut), aber +33 % (relativ). Von 10 auf 12 sind +2, aber nur +20 %. Wer absolut mehr zulegt, legt nicht unbedingt relativ mehr zu.', 'Bei „stärker gestiegen“ immer klären: absolut oder prozentual? Dann beides kurz überschlagen.'],
-  pp: ['Prozentpunkte ≠ Prozent', 'Von 36 % auf 24 % sind 12 Prozentpunkte weniger, relativ aber ein Rückgang um ein Drittel (12 von 36).', '„Um x %“ bezieht sich immer auf den Ausgangswert. Differenz in Prozentpunkten durch den Startwert teilen.'],
-  kausal: ['Zusammenhang ≠ Ursache', 'Ein Diagramm zeigt, dass zwei Dinge gemeinsam auftreten. Warum, zeigt es nicht. Wörter wie „verursacht“, „führt zu“, „ist zurückzuführen auf“ sind fast nie ableitbar.', 'Signalwörter für Kausalität markieren. Steht im Einleitungstext kein Experiment, ist es nicht ableitbar.'],
-  extra: ['Über die Daten hinaus', 'Was außerhalb des gezeigten Bereichs liegt (Zukunft, höhere Dosis, späterer Zeitpunkt), lässt sich nicht ableiten, auch wenn der Trend eindeutig aussieht.', 'Prüfe, ob die Aussage einen Wert nennt, der nicht mehr im Diagramm liegt.'],
-  pop: ['Falsche Gruppe', 'Die Aussage spricht über andere Personen oder etwas anderes als das Diagramm: alle Erkrankten statt nur die Vorgestellten, ganz Deutschland statt eines Bundeslands, Erwachsene statt Jugendliche.', 'Einleitungstext genau lesen: Wer genau wurde gezählt, wo und wann?'],
-  achse: ['Achse, Einheit, Skala', 'Einheit überlesen (in Tausend), logarithmische Skala wie linear gelesen oder abgeschnittene y-Achse: Die Balkenhöhe ist dann nicht proportional zum Wert.', 'Vor dem Lesen 10 Sekunden: Einheiten, wo beginnt die Achse, linear oder logarithmisch?'],
-  einzel: ['Trend ≠ jeder Einzelne', 'Ein Durchschnitt oder ein Trend in einer Punktwolke gilt nicht für jede einzelne Person. „Jeder“, „immer“, „alle“ sind meistens falsch.', 'Absolute Wörter (jeder, immer, nie, alle) sofort kritisch prüfen.'],
-  rechnen: ['Falsch abgelesen oder gerechnet', 'Die Zahl in der Aussage passt nicht zum Diagramm, z. B. falscher Faktor oder falscher Wert.', 'Erst grob schätzen, dann nur so genau rechnen wie nötig. Brüche statt Dezimalzahlen (24 von 72 = 1/3).'],
-  streng: ['Zu streng geprüft', 'Diese Aussage lässt sich doch ableiten. Du hast eine richtige Schlussfolgerung verworfen.', 'Ableitbar heißt: aus Text plus Diagramm belegbar. Es muss nicht „wichtig“ oder „interessant“ sein.']
-};
-const DT_LV = [['frei', 'Ohne Zeit', 0], ['180', '3:00', 180], ['150', '2:30', 150]];
-let DTS = store.get('dt', { lvl: 'frei', log: [] });
-if (!Array.isArray(DTS.log)) DTS.log = [];
-const dtSave = () => { if (DTS.log.length > 400) DTS.log = DTS.log.slice(-400); store.set('dt', DTS); };
-const G_ = (ok, txt, trap, why) => ({ ok, txt, trap, why });
-
-// ---------- SVG-Bausteine ----------
-const DT_COL = ['var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c1)'];
-function dtLegend(series) { return `<div class="dtleg">${series.map((s, i) => `<span><i style="background:${s.col || DT_COL[i]}"></i>${esc(s.name)}</span>`).join('')}</div>`; }
-function dtBars({ cats, series, ymin = 0, ymax, step, ylab, xlab, stacked, pct }) {
-  const W = 360, H = 230, l = 44, r = 8, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
-  const y = v => t + ih - (v - ymin) / (ymax - ymin) * ih;
-  let g = '';
-  for (let v = ymin; v <= ymax + 1e-9; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" class="gr"/><text x="${l - 5}" y="${y(v) + 4}" text-anchor="end">${de(v)}${pct ? ' %' : ''}</text>`;
-  const cw = iw / cats.length, n = stacked ? 1 : series.length, bw = Math.min(26, (cw - 10) / n);
-  cats.forEach((c, i) => {
-    const x0 = l + i * cw + (cw - bw * n - 2 * (n - 1)) / 2;
-    let acc = ymin;
-    series.forEach((s, k) => {
-      const v = s.vals[i];
-      if (stacked) { g += `<rect x="${x0}" y="${y(acc + v)}" width="${bw}" height="${Math.max(0, y(acc) - y(acc + v) - (k ? 2 : 0))}" fill="${s.col || DT_COL[k]}" rx="2"/><text x="${x0 + bw / 2}" y="${(y(acc) + y(acc + v)) / 2 + 4}" text-anchor="middle" class="in">${v}</text>`; acc += v; }
-      else { const x = x0 + k * (bw + 2); g += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(ymin) - y(v)}" fill="${s.col || DT_COL[k]}" rx="2"/>`; }
-    });
-    g += `<text x="${l + i * cw + cw / 2}" y="${t + ih + 15}" text-anchor="middle">${esc(c)}</text>`;
-  });
-  if (ymin > 0) g += `<path d="M${l - 4} ${t + ih - 3} l8 -4 M${l - 4} ${t + ih + 2} l8 -4" class="ax"/>`;
-  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
-  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab || '')}</text>`;
-  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>` + (series.length > 1 ? dtLegend(series) : '');
-}
-function dtLines({ xs, series, ymin, ymax, ticks, ylab, xlab, log, pct }) {
-  const W = 360, H = 230, l = 48, r = 10, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
-  const f = v => log ? Math.log10(v) : v;
-  const y = v => t + ih - (f(v) - f(ymin)) / (f(ymax) - f(ymin)) * ih;
-  const x = i => l + 12 + i * (iw - 24) / (xs.length - 1);
-  let g = '';
-  ticks.forEach(v => { g += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" class="gr"/><text x="${l - 5}" y="${y(v) + 4}" text-anchor="end">${log ? '10' : de(v)}${log ? `<tspan dy="-5" font-size="8">${Math.round(Math.log10(v))}</tspan>` : ''}${pct ? ' %' : ''}</text>`; });
-  xs.forEach((v, i) => { g += `<text x="${x(i)}" y="${t + ih + 15}" text-anchor="middle">${esc(v)}</text>`; });
-  series.forEach((s, k) => {
-    const col = s.col || DT_COL[k];
-    g += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${s.vals.map((v, i) => v == null ? '' : x(i) + ',' + y(v)).join(' ')}"/>`;
-    s.vals.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>`; });
-  });
-  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
-  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab || '')}</text>`;
-  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>` + (series.length > 1 ? dtLegend(series) : '');
-}
-function dtScatter({ pts, xmax, ymin, ymax, ylab, xlab }) {
-  const W = 360, H = 230, l = 40, r = 10, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
-  const X = v => l + v / xmax * iw, Y = v => t + ih - (v - ymin) / (ymax - ymin) * ih;
-  let g = '';
-  for (let v = ymin; v <= ymax; v++) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${l - 5}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
-  for (let v = 0; v <= xmax; v++) g += `<text x="${X(v)}" y="${t + ih + 15}" text-anchor="middle">${v}</text>`;
-  pts.forEach(([a, c]) => { g += `<circle cx="${X(a)}" cy="${Y(c)}" r="4" fill="var(--c2)" stroke="var(--card)" stroke-width="1.5"/>`; });
-  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
-  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab)}</text>`;
-  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>`;
-}
-const dtTable = (head, rows) => `<table class="tbl dttbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
-
-// ---------- Generatoren ----------
-const DT_GEN = {
-  anteile: { name: 'Anteile in Gruppen', traps: ['anteil', 'pop', 'rechnen'], gen() {
-    const ctx = pick([
-      { intro: 'Die Grafik zeigt die Geschlechterverteilung der Personen, die sich innerhalb eines Jahres in einer Hautarztpraxis mit Gürtelrose vorgestellt haben, getrennt nach Altersgruppen.', a: 'Frauen', b: 'Männer', who: 'vorgestellt', popT: c => `In der Altersgruppe ${c} erkranken mehr Männer als Frauen an Gürtelrose.`, popW: 'Gezählt wurden nur die, die sich in einer Praxis vorgestellt haben, nicht alle Erkrankten.' },
-      { intro: 'Die Grafik zeigt, wie sich die Personen, die in einem Monat mit einer Sportverletzung in eine Notaufnahme kamen, auf Frauen und Männer verteilen, getrennt nach Altersgruppen.', a: 'Frauen', b: 'Männer', who: 'in die Notaufnahme gekommen', popT: c => `In der Altersgruppe ${c} verletzen sich mehr Männer als Frauen beim Sport.`, popW: 'Gezählt wurden nur die, die in die Notaufnahme kamen. Viele Sportverletzungen werden nie dort behandelt.' },
-      { intro: 'Die Grafik zeigt für die Teilnehmenden einer Blutspende-Aktion, welcher Anteil Erstspender und welcher Anteil Mehrfachspender war, getrennt nach Altersgruppen.', a: 'Erstspender', b: 'Mehrfachspender', who: 'gespendet', popT: c => `In der Bevölkerung der Altersgruppe ${c} spenden mehr Menschen regelmäßig Blut als zum ersten Mal.`, popW: 'Gezählt wurden nur die Teilnehmenden dieser einen Aktion, nicht die ganze Bevölkerung.' }]);
-    const cats = ['18–29', '30–44', '45–59', '60–74', '75+'];
-    let A; do {
-      const base = pick([12, 16, 20, 24]), k = pick([2, 3]), i = rnd(0, 4); let j; do j = rnd(0, 4); while (j === i);
-      A = cats.map(() => 4 * rnd(2, 23)); A[j] = base; A[i] = base * k;
-      A.ii = i; A.jj = j; A.k = k;
-    } while (new Set(A).size < 5 || Math.max(...A) > 92 || !A.some(v => v < 50) || !A.some(v => v > 50));
-    const B = A.map(v => 100 - v), i = A.ii, j = A.jj, k = A.k, mx = A.indexOf(Math.max(...A)), lowB = B.findIndex(v => v > 50);
-    const good = [
-      G_(true, `Der Anteil der ${ctx.a} ist in der Altersgruppe ${cats[i]} ${k === 2 ? 'doppelt' : 'dreimal'} so hoch wie in der Altersgruppe ${cats[j]}.`, null, `${A[i]} % gegenüber ${A[j]} %: Faktor ${k}. Das ist ein Vergleich von Anteilen, also ableitbar.`),
-      G_(true, `In der Altersgruppe ${cats[j]} ist der Anteil der ${ctx.a} um ${k === 2 ? 'die Hälfte' : 'zwei Drittel'} geringer als in der Altersgruppe ${cats[i]}.`, null, `${A[j]} ist ${k === 2 ? 'die Hälfte' : 'ein Drittel'} von ${A[i]}, also ${k === 2 ? 'die Hälfte' : 'zwei Drittel'} weniger.`),
-      G_(true, `In der Altersgruppe ${cats[lowB]} waren mehr als die Hälfte derer, die ${ctx.who} haben, ${ctx.b}.`, null, `${B[lowB]} % > 50 %. Innerhalb einer Gruppe darf man Anteile vergleichen.`),
-      G_(true, `Den höchsten Anteil an ${ctx.a} hat die Altersgruppe ${cats[mx]}.`, null, `${A[mx]} % ist der größte Wert der ${ctx.a}.`)
-    ];
-    const bad = [
-      G_(false, `Die meisten ${ctx.a}, die ${ctx.who} haben, waren in der Altersgruppe ${cats[mx]}.`, 'anteil', 'Der höchste Anteil heißt nicht die größte Anzahl. Wie viele Personen pro Altersgruppe kamen, zeigt das Diagramm nicht.'),
-      G_(false, `In der Altersgruppe ${cats[i]} haben ${k === 2 ? 'doppelt' : 'dreimal'} so viele ${ctx.a} ${ctx.who} wie in der Altersgruppe ${cats[j]}.`, 'anteil', `Nur der Anteil ist ${k === 2 ? 'doppelt' : 'dreimal'} so hoch. Die Anzahl hängt von der Größe der Gruppen ab, die nicht gegeben ist.`),
-      G_(false, `${A[i]} % aller ${ctx.a}, die ${ctx.who} haben, gehören zur Altersgruppe ${cats[i]}.`, 'anteil', 'Die Prozente addieren sich pro Balken zu 100, nicht über alle Altersgruppen. Sie zeigen die Verteilung innerhalb einer Altersgruppe.'),
-      G_(false, `Insgesamt haben mehr ${ctx.a} als ${ctx.b} ${ctx.who}.`, 'anteil', 'Für eine Gesamtzahl bräuchte man die Größe jeder Altersgruppe.'),
-      G_(false, ctx.popT(cats[lowB]), 'pop', ctx.popW),
-      G_(false, `Der Anteil der ${ctx.a} ist in der Altersgruppe ${cats[i]} ${k === 2 ? 'dreimal' : 'viermal'} so hoch wie in der Altersgruppe ${cats[j]}.`, 'rechnen', `${A[i]} : ${A[j]} = ${k}, nicht ${k + 1}.`)
-    ];
-    return { intro: ctx.intro, chart: dtBars({ cats, series: [{ name: ctx.a, vals: A }, { name: ctx.b, vals: B }], ymax: 100, step: 20, ylab: `Anteil in %`, xlab: 'Altersgruppe (Jahre)', stacked: 1, pct: 1 }), good, bad };
-  } },
-  wachstum: { name: 'Absolute und relative Änderung', traps: ['relabs', 'achse', 'extra', 'kausal', 'pop'], gen() {
-    const ill = shuffle(['Keuchhusten', 'Borreliose', 'Windpocken', 'Mumps']);
-    const [y0, y1] = pick([[2015, 2025], [2010, 2020], [2014, 2024]]);
-    const X0 = pick([2, 3, 4, 5]), dX = X0 <= 3 ? 1 : 2, X1 = X0 + dX;
-    let Y0, dY; do { Y0 = 2 * rnd(5, 8); dY = rnd(dX + 1, 4); } while (dY / Y0 >= dX / X0);
-    const Y1 = Y0 + dY, Z0 = pick([4, 8]), zq = pick([[2, 'die Hälfte'], [4, 'ein Viertel']]), Z1 = Z0 - Z0 / zq[0], W0 = rnd(3, 7), W1 = W0;
-    const V0 = [X0, Y0, Z0, W0], V1 = [X1, Y1, Z1, W1], [x, yN, z, w] = ill;
-    const rX = Math.round(dX / X0 * 100), rY = Math.round(dY / Y0 * 100);
-    const good = [
-      G_(true, `Prozentual ist die Zahl der ${x}-Fälle stärker gestiegen als die der ${yN}-Fälle.`, null, `${x}: ${X0} → ${X1} Tsd. (+${rX} %). ${yN}: ${Y0} → ${Y1} Tsd. (+${rY} %).`),
-      G_(true, `Absolut ist die Zahl der ${yN}-Fälle stärker gestiegen als die der ${x}-Fälle.`, null, `+${dY} Tsd. gegenüber +${dX} Tsd.`),
-      G_(true, `Die Zahl der ${z}-Fälle ist von ${y0} bis ${y1} um ${zq[1]} gesunken.`, null, `${Z0} → ${Z1} Tsd.: minus ${de(Z0 / zq[0])} Tsd. = ${zq[1]} von ${Z0}.`),
-      G_(true, `In beiden Jahren wurden mehr ${yN}- als ${w}-Fälle gemeldet.`, null, `${Y0} und ${Y1} Tsd. gegenüber je ${W0} Tsd.`)
-    ];
-    const bad = [
-      G_(false, `Weil die Zahl der ${yN}-Fälle absolut stärker gestiegen ist, ist sie auch prozentual stärker gestiegen.`, 'relabs', `Absolut +${dY} gegen +${dX}, aber relativ nur +${rY} % gegen +${rX} %.`),
-      G_(false, `Im Jahr ${y1} wurden ${Y1} Fälle von ${yN} gemeldet.`, 'achse', `Die Achse zeigt Tausend Fälle: ${Y1} Tsd. = ${Y1}.000 Fälle.`),
-      G_(false, `Wenn sich der Trend fortsetzt, werden ${y1 + 10} mehr ${x}- als ${w}-Fälle gemeldet.`, 'extra', `${y1 + 10} liegt außerhalb der Daten. Über die Zukunft sagt das Diagramm nichts.`),
-      G_(false, `Der Anstieg der ${yN}-Fälle ist auf eine geringere Impfbereitschaft zurückzuführen.`, 'kausal', 'Eine Ursache wird weder im Text noch im Diagramm genannt.'),
-      G_(false, `Bundesweit wurden ${y1} mehr ${yN}- als ${x}-Fälle gemeldet.`, 'pop', 'Die Daten stammen aus einem einzigen Bundesland.')
-    ];
-    return { intro: `Die Grafik zeigt die Zahl der gemeldeten Fälle von vier Infektionskrankheiten in einem Bundesland in den Jahren ${y0} und ${y1} (Angaben in Tausend Fällen, Zahlen ausgedacht).`,
-      chart: dtBars({ cats: ill, series: [{ name: String(y0), vals: V0 }, { name: String(y1), vals: V1 }], ymax: Math.ceil(Math.max(...V1, ...V0) / 4) * 4, step: 4, ylab: 'Gemeldete Fälle (in Tausend)', xlab: 'Krankheit' }), good, bad };
-  } },
-  prozentpunkte: { name: 'Prozentpunkte', traps: ['pp', 'anteil', 'kausal', 'extra', 'pop'], gen() {
-    const [p0, p2, fr] = pick([[36, 24, 'ein Drittel'], [48, 36, 'ein Viertel'], [30, 20, 'ein Drittel'], [40, 30, 'ein Viertel'], [44, 33, 'ein Viertel'], [32, 16, 'die Hälfte'], [42, 28, 'ein Drittel']]);
-    const p1 = Math.round((p0 + p2) / 2 + rnd(-2, 2)), d = p0 - p2;
-    const m0 = p0 - rnd(6, 10), m2 = p2 - rnd(3, 5), m1 = Math.round((m0 + m2) / 2);
-    const yrs = pick([[2005, 2015, 2025], [2008, 2016, 2024], [2001, 2011, 2021]]);
-    const good = [
-      G_(true, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${fr} zurückgegangen.`, null, `${p0} % → ${p2} %: ${d} Prozentpunkte weniger, ${d} von ${p0} = ${fr}.`),
-      G_(true, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${d} Prozentpunkte gesunken.`, null, `${p0} − ${p2} = ${d} Prozentpunkte.`),
-      G_(true, `In allen drei Befragungen lag der Anteil der rauchenden Mädchen unter dem der Jungen.`, null, `${m0} < ${p0}, ${m1} < ${p1}, ${m2} < ${p2}.`),
-      G_(true, `Bei den Mädchen ist der Anteil von Befragung zu Befragung gesunken.`, null, `${m0} % → ${m1} % → ${m2} %.`)
-    ];
-    const bad = [
-      G_(false, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${d} % gesunken.`, 'pp', `${d} sind Prozentpunkte. Relativ zum Startwert ${p0} % ist es ein Rückgang um ${fr} (${Math.round(d / p0 * 100)} %).`),
-      G_(false, `${yrs[2]} gab es weniger rauchende Jungen als ${yrs[0]}.`, 'anteil', 'Gezeigt sind Anteile. Wenn es mehr Jugendliche gibt, kann die Anzahl trotz kleinerem Anteil gleich bleiben oder steigen.'),
-      G_(false, `Der Rückgang bei den Jungen ist auf das Rauchverbot in Gaststätten zurückzuführen.`, 'kausal', 'Ursachen werden nicht untersucht.'),
-      G_(false, `${yrs[2] + 10} wird der Anteil der rauchenden Jungen unter ${Math.round(p2 - d / 2)} % liegen.`, 'extra', 'Eine Vorhersage über die Daten hinaus ist nicht ableitbar.'),
-      G_(false, `Auch bei Erwachsenen ist der Anteil der Rauchenden in diesem Zeitraum gesunken.`, 'pop', 'Befragt wurden nur Jugendliche.')
-    ];
-    return { intro: `Die Grafik zeigt den Anteil der Jugendlichen (12–17 Jahre), die in einer bundesweiten Befragung angaben, regelmäßig zu rauchen, getrennt nach Jungen und Mädchen (Zahlen ausgedacht).`,
-      chart: dtLines({ xs: yrs, series: [{ name: 'Jungen', vals: [p0, p1, p2] }, { name: 'Mädchen', vals: [m0, m1, m2] }], ymin: 0, ymax: 50, ticks: [0, 10, 20, 30, 40, 50], ylab: 'Anteil Rauchender in %', xlab: 'Jahr der Befragung', pct: 1 }), good, bad };
-  } },
-  punktwolke: { name: 'Punktwolke', traps: ['kausal', 'extra', 'einzel', 'pop'], gen() {
-    const ctx = pick([
-      { intro: 'In einer Studie mit 24 Erwachsenen wurde für jede Person die tägliche Bildschirmzeit am Abend und die Schlafdauer in der folgenden Nacht gemessen. Jeder Punkt ist eine Person.', xl: 'Bildschirmzeit am Abend (h)', yl: 'Schlafdauer (h)', xs: 'Bildschirmzeit', ys: 'schlafen', cause: 'Bildschirmzeit am Abend verkürzt den Schlaf.', other: 'Bei Kindern zeigt sich derselbe Zusammenhang.' },
-      { intro: 'In einer Studie mit 24 Erwachsenen wurde für jede Person die wöchentliche Sportzeit und der Ruhepuls gemessen. Jeder Punkt ist eine Person.', xl: 'Sport pro Woche (h)', yl: 'Ruhepuls (·10 /min)', xs: 'Sportzeit', ys: 'haben einen niedrigeren Ruhepuls', cause: 'Sport senkt den Ruhepuls.', other: 'Bei Leistungssportlern zeigt sich derselbe Zusammenhang.' }]);
-    const pts = []; for (let i = 0; i < 24; i++) { const a = Math.round((0.3 + Math.random() * 5.2) * 10) / 10; let c = 9 - 0.6 * a + (Math.random() - 0.5) * 2; c = Math.max(4.2, Math.min(9.8, c)); pts.push([a, Math.round(c * 10) / 10]); }
-    pts.push([1.2, 6.0], [4.6, 7.4]); // Ausreißer: gegen den Trend
-    const xmax = 6, maxX = Math.max(...pts.map(p => p[0]));
-    const sleep = ctx.ys === 'schlafen';
-    const good = [
-      G_(true, sleep ? 'In dieser Stichprobe schlafen Personen mit mehr Bildschirmzeit tendenziell kürzer.' : 'In dieser Stichprobe haben Personen mit mehr Sport tendenziell einen niedrigeren Ruhepuls.', null, 'Die Punktwolke fällt von links oben nach rechts unten: negativer Zusammenhang in dieser Stichprobe.'),
-      G_(true, `Keine Person der Studie hatte mehr als ${Math.ceil(maxX)} Stunden ${ctx.xs}.`, null, `Der Punkt ganz rechts liegt bei etwa ${de(maxX)} h.`),
-      G_(true, sleep ? 'Es gibt eine Person mit mehr Bildschirmzeit, die länger geschlafen hat als eine Person mit weniger Bildschirmzeit.' : 'Es gibt eine Person mit mehr Sport, die einen höheren Ruhepuls hat als eine Person mit weniger Sport.', null, 'Z. B. der Punkt bei 4,6 h liegt höher als der bei 1,2 h. Ein Trend gilt nicht für jedes Paar.'),
-    ];
-    const bad = [
-      G_(false, ctx.cause, 'kausal', 'Beobachtungsstudie: Sie zeigt einen Zusammenhang, keine Ursache. Es könnte z. B. eine dritte Größe dahinterstecken.'),
-      G_(false, sleep ? 'Wer 10 Stunden Bildschirmzeit hat, schläft weniger als 4 Stunden.' : 'Wer 10 Stunden pro Woche Sport macht, hat einen Ruhepuls unter 40 /min.', 'extra', 'Die Daten reichen nur bis etwa 6 h. Darüber hinaus ist nichts ableitbar.'),
-      G_(false, sleep ? 'Jede Person mit mehr Bildschirmzeit schläft kürzer als jede Person mit weniger Bildschirmzeit.' : 'Jede Person mit mehr Sport hat einen niedrigeren Ruhepuls als jede Person mit weniger Sport.', 'einzel', 'Es gibt Punkte gegen den Trend. „Jede“ ist hier falsch.'),
-      G_(false, ctx.other, 'pop', 'Untersucht wurden nur 24 Erwachsene.')
-    ];
-    return { intro: ctx.intro.replace('24', String(pts.length)), chart: dtScatter({ pts, xmax, ymin: 4, ymax: 10, ylab: ctx.yl, xlab: ctx.xl }), good, bad };
-  } },
-  logskala: { name: 'Logarithmische Skala', traps: ['achse', 'extra', 'pop'], gen() {
-    const bR = pick([4, 8]), e0 = rnd(2, 3);
-    const xs = [0, 2, 4, 6, 8].map(h => h + ' h');
-    const A = [0, 1, 2, 3, 4].map(i => 10 ** (e0 + i)), B = [0, 1, 2, 3, 4].map(i => 10 ** (e0 + i * 2 / bR));
-    const f8 = Math.round(Math.log10(A[4] / B[4]));
-    const good = [
-      G_(true, 'Ohne Antibiotikum verzehnfacht sich die Keimzahl etwa alle 2 Stunden.', null, 'Auf der log-Skala ist jeder Gitterschritt ein Faktor 10. Die Kurve steigt alle 2 h um einen Schritt.'),
-      G_(true, `Nach 8 Stunden ist die Keimzahl ohne Antibiotikum etwa ${f8 === 1 ? '10' : f8 === 2 ? '100' : '1000'}-mal so hoch wie mit Antibiotikum.`, null, `Abstand von ${f8} Gitterschritt${f8 > 1 ? 'en' : ''} auf der log-Skala = Faktor 10${f8 > 1 ? sup(f8) : ''}.`),
-      G_(true, 'Auch mit Antibiotikum nimmt die Keimzahl in diesen 8 Stunden zu.', null, `Die zweite Kurve steigt ebenfalls, nur langsamer (Faktor 10 in ${bR} h).`),
-      G_(true, `Mit Antibiotikum dauert es etwa ${bR} Stunden, bis sich die Keimzahl verzehnfacht.`, null, `Die Kurve steigt in ${bR} h um einen Gitterschritt.`)
-    ];
-    const bad = [
-      G_(false, 'Ohne Antibiotikum kommen in jeder Stunde etwa gleich viele Keime hinzu.', 'achse', 'Eine Gerade auf der log-Skala heißt gleicher Faktor pro Zeit, nicht gleiche Anzahl. Die Zunahme wird immer größer.'),
-      G_(false, 'Nach 8 Stunden ist die Keimzahl ohne Antibiotikum etwa doppelt so hoch wie mit Antibiotikum.', 'achse', 'Der Abstand sieht wie „doppelt so hoch“ aus. Auf der log-Skala ist jeder Schritt aber ein Faktor 10.'),
-      G_(false, 'Nach 12 Stunden ohne Antibiotikum ist die Nährlösung vollständig mit Keimen gesättigt.', 'extra', 'Gemessen wurde nur bis 8 h.'),
-      G_(false, 'Im menschlichen Körper wirkt das Antibiotikum genauso.', 'pop', 'Der Versuch lief in einer Nährlösung.')
-    ];
-    const tk = [2, 3, 4, 5, 6, 7].map(e => 10 ** e).filter(v => v >= 10 ** e0 / 1.01 && v <= A[4] * 1.01);
-    return { intro: 'In einem Laborversuch wurde die Keimzahl pro Milliliter Nährlösung über 8 Stunden gemessen, einmal ohne und einmal mit Zugabe eines Antibiotikums. Achtung: Die y-Achse ist logarithmisch.',
-      chart: dtLines({ xs, series: [{ name: 'ohne Antibiotikum', vals: A }, { name: 'mit Antibiotikum', vals: B }], ymin: 10 ** e0, ymax: A[4], ticks: tk, log: 1, ylab: 'Keime pro ml (logarithmisch)', xlab: 'Zeit nach Versuchsbeginn' }), good, bad };
-  } },
-  tabelle: { name: 'Tabelle: Raten', traps: ['anteil', 'kausal', 'extra', 'rechnen'], gen() {
-    let o3, r2, o1, r1; o3 = pick([200, 300, 400]); r2 = pick([2, 3, 4]); const o2 = 2 * o3, r3 = 2 * r2, c2 = o2 * r2 / 100, c3 = o3 * r3 / 100;
-    o1 = pick([100, 200, 500]); r1 = pick([5, 10]); const c1 = o1 * r1 / 100;
-    const tot = o1 + o2 + o3, ct = c1 + c2 + c3, rt = ct / tot * 100, thr = Math.ceil(rt) + (Math.ceil(rt) === rt ? 1 : 0);
-    const names = ['Klinik A', 'Klinik B', 'Klinik C'];
-    const good = [
-      G_(true, `Die Komplikationsrate war in Klinik C doppelt so hoch wie in Klinik B.`, null, `B: ${c2} von ${o2} = ${r2} %. C: ${c3} von ${o3} = ${r3} %.`),
-      G_(true, `In Klinik B und Klinik C traten gleich viele Komplikationen auf.`, null, `Beide ${c2}.`),
-      G_(true, `Die meisten Eingriffe wurden in Klinik B durchgeführt.`, null, `${o2} ist die größte Zahl.`),
-      G_(true, `Über alle drei Kliniken zusammen kam es bei weniger als ${thr} % der Eingriffe zu Komplikationen.`, null, `${ct} von ${tot} ≈ ${de(rt)} %.`)
-    ];
-    const bad = [
-      G_(false, `Klinik B und Klinik C sind gleich sicher, weil dort gleich viele Komplikationen auftraten.`, 'anteil', `Gleiche Anzahl, aber bei unterschiedlich vielen Eingriffen. Die Raten sind ${r2} % und ${r3} %.`),
-      G_(false, `In Klinik C arbeiten weniger erfahrene Chirurginnen und Chirurgen als in Klinik B.`, 'kausal', 'Warum die Rate höher ist (z. B. schwerere Fälle), sagt die Tabelle nicht.'),
-      G_(false, `Auch im folgenden Jahr wird Klinik B die niedrigste Komplikationsrate haben.`, 'extra', 'Die Tabelle zeigt nur ein Jahr.'),
-      G_(false, `In Klinik A lag die Komplikationsrate bei ${r1 * 2} %.`, 'rechnen', `${c1} von ${o1} = ${r1} %.`)
-    ];
-    return { intro: 'Die Tabelle zeigt für drei Kliniken, wie viele Eingriffe einer bestimmten Operation in einem Jahr durchgeführt wurden und bei wie vielen davon eine Komplikation auftrat.',
-      chart: dtTable(['Klinik', 'Eingriffe', 'mit Komplikation'], [[names[0], o1, c1], [names[1], o2, c2], [names[2], o3, c3]]), good, bad };
-  } },
-  achse: { name: 'Abgeschnittene Achse', traps: ['achse', 'einzel', 'pop'], gen() {
-    const ctx = pick([
-      { intro: 'Die Grafik zeigt die durchschnittliche Körpergröße 18-jähriger Männer in vier Ländern (Zahlen ausgedacht).', yl: 'Durchschnittliche Größe (cm)', base: 160, step: 5, top: 185, unit: 'cm', thing: 'Körpergröße', who: '18-jährigen Männer', all: 'Frauen' },
-      { intro: 'Die Grafik zeigt die durchschnittliche Lebenserwartung bei Geburt in vier Ländern (Zahlen ausgedacht).', yl: 'Lebenserwartung (Jahre)', base: 70, step: 2, top: 84, unit: 'Jahre', thing: 'Lebenserwartung', who: 'Menschen', all: 'Menschen, die heute 60 sind' }]);
-    const land = shuffle(['Land P', 'Land Q', 'Land R', 'Land S']);
-    let v; do v = land.map(() => ctx.base + ctx.step * rnd(1, (ctx.top - ctx.base) / ctx.step - 1)); while (new Set(v).size < 4);
-    const lo = v.indexOf(Math.min(...v)), hi = v.indexOf(Math.max(...v)), d = v[hi] - v[lo];
-    const vis = Math.round((v[hi] - ctx.base) / (v[lo] - ctx.base));
-    const good = [
-      G_(true, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} um ${d} ${ctx.unit} höher als in ${land[lo]}.`, null, `${v[hi]} − ${v[lo]} = ${d}.`),
-      G_(true, `Der Unterschied zwischen ${land[hi]} und ${land[lo]} beträgt weniger als ${Math.ceil(d / v[lo] * 100) + 1} % des Werts von ${land[lo]}.`, null, `${d} von ${v[lo]} ≈ ${de(d / v[lo] * 100)} %.`),
-      G_(true, `${land[lo]} hat von den vier Ländern den niedrigsten Durchschnittswert.`, null, `${v[lo]} ${ctx.unit}.`)
-    ];
-    const bad = [
-      G_(false, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} etwa ${Math.max(2, vis)}-mal so hoch wie in ${land[lo]}.`, 'achse', `Die y-Achse beginnt bei ${ctx.base}, nicht bei 0. Die Balken wirken ${Math.max(2, vis)}-mal so hoch, die Werte unterscheiden sich aber nur um ${d} ${ctx.unit}.`),
-      G_(false, `Alle ${ctx.who} in ${land[hi]} haben eine höhere ${ctx.thing} als alle in ${land[lo]}.`, 'einzel', 'Gezeigt sind Durchschnitte. Einzelne Personen können weit darüber oder darunter liegen.'),
-      G_(false, `Auch für ${ctx.all} liegt ${land[hi]} vorne.`, 'pop', 'Die Grafik betrifft nur die im Text genannte Gruppe.'),
-      G_(false, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} um ${d + ctx.step} ${ctx.unit} höher als in ${land[lo]}.`, 'rechnen', `${v[hi]} − ${v[lo]} = ${d}, nicht ${d + ctx.step}.`)
-    ];
-    return { intro: ctx.intro, chart: dtBars({ cats: land, series: [{ name: ctx.thing, vals: v }], ymin: ctx.base, ymax: ctx.top, step: ctx.step, ylab: ctx.yl, xlab: '' }), good, bad, nohint: 1 };
-  } }
-};
-function dtMake(id) {
-  const g = DT_GEN[id], d = g.gen();
-  const nein = d.good.length >= 4 && d.bad.length >= 1 && Math.random() < 0.35;
-  let opts;
-  if (nein) opts = shuffle(shuffle(d.good).slice(0, 4).concat([pick(d.bad)]));
-  else opts = shuffle([pick(d.good)].concat(shuffle(d.bad).slice(0, 4)));
-  while (opts.length < 5) opts.push(G_(false, 'Keine der anderen Aussagen.', 'rechnen', 'Platzhalter.')); // Fallback
-  const a = opts.findIndex(o => o.ok === !nein);
-  const src = d.chart.startsWith('<table') ? 'der Tabelle' : 'der Grafik';
-  return { id, name: g.name, intro: d.intro, chart: d.chart, nein, opts, a, q: nein ? `Welche der folgenden Aussagen lässt sich aus ${src} <b>nicht</b> ableiten?` : `Welche der folgenden Aussagen lässt sich aus ${src} ableiten?` };
-}
-function dtPickGen(last) {
-  const rec = DTS.log.slice(-40), err = {};
-  rec.forEach(e => { if (!e.ok && e.trap) err[e.trap] = (err[e.trap] || 0) + 1; });
-  const ids = Object.keys(DT_GEN).filter(i => i !== last);
-  const w = ids.map(i => 1 + DT_GEN[i].traps.reduce((s, t) => s + (err[t] || 0), 0) * 0.6);
-  let r = Math.random() * w.reduce((s, x) => s + x, 0);
-  for (let k = 0; k < ids.length; k++) { r -= w[k]; if (r <= 0) return ids[k]; }
-  return ids[0];
-}
-let dtT = null;
-function dtView() {
-  $('#crumb').textContent = 'Diagramme & Tabellen';
-  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c4)">Dg</div><div><h1>Diagramme & Tabellen</h1><p>Aussagen prüfen wie im TMSnat: 20 Aufgaben in 50 Minuten, also 2:30 pro Diagramm</p></div></div>
-  <details class="th dtplan"><summary>So gehst du jedes Diagramm an</summary><div><ol>
-    <li><b>Frage zuerst:</b> „ableiten“ oder „<b>nicht</b> ableiten“? Dann kurz die 5 Aussagen überfliegen, damit du weißt, worauf du achten musst.</li>
-    <li><b>Einleitungstext genau lesen</b> (nicht überfliegen): Wer wurde gezählt, wo, wann?</li>
-    <li><b>20 Sekunden Orientierung:</b> Achsen, Einheiten (Tausend? %?), Startwert der Achse, linear oder logarithmisch, Legende. Addieren sich die Prozente pro Balken zu 100?</li>
-    <li><b>Fallen aussortieren:</b> Ursache-Wörter, Werte außerhalb der Daten, „jeder/immer/alle“, Anzahl statt Anteil, andere Personengruppe.</li>
-    <li><b>Schätzen statt rechnen:</b> Brüche nutzen (24 von 72 = 1/3), nur so genau wie nötig.</li>
-    <li><b>Harter Abbruch:</b> Nach Ablauf der Zeit tippen und weiter. Im Test kommst du am Ende zurück, wenn noch Zeit bleibt. Im Schnitt löst man nur etwa die Hälfte, das ist normal.</li></ol></div></details>
-  <h2>Zeit pro Diagramm</h2><div class="chips" id="dtlv">${DT_LV.map(([k, l]) => `<button class="chip${DTS.lvl === k ? ' on' : ''}" data-lv="${k}">${l}</button>`).join('')}</div>
-  <p class="muted" id="dthint"></p>
-  <div id="dtq"></div>
-  <h2>Fehlerprotokoll</h2><div id="dtlog"></div>
-  <h2>Die Fallen im Überblick</h2><div>${Object.entries(DT_TRAPS).map(([k, [n, e, tip]]) => `<details class="th"><summary>${n}</summary><div><p>${e}</p><p><b>Tipp:</b> ${tip}</p></div></details>`).join('')}</div>`;
-  $('#dtlv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; DTS.lvl = b.dataset.lv; dtSave(); $('#dtlv').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); dtNext(); };
-  let last = null, sess = { n: 0, r: 0 };
-  function lim() { return (DT_LV.find(l => l[0] === DTS.lvl) || DT_LV[0])[2]; }
-  function hint() {
-    const L = DTS.log.filter(e => e.lv === DTS.lvl).slice(-10), ok = L.filter(e => e.ok).length, avg = L.length ? L.reduce((s, e) => s + e.sec, 0) / L.length : 0;
-    const nx = DT_LV[DT_LV.findIndex(l => l[0] === DTS.lvl) + 1];
-    let t = L.length ? `Letzte ${L.length} auf dieser Stufe: ${ok} richtig, Ø ${mmss(avg)} pro Diagramm.` : 'Noch keine Diagramme auf dieser Stufe.';
-    if (nx && L.length >= 10 && ok >= 7 && (lim() === 0 ? avg <= 210 : true)) t += ` <b>Bereit für ${nx[1]}!</b>`;
-    $('#dthint').innerHTML = t;
-  }
-  function logView() {
-    const L = DTS.log, el = $('#dtlog');
-    if (!L.length) { el.innerHTML = '<p class="muted">Hier siehst du, auf welche Fallen du reinfällst. Wird mit jedem Diagramm genauer, und Diagramme mit deinen Fallen kommen öfter.</p>'; return; }
-    const cnt = {}; L.forEach(e => { if (!e.ok && e.trap) cnt[e.trap] = (cnt[e.trap] || 0) + 1; });
-    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-    const n = L.length, r = L.filter(e => e.ok).length, sk = L.filter(e => e.skip).length, over = L.filter(e => e.over).length;
-    const mx = top.length ? top[0][1] : 1;
-    el.innerHTML = `<div class="stnums dtnums"><div><span>Diagramme</span><b>${n}</b></div><div><span>Richtig</span><b>${Math.round(r / n * 100)}<small> %</small></b></div><div><span>Über Zeit</span><b>${over}</b></div><div><span>Übersprungen</span><b>${sk}</b></div></div>
-      ${top.length ? `<p><b>Deine häufigsten Fallen:</b></p><div class="dtbars">${top.map(([k, c]) => `<div><span>${DT_TRAPS[k][0]}</span><i style="width:${c / mx * 100}%"></i><b>${c}</b></div>`).join('')}</div>` : '<p>Noch in keine Falle getappt. Stark!</p>'}
-      ${L.filter(e => !e.ok && e.txt).slice(-6).reverse().map(e => `<div class="dtmiss"><span class="dttag">${DT_TRAPS[e.trap] ? DT_TRAPS[e.trap][0] : 'übersprungen'}</span> ${esc(e.txt)}</div>`).join('')}`;
-  }
-  function dtNext() {
-    clearInterval(dtT);
-    const q = dtMake(dtPickGen(last)); last = q.id;
-    const el = $('#dtq'), L = lim(), t0 = Date.now();
-    el.innerHTML = `<div class="qcard dtcard"><div class="dtrow"><span class="chip">${esc(q.name)}</span><span class="cdown"${L ? '' : ' hidden'}>${mmss(L)}</span></div>
-      <p class="dtintro">${esc(q.intro)}</p><div class="dtchart">${q.chart}</div>
-      <div class="q">${q.q}</div><div class="opts">${q.opts.map((o, i) => `<button type="button" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${esc(o.txt)}</span></button>`).join('')}</div>
-      <div class="dtact"><button class="btn" type="button" data-skip>Überspringen</button></div><div class="fbw"></div></div>`;
-    const cd = $('.cdown', el);
-    if (L) dtT = setInterval(() => { const s = (Date.now() - t0) / 1000, rest = L - s; cd.textContent = rest >= 0 ? mmss(rest) : '+' + mmss(-rest); cd.classList.toggle('warn', rest <= 30 && rest > 0); cd.classList.toggle('over', rest <= 0); }, 250);
-    let done = false;
-    const finish = (i) => {
-      if (done) return; done = true; clearInterval(dtT); cd.classList.add('stop');
-      const sec = (Date.now() - t0) / 1000, skip = i < 0, ok = i === q.a, o = skip ? null : q.opts[i];
-      const trap = skip ? 'skip' : ok ? null : (q.nein ? 'streng' : o.trap);
-      DTS.log.push({ ts: Date.now(), g: q.id, lv: DTS.lvl, ok, sec: Math.round(sec), over: L && sec > L ? 1 : 0, skip: skip ? 1 : 0, trap: trap === 'skip' ? null : trap, txt: skip ? q.intro.slice(0, 80) + '…' : (ok ? '' : o.txt) });
-      dtSave(); sess.n++; if (ok) sess.r++;
-      el.querySelectorAll('.opts button').forEach((b, k) => { b.disabled = true; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
-      const tag = o => o.ok ? '<span class="dttag ok">ableitbar</span>' : `<span class="dttag">${o.trap && DT_TRAPS[o.trap] ? DT_TRAPS[o.trap][0] : 'nicht ableitbar'}</span>`;
-      $('.fbw', el).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${skip ? 'Übersprungen' : ok ? 'Richtig!' : 'Leider falsch.'} · ${mmss(sec)}${L && sec > L ? ' · über ' + mmss(L) : ''}</b>
-        ${!ok && !skip ? `<p>${q.nein ? 'Die Aussage, die du gewählt hast, lässt sich ableiten. Gesucht war die einzige, die das nicht tut.' : `Falle: <b>${DT_TRAPS[o.trap][0]}</b>. ${DT_TRAPS[o.trap][2]}`}</p>` : ''}
-        <ol class="dtexp" type="A">${q.opts.map(o => `<li>${tag(o)} ${esc(o.why)}</li>`).join('')}</ol>
-        <p class="muted">Diese Runde: ${sess.r} von ${sess.n} richtig.</p></div>
-        <button class="btn a" type="button" data-next style="margin-top:10px">Nächstes Diagramm</button>`;
-      $('[data-next]', el).onclick = () => { dtNext(); el.scrollIntoView({ block: 'start' }); };
-      $('[data-skip]', el).hidden = true; logView(); hint();
-    };
-    el.querySelector('.opts').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) finish(+b.dataset.i); };
-    $('[data-skip]', el).onclick = () => finish(-1);
-  }
-  hint(); logView(); dtNext();
-}
-// ===== MedNat Verdichten: Satz lesen → Kürzel wählen, langsam steigend =====
-let NVS = store.get('nv', { lvl: 1, log: [] });
-if (!Array.isArray(NVS.log)) NVS.log = [];
-const nvSave = () => { if (NVS.log.length > 400) NVS.log = NVS.log.slice(-400); store.set('nv', NVS); };
-const NV_LV = [[1, 'Ein Satz, sichtbar'], [2, 'Ein Satz, aus dem Kopf'], [3, 'Zwei Sätze, sichtbar'], [4, 'Zwei Sätze, aus dem Kopf'], [5, 'Drei Sätze, Folgerung']];
-const NVO = ['Lerin', 'Tamosin', 'Ro', 'Ve', 'Kef', 'Imar', 'Bel', 'Daxin', 'Nep', 'Oru', 'Halin', 'Tyx', 'Sarase', 'Ul'];
-// Einzelsätze: [Satz, richtiges Kürzel, falsche Kürzel, Erklärung]
-function nvSingle() {
-  const [a, b, c] = shuffle(NVO).slice(0, 3), n = pick([5, 8, 10, 12]);
-  const L = shuffle(['Leber', 'Niere', 'Milz', 'Lunge']).slice(0, 2);
-  return pick([
-    () => [`${a} steigert die Bildung von ${b}.`, `${a} → ${b}`, [`${a} ⊣ ${b}`, `${b} → ${a}`, `${b} ⊣ ${a}`], 'fördern = Pfeil'],
-    () => [`${b} wird durch ${a} gehemmt.`, `${a} ⊣ ${b}`, [`${b} ⊣ ${a}`, `${a} → ${b}`, `${b} → ${a}`], 'Passiv: Wer hemmt? Der „durch“-Teil steht vorne.'],
-    () => [`Je mehr ${a} im Blut ist, desto weniger ${b} wird freigesetzt.`, `${a}↑ ⇒ ${b}↓`, [`${a}↑ ⇒ ${b}↑`, `${b}↑ ⇒ ${a}↓`, `${a}↓ ⇒ ${b}↓`], 'je mehr … desto weniger = gegenläufig'],
-    () => [`Ein Mangel an ${a} vermindert die Hemmung von ${b}.`, `${a} ⊣ ${b}`, [`${a} → ${b}`, `${b} ⊣ ${a}`, `${b} → ${a}`], 'Weniger A → weniger Hemmung → B steigt. A hemmt also B.'],
-    () => [`Ohne ${a} kann ${b} nicht entstehen.`, `kein ${a} ⇒ kein ${b}`, [`${a} ⇒ ${b} sicher`, `kein ${b} ⇒ kein ${a}`, `${a} ⊣ ${b}`], 'A ist notwendig, aber nicht hinreichend.'],
-    () => [`${c} wird nur gebildet, wenn ${a} und ${b} gleichzeitig vorhanden sind.`, `${a} + ${b} ⇒ ${c}`, [`${a} ∨ ${b} ⇒ ${c}`, `${a} ⇒ ${c}`, `${a} + ${b} ⊣ ${c}`], 'beide nötig = +'],
-    () => [`Schon ${a} oder ${b} allein reicht aus, um ${c} auszulösen.`, `${a} ∨ ${b} ⇒ ${c}`, [`${a} + ${b} ⇒ ${c}`, `nur ${a} ⇒ ${c}`, `${c} ⇒ ${a}`], 'eines genügt = ∨ (oder)'],
-    () => [`${a} wird in der ${L[0]} gebildet und anschließend in der ${L[1]} gespeichert.`, `${L[0]}: bilden → ${L[1]}: speichern`, [`${L[1]}: bilden → ${L[0]}: speichern`, `${L[0]}: speichern → ${L[1]}: bilden`, `${L[0]} + ${L[1]}: bilden`], 'Ort und Reihenfolge'],
-    () => [`${a} hebt die hemmende Wirkung von ${b} auf ${c} auf.`, `${a} ⊣ (${b} ⊣ ${c}) ⇒ ${c}↑`, [`${a} ⊣ ${c}`, `${b} → ${c}`, `${a} ⊣ ${b} ⇒ ${c}↓`], 'Hemmung der Hemmung = ${c} steigt'.replace('${c}', c)],
-    () => [`${b} hemmt seinerseits die Bildung von ${a}, durch das es selbst entsteht.`, `${a} → ${b} ⊣ ${a}`, [`${a} → ${b} → ${a}`, `${b} → ${a} ⊣ ${b}`, `${a} ⊣ ${b}`], 'negative Rückkopplung'],
-    () => [`Erst ab einer Konzentration von über ${n} mmol/l wird ${a} über die Niere ausgeschieden.`, `${a} > ${n} ⇒ Ausscheidung`, [`${a} < ${n} ⇒ Ausscheidung`, `Ausscheidung ⇒ ${a} < ${n}`, `${a} > ${n} ⇒ keine Ausscheidung`], 'Schwelle: erst ab'],
-    () => [`Nur in Gegenwart von ${c} steigert ${a} die Bildung von ${b}.`, `${a} → ${b} (nur mit ${c})`, [`${c} → ${b}`, `${a} → ${b} (auch ohne ${c})`, `${a} ⊣ ${b} (ohne ${c})`], 'Bedingung an den Pfeil schreiben']
-  ])();
-}
-// Kettenglied in Worten, steigend schwer
-function nvLink(s, a, b, hard) {
-  const P = [`${a} aktiviert ${b}.`, `${a} steigert die Freisetzung von ${b}.`, `${b} wird durch ${a} vermehrt gebildet.`].concat(hard ? [`Ein Mangel an ${a} senkt die Menge an ${b}.`] : []);
-  const N = [`${a} hemmt ${b}.`, `${b} wird von ${a} blockiert.`, `Je mehr ${a} vorliegt, desto weniger ${b} entsteht.`].concat(hard ? [`Fehlt ${a}, steigt die Menge an ${b}.`, `Ein Mangel an ${a} vermindert die Hemmung von ${b}.`] : []);
-  return pick(s > 0 ? P : N);
-}
-function nvMake(lvl) {
-  if (lvl <= 2) { const [txt, right, wr, why] = nvSingle(); return { sent: [txt], q: 'Welches Kürzel gibt den Satz richtig wieder?', o: shuffle([right].concat(wr)), right, why, hide: lvl === 2 }; }
-  const k = lvl <= 4 ? 2 : 3, N = shuffle(NVO).slice(0, k + 1), s = Array.from({ length: k }, () => pick([1, -1]));
-  const sent = s.map((x, i) => nvLink(x, N[i], N[i + 1], lvl >= 4)), ar = x => x > 0 ? '→' : '⊣';
-  const chain = sg => N[0] + sg.map((x, i) => ` ${ar(x)} ${N[i + 1]}`).join('');
-  if (lvl <= 4) {
-    const right = chain(s), wr = [chain([-s[0], s[1]]), chain([s[0], -s[1]]), chain([-s[0], -s[1]]), `${N[2]} ${ar(s[1])} ${N[1]} ${ar(s[0])} ${N[0]}`].filter(x => x !== right);
-    return { sent, q: 'Welche Skizze fasst beide Sätze richtig zusammen?', o: shuffle([right].concat(wr.slice(0, 3))), right, why: `Skizze: ${right}. Jeden Satz einzeln übersetzen, dann aneinanderhängen.`, hide: lvl === 4 };
-  }
-  const up = Math.random() < .5, sign = s.reduce((p, x) => p * x, 1) * (up ? 1 : -1), right = `${N[k]} ${sign > 0 ? 'steigt' : 'sinkt'}`;
-  return { sent, q: `${N[0]} ${up ? 'nimmt zu' : 'nimmt ab'}. Was passiert mit ${N[k]}?`, o: shuffle([right, `${N[k]} ${sign > 0 ? 'sinkt' : 'steigt'}`, `${N[k]} bleibt gleich`, 'Nicht ableitbar']), right, why: `Skizze: ${chain(s)}. Vorzeichen multiplizieren: ${s.map(x => x > 0 ? '+' : '−').join(' · ')} → ${N[0]} ${up ? '↑' : '↓'} ⇒ ${N[k]} ${sign > 0 ? '↑' : '↓'}.`, hide: true };
-}
-function nvView(headerHTML) {
-  const th = THEORY['n-verdichten'] || [];
-  view.innerHTML = headerHTML + `${th.map(([t, h]) => `<details class="th"><summary>${t}</summary><div>${h}</div></details>`).join('')}
-    <h2>Stufe</h2><div class="chips" id="nvlv">${NV_LV.map(([k, l]) => `<button class="chip${NVS.lvl === k ? ' on' : ''}" data-lv="${k}">${k}: ${l}</button>`).join('')}</div>
-    <p class="muted" id="nvhint"></p><div id="nvq"></div>`;
-  $('#nvlv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; NVS.lvl = +b.dataset.lv; nvSave(); setLv(); hint(); next(); };
-  const setLv = () => $('#nvlv').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.lv === NVS.lvl));
-  let sess = { n: 0, r: 0 };
-  function hint(msg) {
-    const L = NVS.log.filter(e => e.lvl === NVS.lvl).slice(-10), ok = L.filter(e => e.ok).length;
-    $('#nvhint').innerHTML = (msg ? `<b>${msg}</b> ` : '') + (L.length ? `Letzte ${L.length} auf Stufe ${NVS.lvl}: ${ok} richtig. Ab 8 von 10 geht es eine Stufe höher.` : `Stufe ${NVS.lvl}: Ab 8 von 10 richtigen geht es eine Stufe höher.`);
-  }
-  function next() {
-    const q = nvMake(NVS.lvl), el = $('#nvq'), t0 = Date.now();
-    const sentHTML = `<div class="ntext nvtext">${q.sent.map(s => `<p>${esc(s)}</p>`).join('')}</div>`;
-    const optsHTML = `<div class="q">${esc(q.q)}</div><div class="opts">${q.o.map((o, i) => `<button type="button" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
-    el.innerHTML = `<div class="qcard">${sentHTML}${q.hide ? `<button class="btn a" type="button" data-hide>Gemerkt, Text ausblenden</button><p class="muted">Lies in Ruhe und übersetze im Kopf in ein Kürzel. Dann blende den Text aus.</p>` : optsHTML}<div class="fbw"></div></div>`;
-    const card = $('.qcard', el);
-    const bind = () => card.querySelector('.opts').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) finish(+b.dataset.i); };
-    if (q.hide) $('[data-hide]', card).onclick = () => { $('.nvtext', card).outerHTML = `<div class="ntext nvtext nvgone"><p>Text ausgeblendet (${q.sent.length} ${q.sent.length === 1 ? 'Satz' : 'Sätze'})</p></div>`; card.querySelector('[data-hide]').nextElementSibling.remove(); card.querySelector('[data-hide]').outerHTML = optsHTML; bind(); };
-    else bind();
-    let done = false;
-    function finish(i) {
-      if (done) return; done = true;
-      const ok = q.o[i] === q.right, a = q.o.indexOf(q.right);
-      card.querySelectorAll('.opts button').forEach((b, k) => { b.disabled = true; if (k === a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
-      NVS.log.push({ ts: Date.now(), lvl: NVS.lvl, ok, sec: Math.round((Date.now() - t0) / 1000) }); sess.n++; if (ok) sess.r++;
-      let msg = '';
-      const L = NVS.log.filter(e => e.lvl === NVS.lvl).slice(-10);
-      if (L.length >= 10 && L.filter(e => e.ok).length >= 8 && NVS.lvl < 5) { NVS.lvl++; msg = `Stark! Weiter mit Stufe ${NVS.lvl}.`; setLv(); }
-      else if (L.length >= 10 && L.filter(e => e.ok).length < 5 && NVS.lvl > 1) { NVS.lvl--; msg = `Zurück auf Stufe ${NVS.lvl}, dort festigen.`; setLv(); }
-      nvSave(); addStat('n-verdichten', ok);
-      $('.fbw', card).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${ok ? 'Richtig!' : 'Leider falsch.'}</b><p>${esc(q.why)}</p>${q.hide ? `<p class="muted">Der Text war:</p>${q.sent.map(s => `<p class="muted">${esc(s)}</p>`).join('')}` : ''}<p class="muted">Diese Runde: ${sess.r} von ${sess.n} richtig.</p></div><button class="btn a" type="button" data-next style="margin-top:10px">Weiter</button>`;
-      $('[data-next]', card).onclick = () => { next(); el.scrollIntoView({ block: 'start' }); };
-      hint(msg);
-    }
-  }
-  hint(); next();
 }
 const TOOLS = {
   atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],
@@ -3987,12 +3368,11 @@ const TOOLS = {
   bio: [['Merkkarten: Zucker, Aminosäuren, Fette', toolCards('bio')], ['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = chInfo(id) || (['rechentrainer', 'statistik', 'tagesmix', 'karten', 'diagramme'].includes(id) ? {} : null); if (!c) return home();
+  const c = chInfo(id) || (['rechentrainer', 'statistik', 'tagesmix', 'karten'].includes(id) ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }
   if (id === 'karten') { kartenView(); return; }
-  if (id === 'diagramme') { dtView(); return; }
   if (id === 'tagesmix') { $('#crumb').textContent = 'Tagesmix'; tagesmixView(); return; }
   if (id === 'rechentrainer') {
     $('#crumb').textContent = 'Rechentrainer';
@@ -4016,12 +3396,6 @@ function chapter(id) {
     byCh.push({ label: 'Altfragen Biologie', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'b-mix' });
     practice($('#pm'), byCh, 'b-mix'); return;
   }
-  if (id === 'n-verdichten') { nvView(headerHTML); return; }
-  if (id === 'n-mix') {
-    view.innerHTML = headerHTML + '<p style="max-width:65ch">Alle MedNat-Typen durcheinander, wie im Test. Stell oben rechts den Timer auf 2:30 pro Aufgabe, sobald du sicher bist.</p><div id="pm"></div>';
-    const byCh = Object.keys(NSOURCES).filter(ch => ch !== 'n-strategie').map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, NSOURCES[ch]), ch }));
-    practice($('#pm'), byCh, 'n-mix'); return;
-  }
   if (id === 'm-mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Quanti- und AP-Aufgaben aus allen Kapiteln durcheinander, wie im Test. Stell oben rechts den Timer ein und übe unter Zeitdruck.</p><div id="pm"></div>';
     const byCh = Object.keys(MSOURCES).filter(ch => ch !== 'm-strategie').map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, MSOURCES[ch]), ch }));
@@ -4044,7 +3418,7 @@ function chapter(id) {
     <section id="s-u"><h2>Üben</h2><div id="pr"></div></section>`;
   view.querySelector('nav.sec').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); $('#s-' + a.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   tools.forEach(([, fn], i) => fn($('#tool' + i)));
-  const src = SOURCES[id] || PSOURCES[id] || BSOURCES[id] || MSOURCES[id] || NSOURCES[id];
+  const src = SOURCES[id] || PSOURCES[id] || BSOURCES[id] || MSOURCES[id];
   if (src) practice($('#pr'), src, id); else $('#pr').innerHTML = '<p class="muted">Aufgaben kommen, sobald du dieses Kapitel gelernt hast.</p>';
 }
 let curPage = (location.hash.slice(1) || 'start');
@@ -4066,5 +3440,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { dt: { DT_GEN, dtMake, get DTS() { return DTS; } }, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, NSOURCES, NG, nvMake, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
