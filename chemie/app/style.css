@@ -241,3 +241,19 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .cdown.over{background:#d33;border-color:#d33;color:#fff}
 .cdown.stop{opacity:.7}
 .tused{font-weight:500;font-size:13px;opacity:.75;margin-left:6px}
+.rtbanner.db{background:#0b6b4f}.rtbanner.db .sym{font-size:26px;min-width:44px;text-align:center}
+.dtrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dtintro{margin:0 0 8px;font-size:15px;line-height:1.45}
+.dtchart{margin:4px 0 12px}.dtyl{font-size:12px;opacity:.75;margin-bottom:2px}
+.dtsvg{width:100%;max-width:520px;height:auto;display:block;font-size:11px}
+.dtsvg text{fill:currentColor}.dtsvg text.in{fill:#fff;font-weight:600}.dtsvg text.lab{font-size:12px;opacity:.8}
+.dtsvg .gr{stroke:var(--line);stroke-width:1}.dtsvg .ax{stroke:currentColor;stroke-width:1;fill:none;opacity:.6}
+.dtleg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:4px}.dtleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dttbl{font-variant-numeric:tabular-nums}.dttbl td:not(:first-child),.dttbl th:not(:first-child){text-align:right}
+.dtact{margin-top:10px}.dtexp{padding-left:22px;margin:8px 0}.dtexp li{margin:6px 0;font-size:14px}
+.dttag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;background:var(--badbg);border:1px solid var(--bad);margin-right:4px}
+.dttag.ok{background:var(--okbg);border-color:var(--ok)}
+.dtnums{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}@media(min-width:560px){.dtnums{grid-template-columns:repeat(4,1fr)}}
+.dtbars div{display:grid;grid-template-columns:minmax(120px,38%) 1fr 28px;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.dtbars i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--c1);min-width:4px}
+.dtmiss{font-size:14px;margin:6px 0;line-height:1.4}

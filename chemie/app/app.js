@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'dt'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -2865,6 +2865,7 @@ function mergeAll(remote) {
   const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
+  if (remote.dt && Array.isArray(remote.dt.log)) { const seen = new Set(DTS.log.map(e => e.ts)); DTS = { lvl: DTS.log.length ? DTS.lvl : (remote.dt.lvl || DTS.lvl), log: DTS.log.concat(remote.dt.log.filter(e => !seen.has(e.ts))).sort((a, b) => a.ts - b.ts) }; store.set('dt', DTS); }
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
 function markDirty() { SYNC.dirty = true; if (!SYNC.timer) SYNC.timer = setTimeout(flushSync, 15000); }
@@ -2872,7 +2873,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, dt: DTS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
@@ -3001,15 +3002,340 @@ function home() {
     <span class="stgo">Lernstatistik öffnen →</span></a>`;
   const tmt = tmToday(); const tmBlock = `<a class="rtbanner tmb" href="#tagesmix"><span class="sym">★</span><span><b>Tagesmix Chemie · ${tmt.q >= TM_GOAL ? 'heute geschafft' : tmt.q + ' / ' + TM_GOAL + ' Aufgaben'}</b><br><span>${tmt.q >= TM_GOAL ? 'Super! Du kannst freiwillig weitermachen.' : 'Gemischt aus allen Kapiteln, Schwächen und Altfragen öfter'}</span></span></a>`;
   const cdue = cardsDue(); const kBlock = `<a class="rtbanner kb" href="#karten"><span class="sym">Mk</span><span><b>Merkkarten · ${cdue ? cdue + ' fällig' : 'nichts fällig'}</b><br><span>Alle Karten aus Chemie, Physik und Biologie, mit Lernrhythmus: schwere Karten kommen öfter.</span></span></a>`;
+  const dtn = DTS.log.filter(e => e.ts > Date.now() - 864e5 * 7), dtr = dtn.filter(e => e.ok).length;
+  const dBlock = `<a class="rtbanner db" href="#diagramme"><span class="sym">Dg</span><span><b>Diagramme & Tabellen${dtn.length ? ' · 7 Tage: ' + dtr + ' / ' + dtn.length + ' richtig' : ''}</b><br><span>Aussagen prüfen mit Zeitlimit (ohne, 3:00, 2:30), Fallen erkennen, Fehlerprotokoll.</span></span></a>`;
   const subj = store.get('subj', 'chemie');
   const SUBJ = [['bio', 'Biologie', 'Bi'], ['chemie', 'Chemie', 'Ch'], ['physik', 'Physik', 'Ph']];
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
   const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
-  view.innerHTML = rtBlock + tmBlock + kBlock + `<section class="hero">${tabs}${heroInner}</section>
+  view.innerHTML = rtBlock + tmBlock + kBlock + dBlock + `<section class="hero">${tabs}${heroInner}</section>
   <h2>So lernst du hier am besten</h2><p style="max-width:65ch">Erst im Kapitel <b>Verstehen</b> lesen, dann mit dem <b>Werkzeug</b> spielen, dann <b>Üben</b>. Jeden Tag ein paar Aufgaben im <a href="#mix">gemischten Training</a> bringen mehr als ein langer Block: Abwechseln und Wiederholen verankert das Wissen.</p>
   <p class="muted">Grundlage: Themenkatalog Chemie und Säure/Base-Übersicht von tmsnatvorbereitung.de, Konstanten und Atommassen wie im bisherigen Testheft.</p>` + stBlock;
   view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
+}
+// ================= Diagramme & Tabellen (Trainer) =================
+// Eigene, ausgedachte Diagramme im Stil des Untertests: „Welche Aussage lässt sich (nicht) ableiten?“
+const de = (x, d = 1) => { const f = 10 ** d; return String(Math.round(x * f) / f).replace('.', ','); };
+const DT_TRAPS = {
+  anteil: ['Anteil ≠ Anzahl', 'Prozentwerte innerhalb einer Gruppe sagen nichts darüber, wie groß die Gruppen sind. Ohne Gruppengrößen keine Aussage über Anzahlen („die meisten“, „doppelt so viele“).', 'Frage dich: Addieren sich die Prozente pro Balken oder über alle Gruppen zu 100?'],
+  relabs: ['Relativ ≠ absolut', 'Von 3 auf 4 sind +1 (absolut), aber +33 % (relativ). Von 10 auf 12 sind +2, aber nur +20 %. Wer absolut mehr zulegt, legt nicht unbedingt relativ mehr zu.', 'Bei „stärker gestiegen“ immer klären: absolut oder prozentual? Dann beides kurz überschlagen.'],
+  pp: ['Prozentpunkte ≠ Prozent', 'Von 36 % auf 24 % sind 12 Prozentpunkte weniger, relativ aber ein Rückgang um ein Drittel (12 von 36).', '„Um x %“ bezieht sich immer auf den Ausgangswert. Differenz in Prozentpunkten durch den Startwert teilen.'],
+  kausal: ['Zusammenhang ≠ Ursache', 'Ein Diagramm zeigt, dass zwei Dinge gemeinsam auftreten. Warum, zeigt es nicht. Wörter wie „verursacht“, „führt zu“, „ist zurückzuführen auf“ sind fast nie ableitbar.', 'Signalwörter für Kausalität markieren. Steht im Einleitungstext kein Experiment, ist es nicht ableitbar.'],
+  extra: ['Über die Daten hinaus', 'Was außerhalb des gezeigten Bereichs liegt (Zukunft, höhere Dosis, späterer Zeitpunkt), lässt sich nicht ableiten, auch wenn der Trend eindeutig aussieht.', 'Prüfe, ob die Aussage einen Wert nennt, der nicht mehr im Diagramm liegt.'],
+  pop: ['Falsche Gruppe', 'Die Aussage spricht über andere Personen oder etwas anderes als das Diagramm: alle Erkrankten statt nur die Vorgestellten, ganz Deutschland statt eines Bundeslands, Erwachsene statt Jugendliche.', 'Einleitungstext genau lesen: Wer genau wurde gezählt, wo und wann?'],
+  achse: ['Achse, Einheit, Skala', 'Einheit überlesen (in Tausend), logarithmische Skala wie linear gelesen oder abgeschnittene y-Achse: Die Balkenhöhe ist dann nicht proportional zum Wert.', 'Vor dem Lesen 10 Sekunden: Einheiten, wo beginnt die Achse, linear oder logarithmisch?'],
+  einzel: ['Trend ≠ jeder Einzelne', 'Ein Durchschnitt oder ein Trend in einer Punktwolke gilt nicht für jede einzelne Person. „Jeder“, „immer“, „alle“ sind meistens falsch.', 'Absolute Wörter (jeder, immer, nie, alle) sofort kritisch prüfen.'],
+  rechnen: ['Falsch abgelesen oder gerechnet', 'Die Zahl in der Aussage passt nicht zum Diagramm, z. B. falscher Faktor oder falscher Wert.', 'Erst grob schätzen, dann nur so genau rechnen wie nötig. Brüche statt Dezimalzahlen (24 von 72 = 1/3).'],
+  streng: ['Zu streng geprüft', 'Diese Aussage lässt sich doch ableiten. Du hast eine richtige Schlussfolgerung verworfen.', 'Ableitbar heißt: aus Text plus Diagramm belegbar. Es muss nicht „wichtig“ oder „interessant“ sein.']
+};
+const DT_LV = [['frei', 'Ohne Zeit', 0], ['180', '3:00', 180], ['150', '2:30', 150]];
+let DTS = store.get('dt', { lvl: 'frei', log: [] });
+if (!Array.isArray(DTS.log)) DTS.log = [];
+const dtSave = () => { if (DTS.log.length > 400) DTS.log = DTS.log.slice(-400); store.set('dt', DTS); };
+const G_ = (ok, txt, trap, why) => ({ ok, txt, trap, why });
+
+// ---------- SVG-Bausteine ----------
+const DT_COL = ['var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c1)'];
+function dtLegend(series) { return `<div class="dtleg">${series.map((s, i) => `<span><i style="background:${s.col || DT_COL[i]}"></i>${esc(s.name)}</span>`).join('')}</div>`; }
+function dtBars({ cats, series, ymin = 0, ymax, step, ylab, xlab, stacked, pct }) {
+  const W = 360, H = 230, l = 44, r = 8, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
+  const y = v => t + ih - (v - ymin) / (ymax - ymin) * ih;
+  let g = '';
+  for (let v = ymin; v <= ymax + 1e-9; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" class="gr"/><text x="${l - 5}" y="${y(v) + 4}" text-anchor="end">${de(v)}${pct ? ' %' : ''}</text>`;
+  const cw = iw / cats.length, n = stacked ? 1 : series.length, bw = Math.min(26, (cw - 10) / n);
+  cats.forEach((c, i) => {
+    const x0 = l + i * cw + (cw - bw * n - 2 * (n - 1)) / 2;
+    let acc = ymin;
+    series.forEach((s, k) => {
+      const v = s.vals[i];
+      if (stacked) { g += `<rect x="${x0}" y="${y(acc + v)}" width="${bw}" height="${Math.max(0, y(acc) - y(acc + v) - (k ? 2 : 0))}" fill="${s.col || DT_COL[k]}" rx="2"/><text x="${x0 + bw / 2}" y="${(y(acc) + y(acc + v)) / 2 + 4}" text-anchor="middle" class="in">${v}</text>`; acc += v; }
+      else { const x = x0 + k * (bw + 2); g += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(ymin) - y(v)}" fill="${s.col || DT_COL[k]}" rx="2"/>`; }
+    });
+    g += `<text x="${l + i * cw + cw / 2}" y="${t + ih + 15}" text-anchor="middle">${esc(c)}</text>`;
+  });
+  if (ymin > 0) g += `<path d="M${l - 4} ${t + ih - 3} l8 -4 M${l - 4} ${t + ih + 2} l8 -4" class="ax"/>`;
+  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
+  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab || '')}</text>`;
+  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>` + (series.length > 1 ? dtLegend(series) : '');
+}
+function dtLines({ xs, series, ymin, ymax, ticks, ylab, xlab, log, pct }) {
+  const W = 360, H = 230, l = 48, r = 10, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
+  const f = v => log ? Math.log10(v) : v;
+  const y = v => t + ih - (f(v) - f(ymin)) / (f(ymax) - f(ymin)) * ih;
+  const x = i => l + 12 + i * (iw - 24) / (xs.length - 1);
+  let g = '';
+  ticks.forEach(v => { g += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" class="gr"/><text x="${l - 5}" y="${y(v) + 4}" text-anchor="end">${log ? '10' : de(v)}${log ? `<tspan dy="-5" font-size="8">${Math.round(Math.log10(v))}</tspan>` : ''}${pct ? ' %' : ''}</text>`; });
+  xs.forEach((v, i) => { g += `<text x="${x(i)}" y="${t + ih + 15}" text-anchor="middle">${esc(v)}</text>`; });
+  series.forEach((s, k) => {
+    const col = s.col || DT_COL[k];
+    g += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${s.vals.map((v, i) => v == null ? '' : x(i) + ',' + y(v)).join(' ')}"/>`;
+    s.vals.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>`; });
+  });
+  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
+  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab || '')}</text>`;
+  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>` + (series.length > 1 ? dtLegend(series) : '');
+}
+function dtScatter({ pts, xmax, ymin, ymax, ylab, xlab }) {
+  const W = 360, H = 230, l = 40, r = 10, t = 10, b = 46, iw = W - l - r, ih = H - t - b;
+  const X = v => l + v / xmax * iw, Y = v => t + ih - (v - ymin) / (ymax - ymin) * ih;
+  let g = '';
+  for (let v = ymin; v <= ymax; v++) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${l - 5}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (let v = 0; v <= xmax; v++) g += `<text x="${X(v)}" y="${t + ih + 15}" text-anchor="middle">${v}</text>`;
+  pts.forEach(([a, c]) => { g += `<circle cx="${X(a)}" cy="${Y(c)}" r="4" fill="var(--c2)" stroke="var(--card)" stroke-width="1.5"/>`; });
+  g += `<line x1="${l}" x2="${l}" y1="${t}" y2="${t + ih}" class="ax"/><line x1="${l}" x2="${W - r}" y1="${t + ih}" y2="${t + ih}" class="ax"/>`;
+  g += `<text x="${l + iw / 2}" y="${H - 6}" text-anchor="middle" class="lab">${esc(xlab)}</text>`;
+  return `<div class="dtyl">${esc(ylab)}</div><svg class="dtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(ylab)}">${g}</svg>`;
+}
+const dtTable = (head, rows) => `<table class="tbl dttbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+// ---------- Generatoren ----------
+const DT_GEN = {
+  anteile: { name: 'Anteile in Gruppen', traps: ['anteil', 'pop', 'rechnen'], gen() {
+    const ctx = pick([
+      { intro: 'Die Grafik zeigt die Geschlechterverteilung der Personen, die sich innerhalb eines Jahres in einer Hautarztpraxis mit Gürtelrose vorgestellt haben, getrennt nach Altersgruppen.', a: 'Frauen', b: 'Männer', who: 'vorgestellt', popT: c => `In der Altersgruppe ${c} erkranken mehr Männer als Frauen an Gürtelrose.`, popW: 'Gezählt wurden nur die, die sich in einer Praxis vorgestellt haben, nicht alle Erkrankten.' },
+      { intro: 'Die Grafik zeigt, wie sich die Personen, die in einem Monat mit einer Sportverletzung in eine Notaufnahme kamen, auf Frauen und Männer verteilen, getrennt nach Altersgruppen.', a: 'Frauen', b: 'Männer', who: 'in die Notaufnahme gekommen', popT: c => `In der Altersgruppe ${c} verletzen sich mehr Männer als Frauen beim Sport.`, popW: 'Gezählt wurden nur die, die in die Notaufnahme kamen. Viele Sportverletzungen werden nie dort behandelt.' },
+      { intro: 'Die Grafik zeigt für die Teilnehmenden einer Blutspende-Aktion, welcher Anteil Erstspender und welcher Anteil Mehrfachspender war, getrennt nach Altersgruppen.', a: 'Erstspender', b: 'Mehrfachspender', who: 'gespendet', popT: c => `In der Bevölkerung der Altersgruppe ${c} spenden mehr Menschen regelmäßig Blut als zum ersten Mal.`, popW: 'Gezählt wurden nur die Teilnehmenden dieser einen Aktion, nicht die ganze Bevölkerung.' }]);
+    const cats = ['18–29', '30–44', '45–59', '60–74', '75+'];
+    let A; do {
+      const base = pick([12, 16, 20, 24]), k = pick([2, 3]), i = rnd(0, 4); let j; do j = rnd(0, 4); while (j === i);
+      A = cats.map(() => 4 * rnd(2, 23)); A[j] = base; A[i] = base * k;
+      A.ii = i; A.jj = j; A.k = k;
+    } while (new Set(A).size < 5 || Math.max(...A) > 92 || !A.some(v => v < 50) || !A.some(v => v > 50));
+    const B = A.map(v => 100 - v), i = A.ii, j = A.jj, k = A.k, mx = A.indexOf(Math.max(...A)), lowB = B.findIndex(v => v > 50);
+    const good = [
+      G_(true, `Der Anteil der ${ctx.a} ist in der Altersgruppe ${cats[i]} ${k === 2 ? 'doppelt' : 'dreimal'} so hoch wie in der Altersgruppe ${cats[j]}.`, null, `${A[i]} % gegenüber ${A[j]} %: Faktor ${k}. Das ist ein Vergleich von Anteilen, also ableitbar.`),
+      G_(true, `In der Altersgruppe ${cats[j]} ist der Anteil der ${ctx.a} um ${k === 2 ? 'die Hälfte' : 'zwei Drittel'} geringer als in der Altersgruppe ${cats[i]}.`, null, `${A[j]} ist ${k === 2 ? 'die Hälfte' : 'ein Drittel'} von ${A[i]}, also ${k === 2 ? 'die Hälfte' : 'zwei Drittel'} weniger.`),
+      G_(true, `In der Altersgruppe ${cats[lowB]} waren mehr als die Hälfte derer, die ${ctx.who} haben, ${ctx.b}.`, null, `${B[lowB]} % > 50 %. Innerhalb einer Gruppe darf man Anteile vergleichen.`),
+      G_(true, `Den höchsten Anteil an ${ctx.a} hat die Altersgruppe ${cats[mx]}.`, null, `${A[mx]} % ist der größte Wert der ${ctx.a}.`)
+    ];
+    const bad = [
+      G_(false, `Die meisten ${ctx.a}, die ${ctx.who} haben, waren in der Altersgruppe ${cats[mx]}.`, 'anteil', 'Der höchste Anteil heißt nicht die größte Anzahl. Wie viele Personen pro Altersgruppe kamen, zeigt das Diagramm nicht.'),
+      G_(false, `In der Altersgruppe ${cats[i]} haben ${k === 2 ? 'doppelt' : 'dreimal'} so viele ${ctx.a} ${ctx.who} wie in der Altersgruppe ${cats[j]}.`, 'anteil', `Nur der Anteil ist ${k === 2 ? 'doppelt' : 'dreimal'} so hoch. Die Anzahl hängt von der Größe der Gruppen ab, die nicht gegeben ist.`),
+      G_(false, `${A[i]} % aller ${ctx.a}, die ${ctx.who} haben, gehören zur Altersgruppe ${cats[i]}.`, 'anteil', 'Die Prozente addieren sich pro Balken zu 100, nicht über alle Altersgruppen. Sie zeigen die Verteilung innerhalb einer Altersgruppe.'),
+      G_(false, `Insgesamt haben mehr ${ctx.a} als ${ctx.b} ${ctx.who}.`, 'anteil', 'Für eine Gesamtzahl bräuchte man die Größe jeder Altersgruppe.'),
+      G_(false, ctx.popT(cats[lowB]), 'pop', ctx.popW),
+      G_(false, `Der Anteil der ${ctx.a} ist in der Altersgruppe ${cats[i]} ${k === 2 ? 'dreimal' : 'viermal'} so hoch wie in der Altersgruppe ${cats[j]}.`, 'rechnen', `${A[i]} : ${A[j]} = ${k}, nicht ${k + 1}.`)
+    ];
+    return { intro: ctx.intro, chart: dtBars({ cats, series: [{ name: ctx.a, vals: A }, { name: ctx.b, vals: B }], ymax: 100, step: 20, ylab: `Anteil in %`, xlab: 'Altersgruppe (Jahre)', stacked: 1, pct: 1 }), good, bad };
+  } },
+  wachstum: { name: 'Absolute und relative Änderung', traps: ['relabs', 'achse', 'extra', 'kausal', 'pop'], gen() {
+    const ill = shuffle(['Keuchhusten', 'Borreliose', 'Windpocken', 'Mumps']);
+    const [y0, y1] = pick([[2015, 2025], [2010, 2020], [2014, 2024]]);
+    const X0 = pick([2, 3, 4, 5]), dX = X0 <= 3 ? 1 : 2, X1 = X0 + dX;
+    let Y0, dY; do { Y0 = 2 * rnd(5, 8); dY = rnd(dX + 1, 4); } while (dY / Y0 >= dX / X0);
+    const Y1 = Y0 + dY, Z0 = pick([4, 8]), zq = pick([[2, 'die Hälfte'], [4, 'ein Viertel']]), Z1 = Z0 - Z0 / zq[0], W0 = rnd(3, 7), W1 = W0;
+    const V0 = [X0, Y0, Z0, W0], V1 = [X1, Y1, Z1, W1], [x, yN, z, w] = ill;
+    const rX = Math.round(dX / X0 * 100), rY = Math.round(dY / Y0 * 100);
+    const good = [
+      G_(true, `Prozentual ist die Zahl der ${x}-Fälle stärker gestiegen als die der ${yN}-Fälle.`, null, `${x}: ${X0} → ${X1} Tsd. (+${rX} %). ${yN}: ${Y0} → ${Y1} Tsd. (+${rY} %).`),
+      G_(true, `Absolut ist die Zahl der ${yN}-Fälle stärker gestiegen als die der ${x}-Fälle.`, null, `+${dY} Tsd. gegenüber +${dX} Tsd.`),
+      G_(true, `Die Zahl der ${z}-Fälle ist von ${y0} bis ${y1} um ${zq[1]} gesunken.`, null, `${Z0} → ${Z1} Tsd.: minus ${de(Z0 / zq[0])} Tsd. = ${zq[1]} von ${Z0}.`),
+      G_(true, `In beiden Jahren wurden mehr ${yN}- als ${w}-Fälle gemeldet.`, null, `${Y0} und ${Y1} Tsd. gegenüber je ${W0} Tsd.`)
+    ];
+    const bad = [
+      G_(false, `Weil die Zahl der ${yN}-Fälle absolut stärker gestiegen ist, ist sie auch prozentual stärker gestiegen.`, 'relabs', `Absolut +${dY} gegen +${dX}, aber relativ nur +${rY} % gegen +${rX} %.`),
+      G_(false, `Im Jahr ${y1} wurden ${Y1} Fälle von ${yN} gemeldet.`, 'achse', `Die Achse zeigt Tausend Fälle: ${Y1} Tsd. = ${Y1}.000 Fälle.`),
+      G_(false, `Wenn sich der Trend fortsetzt, werden ${y1 + 10} mehr ${x}- als ${w}-Fälle gemeldet.`, 'extra', `${y1 + 10} liegt außerhalb der Daten. Über die Zukunft sagt das Diagramm nichts.`),
+      G_(false, `Der Anstieg der ${yN}-Fälle ist auf eine geringere Impfbereitschaft zurückzuführen.`, 'kausal', 'Eine Ursache wird weder im Text noch im Diagramm genannt.'),
+      G_(false, `Bundesweit wurden ${y1} mehr ${yN}- als ${x}-Fälle gemeldet.`, 'pop', 'Die Daten stammen aus einem einzigen Bundesland.')
+    ];
+    return { intro: `Die Grafik zeigt die Zahl der gemeldeten Fälle von vier Infektionskrankheiten in einem Bundesland in den Jahren ${y0} und ${y1} (Angaben in Tausend Fällen, Zahlen ausgedacht).`,
+      chart: dtBars({ cats: ill, series: [{ name: String(y0), vals: V0 }, { name: String(y1), vals: V1 }], ymax: Math.ceil(Math.max(...V1, ...V0) / 4) * 4, step: 4, ylab: 'Gemeldete Fälle (in Tausend)', xlab: 'Krankheit' }), good, bad };
+  } },
+  prozentpunkte: { name: 'Prozentpunkte', traps: ['pp', 'anteil', 'kausal', 'extra', 'pop'], gen() {
+    const [p0, p2, fr] = pick([[36, 24, 'ein Drittel'], [48, 36, 'ein Viertel'], [30, 20, 'ein Drittel'], [40, 30, 'ein Viertel'], [44, 33, 'ein Viertel'], [32, 16, 'die Hälfte'], [42, 28, 'ein Drittel']]);
+    const p1 = Math.round((p0 + p2) / 2 + rnd(-2, 2)), d = p0 - p2;
+    const m0 = p0 - rnd(6, 10), m2 = p2 - rnd(3, 5), m1 = Math.round((m0 + m2) / 2);
+    const yrs = pick([[2005, 2015, 2025], [2008, 2016, 2024], [2001, 2011, 2021]]);
+    const good = [
+      G_(true, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${fr} zurückgegangen.`, null, `${p0} % → ${p2} %: ${d} Prozentpunkte weniger, ${d} von ${p0} = ${fr}.`),
+      G_(true, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${d} Prozentpunkte gesunken.`, null, `${p0} − ${p2} = ${d} Prozentpunkte.`),
+      G_(true, `In allen drei Befragungen lag der Anteil der rauchenden Mädchen unter dem der Jungen.`, null, `${m0} < ${p0}, ${m1} < ${p1}, ${m2} < ${p2}.`),
+      G_(true, `Bei den Mädchen ist der Anteil von Befragung zu Befragung gesunken.`, null, `${m0} % → ${m1} % → ${m2} %.`)
+    ];
+    const bad = [
+      G_(false, `Der Anteil der rauchenden Jungen ist von ${yrs[0]} bis ${yrs[2]} um ${d} % gesunken.`, 'pp', `${d} sind Prozentpunkte. Relativ zum Startwert ${p0} % ist es ein Rückgang um ${fr} (${Math.round(d / p0 * 100)} %).`),
+      G_(false, `${yrs[2]} gab es weniger rauchende Jungen als ${yrs[0]}.`, 'anteil', 'Gezeigt sind Anteile. Wenn es mehr Jugendliche gibt, kann die Anzahl trotz kleinerem Anteil gleich bleiben oder steigen.'),
+      G_(false, `Der Rückgang bei den Jungen ist auf das Rauchverbot in Gaststätten zurückzuführen.`, 'kausal', 'Ursachen werden nicht untersucht.'),
+      G_(false, `${yrs[2] + 10} wird der Anteil der rauchenden Jungen unter ${Math.round(p2 - d / 2)} % liegen.`, 'extra', 'Eine Vorhersage über die Daten hinaus ist nicht ableitbar.'),
+      G_(false, `Auch bei Erwachsenen ist der Anteil der Rauchenden in diesem Zeitraum gesunken.`, 'pop', 'Befragt wurden nur Jugendliche.')
+    ];
+    return { intro: `Die Grafik zeigt den Anteil der Jugendlichen (12–17 Jahre), die in einer bundesweiten Befragung angaben, regelmäßig zu rauchen, getrennt nach Jungen und Mädchen (Zahlen ausgedacht).`,
+      chart: dtLines({ xs: yrs, series: [{ name: 'Jungen', vals: [p0, p1, p2] }, { name: 'Mädchen', vals: [m0, m1, m2] }], ymin: 0, ymax: 50, ticks: [0, 10, 20, 30, 40, 50], ylab: 'Anteil Rauchender in %', xlab: 'Jahr der Befragung', pct: 1 }), good, bad };
+  } },
+  punktwolke: { name: 'Punktwolke', traps: ['kausal', 'extra', 'einzel', 'pop'], gen() {
+    const ctx = pick([
+      { intro: 'In einer Studie mit 24 Erwachsenen wurde für jede Person die tägliche Bildschirmzeit am Abend und die Schlafdauer in der folgenden Nacht gemessen. Jeder Punkt ist eine Person.', xl: 'Bildschirmzeit am Abend (h)', yl: 'Schlafdauer (h)', xs: 'Bildschirmzeit', ys: 'schlafen', cause: 'Bildschirmzeit am Abend verkürzt den Schlaf.', other: 'Bei Kindern zeigt sich derselbe Zusammenhang.' },
+      { intro: 'In einer Studie mit 24 Erwachsenen wurde für jede Person die wöchentliche Sportzeit und der Ruhepuls gemessen. Jeder Punkt ist eine Person.', xl: 'Sport pro Woche (h)', yl: 'Ruhepuls (·10 /min)', xs: 'Sportzeit', ys: 'haben einen niedrigeren Ruhepuls', cause: 'Sport senkt den Ruhepuls.', other: 'Bei Leistungssportlern zeigt sich derselbe Zusammenhang.' }]);
+    const pts = []; for (let i = 0; i < 24; i++) { const a = Math.round((0.3 + Math.random() * 5.2) * 10) / 10; let c = 9 - 0.6 * a + (Math.random() - 0.5) * 2; c = Math.max(4.2, Math.min(9.8, c)); pts.push([a, Math.round(c * 10) / 10]); }
+    pts.push([1.2, 6.0], [4.6, 7.4]); // Ausreißer: gegen den Trend
+    const xmax = 6, maxX = Math.max(...pts.map(p => p[0]));
+    const sleep = ctx.ys === 'schlafen';
+    const good = [
+      G_(true, sleep ? 'In dieser Stichprobe schlafen Personen mit mehr Bildschirmzeit tendenziell kürzer.' : 'In dieser Stichprobe haben Personen mit mehr Sport tendenziell einen niedrigeren Ruhepuls.', null, 'Die Punktwolke fällt von links oben nach rechts unten: negativer Zusammenhang in dieser Stichprobe.'),
+      G_(true, `Keine Person der Studie hatte mehr als ${Math.ceil(maxX)} Stunden ${ctx.xs}.`, null, `Der Punkt ganz rechts liegt bei etwa ${de(maxX)} h.`),
+      G_(true, sleep ? 'Es gibt eine Person mit mehr Bildschirmzeit, die länger geschlafen hat als eine Person mit weniger Bildschirmzeit.' : 'Es gibt eine Person mit mehr Sport, die einen höheren Ruhepuls hat als eine Person mit weniger Sport.', null, 'Z. B. der Punkt bei 4,6 h liegt höher als der bei 1,2 h. Ein Trend gilt nicht für jedes Paar.'),
+    ];
+    const bad = [
+      G_(false, ctx.cause, 'kausal', 'Beobachtungsstudie: Sie zeigt einen Zusammenhang, keine Ursache. Es könnte z. B. eine dritte Größe dahinterstecken.'),
+      G_(false, sleep ? 'Wer 10 Stunden Bildschirmzeit hat, schläft weniger als 4 Stunden.' : 'Wer 10 Stunden pro Woche Sport macht, hat einen Ruhepuls unter 40 /min.', 'extra', 'Die Daten reichen nur bis etwa 6 h. Darüber hinaus ist nichts ableitbar.'),
+      G_(false, sleep ? 'Jede Person mit mehr Bildschirmzeit schläft kürzer als jede Person mit weniger Bildschirmzeit.' : 'Jede Person mit mehr Sport hat einen niedrigeren Ruhepuls als jede Person mit weniger Sport.', 'einzel', 'Es gibt Punkte gegen den Trend. „Jede“ ist hier falsch.'),
+      G_(false, ctx.other, 'pop', 'Untersucht wurden nur 24 Erwachsene.')
+    ];
+    return { intro: ctx.intro.replace('24', String(pts.length)), chart: dtScatter({ pts, xmax, ymin: 4, ymax: 10, ylab: ctx.yl, xlab: ctx.xl }), good, bad };
+  } },
+  logskala: { name: 'Logarithmische Skala', traps: ['achse', 'extra', 'pop'], gen() {
+    const bR = pick([4, 8]), e0 = rnd(2, 3);
+    const xs = [0, 2, 4, 6, 8].map(h => h + ' h');
+    const A = [0, 1, 2, 3, 4].map(i => 10 ** (e0 + i)), B = [0, 1, 2, 3, 4].map(i => 10 ** (e0 + i * 2 / bR));
+    const f8 = Math.round(Math.log10(A[4] / B[4]));
+    const good = [
+      G_(true, 'Ohne Antibiotikum verzehnfacht sich die Keimzahl etwa alle 2 Stunden.', null, 'Auf der log-Skala ist jeder Gitterschritt ein Faktor 10. Die Kurve steigt alle 2 h um einen Schritt.'),
+      G_(true, `Nach 8 Stunden ist die Keimzahl ohne Antibiotikum etwa ${f8 === 1 ? '10' : f8 === 2 ? '100' : '1000'}-mal so hoch wie mit Antibiotikum.`, null, `Abstand von ${f8} Gitterschritt${f8 > 1 ? 'en' : ''} auf der log-Skala = Faktor 10${f8 > 1 ? sup(f8) : ''}.`),
+      G_(true, 'Auch mit Antibiotikum nimmt die Keimzahl in diesen 8 Stunden zu.', null, `Die zweite Kurve steigt ebenfalls, nur langsamer (Faktor 10 in ${bR} h).`),
+      G_(true, `Mit Antibiotikum dauert es etwa ${bR} Stunden, bis sich die Keimzahl verzehnfacht.`, null, `Die Kurve steigt in ${bR} h um einen Gitterschritt.`)
+    ];
+    const bad = [
+      G_(false, 'Ohne Antibiotikum kommen in jeder Stunde etwa gleich viele Keime hinzu.', 'achse', 'Eine Gerade auf der log-Skala heißt gleicher Faktor pro Zeit, nicht gleiche Anzahl. Die Zunahme wird immer größer.'),
+      G_(false, 'Nach 8 Stunden ist die Keimzahl ohne Antibiotikum etwa doppelt so hoch wie mit Antibiotikum.', 'achse', 'Der Abstand sieht wie „doppelt so hoch“ aus. Auf der log-Skala ist jeder Schritt aber ein Faktor 10.'),
+      G_(false, 'Nach 12 Stunden ohne Antibiotikum ist die Nährlösung vollständig mit Keimen gesättigt.', 'extra', 'Gemessen wurde nur bis 8 h.'),
+      G_(false, 'Im menschlichen Körper wirkt das Antibiotikum genauso.', 'pop', 'Der Versuch lief in einer Nährlösung.')
+    ];
+    const tk = [2, 3, 4, 5, 6, 7].map(e => 10 ** e).filter(v => v >= 10 ** e0 / 1.01 && v <= A[4] * 1.01);
+    return { intro: 'In einem Laborversuch wurde die Keimzahl pro Milliliter Nährlösung über 8 Stunden gemessen, einmal ohne und einmal mit Zugabe eines Antibiotikums. Achtung: Die y-Achse ist logarithmisch.',
+      chart: dtLines({ xs, series: [{ name: 'ohne Antibiotikum', vals: A }, { name: 'mit Antibiotikum', vals: B }], ymin: 10 ** e0, ymax: A[4], ticks: tk, log: 1, ylab: 'Keime pro ml (logarithmisch)', xlab: 'Zeit nach Versuchsbeginn' }), good, bad };
+  } },
+  tabelle: { name: 'Tabelle: Raten', traps: ['anteil', 'kausal', 'extra', 'rechnen'], gen() {
+    let o3, r2, o1, r1; o3 = pick([200, 300, 400]); r2 = pick([2, 3, 4]); const o2 = 2 * o3, r3 = 2 * r2, c2 = o2 * r2 / 100, c3 = o3 * r3 / 100;
+    o1 = pick([100, 200, 500]); r1 = pick([5, 10]); const c1 = o1 * r1 / 100;
+    const tot = o1 + o2 + o3, ct = c1 + c2 + c3, rt = ct / tot * 100, thr = Math.ceil(rt) + (Math.ceil(rt) === rt ? 1 : 0);
+    const names = ['Klinik A', 'Klinik B', 'Klinik C'];
+    const good = [
+      G_(true, `Die Komplikationsrate war in Klinik C doppelt so hoch wie in Klinik B.`, null, `B: ${c2} von ${o2} = ${r2} %. C: ${c3} von ${o3} = ${r3} %.`),
+      G_(true, `In Klinik B und Klinik C traten gleich viele Komplikationen auf.`, null, `Beide ${c2}.`),
+      G_(true, `Die meisten Eingriffe wurden in Klinik B durchgeführt.`, null, `${o2} ist die größte Zahl.`),
+      G_(true, `Über alle drei Kliniken zusammen kam es bei weniger als ${thr} % der Eingriffe zu Komplikationen.`, null, `${ct} von ${tot} ≈ ${de(rt)} %.`)
+    ];
+    const bad = [
+      G_(false, `Klinik B und Klinik C sind gleich sicher, weil dort gleich viele Komplikationen auftraten.`, 'anteil', `Gleiche Anzahl, aber bei unterschiedlich vielen Eingriffen. Die Raten sind ${r2} % und ${r3} %.`),
+      G_(false, `In Klinik C arbeiten weniger erfahrene Chirurginnen und Chirurgen als in Klinik B.`, 'kausal', 'Warum die Rate höher ist (z. B. schwerere Fälle), sagt die Tabelle nicht.'),
+      G_(false, `Auch im folgenden Jahr wird Klinik B die niedrigste Komplikationsrate haben.`, 'extra', 'Die Tabelle zeigt nur ein Jahr.'),
+      G_(false, `In Klinik A lag die Komplikationsrate bei ${r1 * 2} %.`, 'rechnen', `${c1} von ${o1} = ${r1} %.`)
+    ];
+    return { intro: 'Die Tabelle zeigt für drei Kliniken, wie viele Eingriffe einer bestimmten Operation in einem Jahr durchgeführt wurden und bei wie vielen davon eine Komplikation auftrat.',
+      chart: dtTable(['Klinik', 'Eingriffe', 'mit Komplikation'], [[names[0], o1, c1], [names[1], o2, c2], [names[2], o3, c3]]), good, bad };
+  } },
+  achse: { name: 'Abgeschnittene Achse', traps: ['achse', 'einzel', 'pop'], gen() {
+    const ctx = pick([
+      { intro: 'Die Grafik zeigt die durchschnittliche Körpergröße 18-jähriger Männer in vier Ländern (Zahlen ausgedacht).', yl: 'Durchschnittliche Größe (cm)', base: 160, step: 5, top: 185, unit: 'cm', thing: 'Körpergröße', who: '18-jährigen Männer', all: 'Frauen' },
+      { intro: 'Die Grafik zeigt die durchschnittliche Lebenserwartung bei Geburt in vier Ländern (Zahlen ausgedacht).', yl: 'Lebenserwartung (Jahre)', base: 70, step: 2, top: 84, unit: 'Jahre', thing: 'Lebenserwartung', who: 'Menschen', all: 'Menschen, die heute 60 sind' }]);
+    const land = shuffle(['Land P', 'Land Q', 'Land R', 'Land S']);
+    let v; do v = land.map(() => ctx.base + ctx.step * rnd(1, (ctx.top - ctx.base) / ctx.step - 1)); while (new Set(v).size < 4);
+    const lo = v.indexOf(Math.min(...v)), hi = v.indexOf(Math.max(...v)), d = v[hi] - v[lo];
+    const vis = Math.round((v[hi] - ctx.base) / (v[lo] - ctx.base));
+    const good = [
+      G_(true, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} um ${d} ${ctx.unit} höher als in ${land[lo]}.`, null, `${v[hi]} − ${v[lo]} = ${d}.`),
+      G_(true, `Der Unterschied zwischen ${land[hi]} und ${land[lo]} beträgt weniger als ${Math.ceil(d / v[lo] * 100) + 1} % des Werts von ${land[lo]}.`, null, `${d} von ${v[lo]} ≈ ${de(d / v[lo] * 100)} %.`),
+      G_(true, `${land[lo]} hat von den vier Ländern den niedrigsten Durchschnittswert.`, null, `${v[lo]} ${ctx.unit}.`)
+    ];
+    const bad = [
+      G_(false, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} etwa ${Math.max(2, vis)}-mal so hoch wie in ${land[lo]}.`, 'achse', `Die y-Achse beginnt bei ${ctx.base}, nicht bei 0. Die Balken wirken ${Math.max(2, vis)}-mal so hoch, die Werte unterscheiden sich aber nur um ${d} ${ctx.unit}.`),
+      G_(false, `Alle ${ctx.who} in ${land[hi]} haben eine höhere ${ctx.thing} als alle in ${land[lo]}.`, 'einzel', 'Gezeigt sind Durchschnitte. Einzelne Personen können weit darüber oder darunter liegen.'),
+      G_(false, `Auch für ${ctx.all} liegt ${land[hi]} vorne.`, 'pop', 'Die Grafik betrifft nur die im Text genannte Gruppe.'),
+      G_(false, `In ${land[hi]} ist die durchschnittliche ${ctx.thing} um ${d + ctx.step} ${ctx.unit} höher als in ${land[lo]}.`, 'rechnen', `${v[hi]} − ${v[lo]} = ${d}, nicht ${d + ctx.step}.`)
+    ];
+    return { intro: ctx.intro, chart: dtBars({ cats: land, series: [{ name: ctx.thing, vals: v }], ymin: ctx.base, ymax: ctx.top, step: ctx.step, ylab: ctx.yl, xlab: '' }), good, bad, nohint: 1 };
+  } }
+};
+function dtMake(id) {
+  const g = DT_GEN[id], d = g.gen();
+  const nein = d.good.length >= 4 && d.bad.length >= 1 && Math.random() < 0.35;
+  let opts;
+  if (nein) opts = shuffle(shuffle(d.good).slice(0, 4).concat([pick(d.bad)]));
+  else opts = shuffle([pick(d.good)].concat(shuffle(d.bad).slice(0, 4)));
+  while (opts.length < 5) opts.push(G_(false, 'Keine der anderen Aussagen.', 'rechnen', 'Platzhalter.')); // Fallback
+  const a = opts.findIndex(o => o.ok === !nein);
+  const src = d.chart.startsWith('<table') ? 'der Tabelle' : 'der Grafik';
+  return { id, name: g.name, intro: d.intro, chart: d.chart, nein, opts, a, q: nein ? `Welche der folgenden Aussagen lässt sich aus ${src} <b>nicht</b> ableiten?` : `Welche der folgenden Aussagen lässt sich aus ${src} ableiten?` };
+}
+function dtPickGen(last) {
+  const rec = DTS.log.slice(-40), err = {};
+  rec.forEach(e => { if (!e.ok && e.trap) err[e.trap] = (err[e.trap] || 0) + 1; });
+  const ids = Object.keys(DT_GEN).filter(i => i !== last);
+  const w = ids.map(i => 1 + DT_GEN[i].traps.reduce((s, t) => s + (err[t] || 0), 0) * 0.6);
+  let r = Math.random() * w.reduce((s, x) => s + x, 0);
+  for (let k = 0; k < ids.length; k++) { r -= w[k]; if (r <= 0) return ids[k]; }
+  return ids[0];
+}
+let dtT = null;
+function dtView() {
+  $('#crumb').textContent = 'Diagramme & Tabellen';
+  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c4)">Dg</div><div><h1>Diagramme & Tabellen</h1><p>Aussagen prüfen wie im TMSnat: 20 Aufgaben in 50 Minuten, also 2:30 pro Diagramm</p></div></div>
+  <details class="th dtplan"><summary>So gehst du jedes Diagramm an</summary><div><ol>
+    <li><b>Frage zuerst:</b> „ableiten“ oder „<b>nicht</b> ableiten“? Dann kurz die 5 Aussagen überfliegen, damit du weißt, worauf du achten musst.</li>
+    <li><b>Einleitungstext genau lesen</b> (nicht überfliegen): Wer wurde gezählt, wo, wann?</li>
+    <li><b>20 Sekunden Orientierung:</b> Achsen, Einheiten (Tausend? %?), Startwert der Achse, linear oder logarithmisch, Legende. Addieren sich die Prozente pro Balken zu 100?</li>
+    <li><b>Fallen aussortieren:</b> Ursache-Wörter, Werte außerhalb der Daten, „jeder/immer/alle“, Anzahl statt Anteil, andere Personengruppe.</li>
+    <li><b>Schätzen statt rechnen:</b> Brüche nutzen (24 von 72 = 1/3), nur so genau wie nötig.</li>
+    <li><b>Harter Abbruch:</b> Nach Ablauf der Zeit tippen und weiter. Im Test kommst du am Ende zurück, wenn noch Zeit bleibt. Im Schnitt löst man nur etwa die Hälfte, das ist normal.</li></ol></div></details>
+  <h2>Zeit pro Diagramm</h2><div class="chips" id="dtlv">${DT_LV.map(([k, l]) => `<button class="chip${DTS.lvl === k ? ' on' : ''}" data-lv="${k}">${l}</button>`).join('')}</div>
+  <p class="muted" id="dthint"></p>
+  <div id="dtq"></div>
+  <h2>Fehlerprotokoll</h2><div id="dtlog"></div>
+  <h2>Die Fallen im Überblick</h2><div>${Object.entries(DT_TRAPS).map(([k, [n, e, tip]]) => `<details class="th"><summary>${n}</summary><div><p>${e}</p><p><b>Tipp:</b> ${tip}</p></div></details>`).join('')}</div>`;
+  $('#dtlv').onclick = e => { const b = e.target.closest('[data-lv]'); if (!b) return; DTS.lvl = b.dataset.lv; dtSave(); $('#dtlv').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); dtNext(); };
+  let last = null, sess = { n: 0, r: 0 };
+  function lim() { return (DT_LV.find(l => l[0] === DTS.lvl) || DT_LV[0])[2]; }
+  function hint() {
+    const L = DTS.log.filter(e => e.lv === DTS.lvl).slice(-10), ok = L.filter(e => e.ok).length, avg = L.length ? L.reduce((s, e) => s + e.sec, 0) / L.length : 0;
+    const nx = DT_LV[DT_LV.findIndex(l => l[0] === DTS.lvl) + 1];
+    let t = L.length ? `Letzte ${L.length} auf dieser Stufe: ${ok} richtig, Ø ${mmss(avg)} pro Diagramm.` : 'Noch keine Diagramme auf dieser Stufe.';
+    if (nx && L.length >= 10 && ok >= 7 && (lim() === 0 ? avg <= 210 : true)) t += ` <b>Bereit für ${nx[1]}!</b>`;
+    $('#dthint').innerHTML = t;
+  }
+  function logView() {
+    const L = DTS.log, el = $('#dtlog');
+    if (!L.length) { el.innerHTML = '<p class="muted">Hier siehst du, auf welche Fallen du reinfällst. Wird mit jedem Diagramm genauer, und Diagramme mit deinen Fallen kommen öfter.</p>'; return; }
+    const cnt = {}; L.forEach(e => { if (!e.ok && e.trap) cnt[e.trap] = (cnt[e.trap] || 0) + 1; });
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+    const n = L.length, r = L.filter(e => e.ok).length, sk = L.filter(e => e.skip).length, over = L.filter(e => e.over).length;
+    const mx = top.length ? top[0][1] : 1;
+    el.innerHTML = `<div class="stnums dtnums"><div><span>Diagramme</span><b>${n}</b></div><div><span>Richtig</span><b>${Math.round(r / n * 100)}<small> %</small></b></div><div><span>Über Zeit</span><b>${over}</b></div><div><span>Übersprungen</span><b>${sk}</b></div></div>
+      ${top.length ? `<p><b>Deine häufigsten Fallen:</b></p><div class="dtbars">${top.map(([k, c]) => `<div><span>${DT_TRAPS[k][0]}</span><i style="width:${c / mx * 100}%"></i><b>${c}</b></div>`).join('')}</div>` : '<p>Noch in keine Falle getappt. Stark!</p>'}
+      ${L.filter(e => !e.ok && e.txt).slice(-6).reverse().map(e => `<div class="dtmiss"><span class="dttag">${DT_TRAPS[e.trap] ? DT_TRAPS[e.trap][0] : 'übersprungen'}</span> ${esc(e.txt)}</div>`).join('')}`;
+  }
+  function dtNext() {
+    clearInterval(dtT);
+    const q = dtMake(dtPickGen(last)); last = q.id;
+    const el = $('#dtq'), L = lim(), t0 = Date.now();
+    el.innerHTML = `<div class="qcard dtcard"><div class="dtrow"><span class="chip">${esc(q.name)}</span><span class="cdown"${L ? '' : ' hidden'}>${mmss(L)}</span></div>
+      <p class="dtintro">${esc(q.intro)}</p><div class="dtchart">${q.chart}</div>
+      <div class="q">${q.q}</div><div class="opts">${q.opts.map((o, i) => `<button type="button" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${esc(o.txt)}</span></button>`).join('')}</div>
+      <div class="dtact"><button class="btn" type="button" data-skip>Überspringen</button></div><div class="fbw"></div></div>`;
+    const cd = $('.cdown', el);
+    if (L) dtT = setInterval(() => { const s = (Date.now() - t0) / 1000, rest = L - s; cd.textContent = rest >= 0 ? mmss(rest) : '+' + mmss(-rest); cd.classList.toggle('warn', rest <= 30 && rest > 0); cd.classList.toggle('over', rest <= 0); }, 250);
+    let done = false;
+    const finish = (i) => {
+      if (done) return; done = true; clearInterval(dtT); cd.classList.add('stop');
+      const sec = (Date.now() - t0) / 1000, skip = i < 0, ok = i === q.a, o = skip ? null : q.opts[i];
+      const trap = skip ? 'skip' : ok ? null : (q.nein ? 'streng' : o.trap);
+      DTS.log.push({ ts: Date.now(), g: q.id, lv: DTS.lvl, ok, sec: Math.round(sec), over: L && sec > L ? 1 : 0, skip: skip ? 1 : 0, trap: trap === 'skip' ? null : trap, txt: skip ? q.intro.slice(0, 80) + '…' : (ok ? '' : o.txt) });
+      dtSave(); sess.n++; if (ok) sess.r++;
+      el.querySelectorAll('.opts button').forEach((b, k) => { b.disabled = true; if (k === q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+      const tag = o => o.ok ? '<span class="dttag ok">ableitbar</span>' : `<span class="dttag">${o.trap && DT_TRAPS[o.trap] ? DT_TRAPS[o.trap][0] : 'nicht ableitbar'}</span>`;
+      $('.fbw', el).innerHTML = `<div class="fb"><b class="${ok ? 'ok' : 'bad'}">${skip ? 'Übersprungen' : ok ? 'Richtig!' : 'Leider falsch.'} · ${mmss(sec)}${L && sec > L ? ' · über ' + mmss(L) : ''}</b>
+        ${!ok && !skip ? `<p>${q.nein ? 'Die Aussage, die du gewählt hast, lässt sich ableiten. Gesucht war die einzige, die das nicht tut.' : `Falle: <b>${DT_TRAPS[o.trap][0]}</b>. ${DT_TRAPS[o.trap][2]}`}</p>` : ''}
+        <ol class="dtexp" type="A">${q.opts.map(o => `<li>${tag(o)} ${esc(o.why)}</li>`).join('')}</ol>
+        <p class="muted">Diese Runde: ${sess.r} von ${sess.n} richtig.</p></div>
+        <button class="btn a" type="button" data-next style="margin-top:10px">Nächstes Diagramm</button>`;
+      $('[data-next]', el).onclick = () => { dtNext(); el.scrollIntoView({ block: 'start' }); };
+      $('[data-skip]', el).hidden = true; logView(); hint();
+    };
+    el.querySelector('.opts').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) finish(+b.dataset.i); };
+    $('[data-skip]', el).onclick = () => finish(-1);
+  }
+  hint(); logView(); dtNext();
 }
 const TOOLS = {
   atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],
@@ -3021,11 +3347,12 @@ const TOOLS = {
   bio: [['Merkkarten: Zucker, Aminosäuren, Fette', toolCards('bio')], ['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = chInfo(id) || (id === 'rechentrainer' || id === 'statistik' || id === 'tagesmix' || id === 'karten' ? {} : null); if (!c) return home();
+  const c = chInfo(id) || (['rechentrainer', 'statistik', 'tagesmix', 'karten', 'diagramme'].includes(id) ? {} : null); if (!c) return home();
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }
   if (id === 'karten') { kartenView(); return; }
+  if (id === 'diagramme') { dtView(); return; }
   if (id === 'tagesmix') { $('#crumb').textContent = 'Tagesmix'; tagesmixView(); return; }
   if (id === 'rechentrainer') {
     $('#crumb').textContent = 'Rechentrainer';
@@ -3088,5 +3415,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { dt: { DT_GEN, dtMake, get DTS() { return DTS; } }, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
