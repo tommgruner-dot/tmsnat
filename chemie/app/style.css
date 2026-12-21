@@ -278,3 +278,8 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .qnav a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--t);color:#fff;text-decoration:none;min-width:0}
 .qnav .qs{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:20px;min-width:30px;text-align:center}
 .qnav b{font-size:14.5px}.qnav small{font-size:12px;opacity:.9}
+/* MedNat */
+.ntext{background:var(--card);border-left:3px solid var(--c4);border-radius:8px;padding:10px 12px;margin:0 0 12px;line-height:1.55;font-size:15.5px}
+.ntext p{margin:0 0 6px}.ntext p:last-child{margin:0}
+.nvtext{font-size:17px}
+.nvgone{color:var(--mut);font-style:italic;border-left-color:var(--line)}
