@@ -9,7 +9,9 @@ window.NCHAPTERS = [
   { id: 'n-ablauf', sym: '1·2', nr: 7, name: 'Abläufe & Reihenfolgen', short: 'vorher, nachher, Blockade', color: 'var(--c2)' },
   { id: 'n-vergleich', sym: 'αβγ', nr: 8, name: 'Vergleiche & Einteilungen', short: 'Typen, Merkmale, Blocker', color: 'var(--c1)' },
   { id: 'n-erbgang', sym: 'Xy', nr: 9, name: 'Erbgänge', short: 'rezessiv, dominant, X-chromosomal', color: 'var(--c3)' },
-  { id: 'n-mix', sym: 'Mx', nr: 10, name: 'Testmodus: alles gemischt', short: 'Alle Typen durcheinander, mit Timer', color: 'var(--c5)' }
+  { id: 'n-fall', sym: 'Lab', nr: 10, name: 'Fallaufgaben mit Laborwerten', short: 'Normwert vs. Patient: welche Ursache?', color: 'var(--c2)' },
+  { id: 'n-weg', sym: 'E1', nr: 11, name: 'Stoffwechselwege & Defekte', short: 'Enzym fehlt: was staut sich, was fehlt?', color: 'var(--c4)' },
+  { id: 'n-mix', sym: 'Mx', nr: 12, name: 'Testmodus: alles gemischt', short: 'Alle Typen durcheinander, mit Timer', color: 'var(--c5)' }
 ];
 
 Object.assign(window.THEORY, {
@@ -58,6 +60,8 @@ Object.assign(window.THEORY, {
   'n-ort': [['So gehst du vor', `<ol><li>Den Weg als Linie mit Stationen zeichnen: Rezeptor → Nerv → Umschaltung → Bahn → Zentrum.</li><li>Markieren, <b>wo die Bahn kreuzt</b>. Davor: gleiche Seite, danach: Gegenseite.</li><li>Abzweige (z. B. Reflex) einzeichnen. Ein Reflex fällt nur aus, wenn die Schädigung vor oder an der Abzweigung liegt.</li><li>Befund zurückverfolgen: Welche Station erklärt <i>alle</i> Ausfälle und lässt das Erhaltene intakt?</li></ol>`]],
   'n-ablauf': [['So gehst du vor', `<p>Texte nennen Schritte oft durcheinander („Bevor …, muss …“). Nummeriere die Schritte am Rand 1, 2, 3 … und schreib sie einmal in die richtige Reihenfolge. Wird ein Schritt blockiert, laufen alle Schritte davor weiter, alle danach fallen aus.</p>`]],
   'n-vergleich': [['So gehst du vor', `<p>Bei mehreren Typen (Rezeptoren, Fasern, Zellen) sofort eine Mini-Tabelle: Typen als Zeilen, Merkmale als Spalten. Dann jede Aussage in der Tabelle nachschlagen. Achte auf „nur“, „alle“ und auf Stoffe, die nur einen Teil der Typen erreichen.</p>`]],
+  'n-fall': [['So gehst du vor', `<ol><li>In der Tabelle sofort Pfeile neben jeden Wert: ↑, ↓ oder normal.</li><li>Den Text als Kreis skizzieren, mit Rückkopplung.</li><li>Jede Ursache kurz durchspielen und ihr Pfeilmuster mit dem Patienten vergleichen.</li><li><b>Merke:</b> Hormon und gesteuerter Wert gegenläufig = Rückkopplung arbeitet, Ursache liegt woanders. Beide gleichsinnig = Ursache im Steuerorgan.</li></ol>`]],
+  'n-weg': [['So gehst du vor', `<p>Weg als Pfeilkette mit Enzymnummern skizzieren. Fällt ein Enzym aus, <b>staut sich sein Ausgangsstoff</b>, alles danach fehlt. Gibt man einen Stoff <b>nach</b> dem Defekt, hilft das; einen Stoff davor zu geben, hilft nicht. Bei Verzweigungen: Der andere Ast läuft weiter.</p>`]],
   'n-erbgang': [['So gehst du vor', `<table class="tbl"><tr><th>Erbgang</th><th>Merkmal</th></tr><tr><td>autosomal-rezessiv</td><td>krank nur aa. Zwei gesunde Eltern mit krankem Kind sind beide Aa. Risiko 1/4. Ein <i>gesundes</i> Kind ist mit 2/3 Überträger.</td></tr>
     <tr><td>autosomal-dominant</td><td>Aa ist schon krank. Aa × aa: 1/2 krank.</td></tr><tr><td>X-chromosomal-rezessiv</td><td>Söhne erkranken, Töchter sind meist Überträgerinnen. Gesunde Tochter eines kranken Vaters ist sicher Überträgerin. Überträgerin × gesunder Mann: Hälfte der Söhne krank.</td></tr></table>
     <p><b>Falle:</b> „Wahrscheinlichkeit für einen kranken Sohn“ (bezogen auf alle Kinder) ist etwas anderes als „ein Sohn ist krank“ (bezogen auf Söhne).</p>`]]

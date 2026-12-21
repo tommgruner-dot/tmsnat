@@ -3211,6 +3211,34 @@ const NSOURCES = {
   'n-vergleich': [{ label: 'Rezeptortypen', gen: NG.vergleich }],
   'n-erbgang': [{ label: 'Erbgänge', gen: NG.erbgang }]
 };
+// 8) Fallaufgaben mit Laborwerten (eigenes Modell: Vorstufe V → Produkt P, Regulator R)
+NG.labor = () => {
+  const [V, P, R] = pick([['Selanin', 'Tirosol', 'Kortropin'], ['Varin', 'Morasol', 'Pelotropin'], ['Ostin', 'Ferulin', 'Galotropin']]);
+  const O = pick(['Leber', 'Niere', 'Darmschleimhaut']), G = pick(['Drüse G', 'Drüse H']);
+  const txt = `${V} wird mit der Nahrung aufgenommen und in der ${O} durch das Enzym Vx-Synthase in ${P} umgewandelt. ${P} wird über die Niere ausgeschieden. Die ${G} setzt das Hormon ${R} frei, das die Vx-Synthase aktiviert. Sinkt ${P} im Blut, schüttet die ${G} mehr ${R} aus; steigt ${P}, schüttet sie weniger aus. Ist die Vx-Synthase weniger aktiv, sammelt sich ${V} im Blut an.`;
+  const C = [['Angeborener Defekt der Vx-Synthase', [1, -1, 1]], [`Mangel an ${V} in der Nahrung`, [-1, -1, 1]], [`Nierenversagen (${P} wird kaum ausgeschieden)`, [1, 1, -1]], [`Tumor, der unkontrolliert ${R} bildet`, [-1, 1, 1]], [`Zerstörung der ${G}`, [1, -1, -1]]];
+  const [cause, pat] = pick(C);
+  const rng = [[40, 80, 'µmol/l'], [2, 6, 'mg/l'], [10, 30, 'ng/l']];
+  const val = (k, d) => { const [lo, hi, u] = rng[k]; const x = d > 0 ? hi + Math.round((hi - lo) * pick([.4, .7, 1])) : Math.max(1, lo - Math.round((hi - lo) * pick([.2, .3, .4]))); return x + ' ' + u; };
+  const tbl = `<table class="tbl"><tr><th></th><th>${V}</th><th>${P}</th><th>${R}</th></tr><tr><td>Normwert</td>${rng.map(([lo, hi, u]) => `<td>${lo}–${hi} ${u}</td>`).join('')}</tr><tr><td>Patient</td>${pat.map((d, k) => `<td>${val(k, d)}</td>`).join('')}</tr></table>`;
+  const ar = d => d > 0 ? '↑' : '↓';
+  return mc4(`${nText(txt)}${tbl}Welche Ursache passt am ehesten zu den Blutwerten?`, cause, C.map(c => c[0]), `Erst Pfeile in die Tabelle: ${V} ${ar(pat[0])}, ${P} ${ar(pat[1])}, ${R} ${ar(pat[2])}. Dann jede Ursache durchspielen. ${C.map(([c, p]) => `${c}: ${V} ${ar(p[0])}, ${P} ${ar(p[1])}, ${R} ${ar(p[2])}`).join('; ')}. Merke: ${R} und ${P} gegenläufig heißt Rückkopplung intakt, die Störung liegt nicht in der ${G}.`);
+};
+// 9) Stoffwechselwege mit Enzymdefekt
+NG.weg = () => {
+  const [A, B, Cc, D, F] = pick([['Alanol', 'Betarin', 'Citrol', 'Dexan', 'Fumarol'], ['Kerin', 'Lamin', 'Mevol', 'Nordan', 'Pirol'], ['Somal', 'Tarin', 'Uvol', 'Wexan', 'Zitrin']]);
+  const txt = `In der Zelle wird ${A} durch Enzym 1 zu ${B} umgebaut, ${B} durch Enzym 2 zu ${Cc}. ${Cc} wird anschließend entweder durch Enzym 3 zu ${D} oder durch Enzym 4 zu ${F} umgesetzt. ${F} ist für die Zelle lebensnotwendig, ${D} dient als Speicherform. Fehlt ein Enzym, häuft sich sein Ausgangsstoff an. Stoffe, die nach dem Defekt im Weg liegen, kann die Zelle auch aus dem Blut aufnehmen.`;
+  const def = pick([1, 2, 3, 4]), sub = [A, B, Cc, Cc][def - 1];
+  const T = [], Fs = [];
+  T.push([`Bei einem Defekt von Enzym ${def} häuft sich ${sub} an.`, true]);
+  if (def <= 2) { T.push([`Bei einem Defekt von Enzym ${def} wird weniger ${F} gebildet.`, true], [`Gibt man bei einem Defekt von Enzym ${def} ${Cc} von außen, kann wieder ${F} entstehen.`, true]); Fs.push([`Gibt man bei einem Defekt von Enzym ${def} ${A} von außen, wird der Mangel ausgeglichen.`, false, 'der Defekt liegt hinter ' + A], [`Bei einem Defekt von Enzym ${def} häuft sich ${D} an.`, false]); }
+  if (def === 3) { T.push([`Bei einem Defekt von Enzym 3 fehlt die Speicherform ${D}.`, true]); Fs.push([`Bei einem Defekt von Enzym 3 fehlt ${F}.`, false, 'Weg über Enzym 4 bleibt'], [`Bei einem Defekt von Enzym 3 häuft sich ${B} an.`, false, 'Ausgangsstoff von Enzym 3 ist ' + Cc]); }
+  if (def === 4) { T.push([`Bei einem Defekt von Enzym 4 muss ${F} von außen zugeführt werden, damit die Zelle überlebt.`, true]); Fs.push([`Bei einem Defekt von Enzym 4 lässt sich der Mangel durch Gabe von ${Cc} ausgleichen.`, false, Cc + ' liegt vor dem Defekt'], [`Bei einem Defekt von Enzym 4 wird kein ${D} mehr gebildet.`, false, 'Enzym 3 arbeitet weiter']); }
+  Fs.push([`${D} hemmt Enzym 1.`, false, 'steht nicht im Text']);
+  return nIII(txt, nPick3(T, Fs), `Weg skizzieren: ${A} →(1) ${B} →(2) ${Cc} →(3) ${D} und ${Cc} →(4) ${F}. Defekt bei Enzym ${def}: davor staut sich ${sub}, alles danach fehlt, Gabe eines Stoffs <i>nach</i> dem Defekt hilft.`);
+};
+NSOURCES['n-fall'] = [{ label: 'Laborwerte: Ursache finden', gen: NG.labor }];
+NSOURCES['n-weg'] = [{ label: 'Enzymdefekte', gen: NG.weg }];
 const FORMULAS = [
   ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
   ['Mathe', 'Fläche Dreieck (rechtwinklig)', 'A = a · b / 2', ['A = a · b', 'A = (a + b) / 2', 'A = a² + b²']], ['Mathe', 'Volumen Zylinder', 'V = π · r² · h', ['V = 1/3 · π · r² · h', 'V = 2 · π · r · h', 'V = π · r · h²']],
