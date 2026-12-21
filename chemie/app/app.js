@@ -2919,6 +2919,66 @@ RT.dreisatz = () => {
   if (t === 4) { const v = pick([36, 54, 72, 90, 120]), min = pick([10, 20, 30, 40, 45]); return { type: 'num', q: `Ein Auto fährt ${v} km/h. Wie viele km schafft es in ${min} Minuten?`, ans: v * min / 60, unit: 'km', tol: 0.001, wrong: [v * min, v / min, v * min / 100, v * 60 / min], sol: `s = v · t = ${v} km/h · ${min}/60 h = ${fmt(v * min / 60)} km.` }; }
   const tr = pick([15, 20]), mlmin = pick([1, 2, 3]); return { type: 'num', q: `Es laufen ${mlmin} ml pro Minute ein, ${tr} Tropfen sind 1 ml. Wie viele Tropfen pro Sekunde?`, ans: mlmin * tr / 60, unit: 'Tropfen/s', tol: 0.01, wrong: [mlmin * tr, mlmin * tr / 10, mlmin * 60 / tr, tr / mlmin], sol: `${mlmin} · ${tr} = ${mlmin * tr} Tropfen/min : 60 = ${fmt(mlmin * tr / 60, 2)} Tropfen/s.` };
 };
+// Arithmetisches Problemlösen (Kurs-Kapitel Prozent, Proportionalität, Wahrscheinlichkeit & Kombinatorik; eigene Aufgaben)
+RT.ap = () => {
+  const t = rtT(10, [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6]);
+  if (t === 0) { const p = pick([10, 15, 20, 25, 30, 40]), G = pick([80, 120, 160, 240, 300, 450]), W = G * (1 - p / 100);
+    return { type: 'num', q: `Eine Jacke kostet nach ${p} % Rabatt noch ${fmt(W)} €. Wie viel hat sie vorher gekostet?`, ans: G, unit: '€', tol: 0.001, wrong: [W * (1 + p / 100), W + p, W / (p / 100), G * 1.1], sol: `Nach dem Rabatt bleiben ${100 - p} %: ${fmt(W)} € = ${fmt((100 - p) / 100)} · G → G = ${fmt(W)} / ${fmt((100 - p) / 100)} = ${G} €. Falle: ${p} % auf den neuen Preis aufschlagen (${fmt(W * (1 + p / 100))} €).` }; }
+  if (t === 1) { const a = pick([120, 160, 200, 240]), B = pick([[3, 2, 'anderthalbmal so viele'], [3, 4, 'drei Viertel so viele'], [2, 3, 'zwei Drittel so viele']]), C = pick([[2, 'halb so viele'], [3, 'ein Drittel so viele'], [4, 'ein Viertel so viele']]), b = a * B[0] / B[1], c = b / C[0];
+    if (!Number.isInteger(b) || !Number.isInteger(c)) return RT.ap();
+    return { type: 'num', q: `Klinik A hat ${a} Betten. Klinik B hat ${B[2]} Betten wie A, Klinik C ${C[1]} wie B. Wie viele Betten haben alle drei zusammen?`, ans: a + b + c, unit: 'Betten', abs: 0, wrong: [a + b, b + c, a + b + a / C[0], a * 3], sol: `B = ${B[0]}/${B[1]} · ${a} = ${b}. C = ${b} / ${C[0]} = ${c}. Summe = ${a} + ${b} + ${c} = ${a + b + c}. Falle: C auf A statt auf B beziehen.` }; }
+  if (t === 2) { const N = pick([24, 36, 48, 60, 72]), f1 = pick([[1, 3], [1, 4], [1, 6]]), f2 = pick([[1, 2], [1, 3]]), a = N * f1[0] / f1[1], b = (N - a) * f2[0] / f2[1], r = N - a - b;
+    if (!Number.isInteger(a) || !Number.isInteger(b)) return RT.ap();
+    return { type: 'num', q: `In einem Obstkorb liegen ${N} Früchte. ${f1[0]}/${f1[1]} davon sind Äpfel, ${f2[0]}/${f2[1]} vom Rest sind Birnen, der Rest sind Orangen. Wie viele Orangen?`, ans: r, abs: 0, wrong: [N - a - N * f2[0] / f2[1], b, N * (1 - f1[0] / f1[1] - f2[0] / f2[1]) + 1, a], sol: `Äpfel ${a}. Rest ${N - a}. Birnen = ${f2[0]}/${f2[1]} von ${N - a} = ${b}. Orangen = ${N - a - b}. Falle: „vom Rest“ überlesen und vom Ganzen rechnen.` }; }
+  if (t === 3) { const L = pick([60, 90, 120, 180]), f1 = pick([[1, 3], [2, 3], [1, 4], [3, 4]]), f2 = pick([[1, 2], [1, 3], [2, 5]]), x = L * f1[0] / f1[1] * f2[0] / f2[1];
+    return { type: 'num', q: `Ein ${L} cm langer Stab wird geteilt: Das erste Stück ist ${f1[0]}/${f1[1]} der Gesamtlänge. Davon wird wiederum ${f2[0]}/${f2[1]} abgesägt. Wie lang ist das abgesägte Stück?`, ans: x, unit: 'cm', tol: 0.001, wrong: [L * f2[0] / f2[1], L * f1[0] / f1[1], L * (f1[0] / f1[1] - f2[0] / f2[1]), x * 2], sol: `Anteil vom Anteil = multiplizieren: ${f1[0]}/${f1[1]} · ${f2[0]}/${f2[1]} · ${L} = ${fmt(x)} cm.` }; }
+  if (t === 4) { const h = pick([2, 3, 4]), n0 = h * pick([100, 150, 250]), k = pick([3, 5, 6].filter(x => x !== h)), n1 = n0 / h * k;
+    return { type: 'num', q: `Eine Bakterienkultur bildet in ${h} Stunden ${n0} neue Zellen (gleichmäßig, linear). Wie viele neue Zellen bildet sie in ${k} Stunden?`, ans: n1, abs: 0, wrong: [n0 * k, n0 / k * h, n0 + k, n0 * 2 ** (k / h)], sol: `Proportional: pro Stunde ${fmt(n0 / h)} → ${k} h · ${fmt(n0 / h)} = ${fmt(n1)}. (Bei „verdoppelt sich alle …“ wäre es exponentiell, hier steht linear.)` }; }
+  if (t === 5) { const p = pick([3, 4, 6]), m = pick([40, 60, 72, 90]), q = pick([2, 5, 8, 9].filter(x => x !== p));
+    return { type: 'num', q: `${p} Personen schmieren ${m} Brötchen in einer bestimmten Zeit. Bei gleichem Tempo: Wie lange brauchen ${q} Personen für dieselben ${m} Brötchen, wenn ${p} Personen dafür 30 Minuten brauchen?`, ans: 30 * p / q, unit: 'min', tol: 0.01, wrong: [30 * q / p, 30, 30 + p - q, m / q], sol: `Umgekehrt proportional: Personen · Zeit = konstant = ${p} · 30 = ${30 * p} Personenminuten → ${30 * p} / ${q} = ${fmt(30 * p / q)} min.` }; }
+  if (t === 6) { const W = pick([3, 4, 6]), d = pick([4, 6, 8]), help = pick([2, 4]), hf = pick([2]), total = W * d, perDay = W + help / hf;
+    return { type: 'num', q: `${W} Handwerker brauchen ${d} Tage für eine Renovierung. Es kommen ${help} Helfer dazu, die jeweils nur halb so schnell arbeiten. Wie viele Tage dauert es jetzt?`, ans: total / perDay, unit: 'Tage', abs: 0.05, wrong: [total / (W + help), d / 2, d - help, total / perDay * 2], sol: `Arbeit = ${W} · ${d} = ${total} Handwerkertage. Neue Leistung pro Tag: ${W} + ${help} · ½ = ${fmt(perDay)} → ${total} / ${fmt(perDay)} = ${fmt(total / perDay, 2)} Tage.` }; }
+  if (t === 7) { const T = pick([80, 60, 100, 120]), p = pick([25, 20, 50]), r = T / (1 + p / 100);
+    return { type: 'num', q: `Eine Läuferin braucht für eine Runde ${T} s. Sie wird um ${p} % schneller. Wie lange braucht sie jetzt pro Runde?`, ans: r, unit: 's', abs: 0.05, wrong: [T * (1 - p / 100), T - p, T * (1 + p / 100), T / 2], sol: `Schneller heißt: Geschwindigkeit × ${fmt(1 + p / 100)}. Zeit ist umgekehrt proportional: ${T} / ${fmt(1 + p / 100)} = ${fmt(r)} s. Falle: Zeit um ${p} % kürzen (${fmt(T * (1 - p / 100))} s).` }; }
+  if (t === 8) { const n = pick([5, 6, 8, 10, 12]);
+    return { type: 'num', q: `${n} Gäste stoßen an, jeder mit jedem genau einmal. Wie oft klingen die Gläser?`, ans: n * (n - 1) / 2, abs: 0, wrong: [n * (n - 1), n * n, n * (n + 1) / 2, n * 2], sol: `Jeder mit ${n - 1} anderen → ${n} · ${n - 1}, aber jedes Paar doppelt gezählt → ${n} · ${n - 1} / 2 = ${n * (n - 1) / 2}.` }; }
+  if (t === 9) { const n = pick([4, 5, 6, 8]), ord = Math.random() < .5, c = ord ? n * (n - 1) : n * (n - 1) / 2;
+    return { type: 'num', q: ord ? `Aus ${n} Kandidaten werden eine Vorsitzende und eine Stellvertreterin gewählt. Wie viele Möglichkeiten gibt es?` : `Aus ${n} Kandidaten werden zwei gleichberechtigte Sprecher gewählt. Wie viele Möglichkeiten gibt es?`, ans: c, abs: 0, wrong: [ord ? c / 2 : c * 2, n * n, 2 ** n, n + 1], sol: ord ? `Reihenfolge zählt (verschiedene Ämter): ${n} · ${n - 1} = ${c}.` : `Reihenfolge egal: ${n} · ${n - 1} / 2 = ${c}. Mit verschiedenen Ämtern wären es ${c * 2}.` }; }
+  const k = pick([2, 3, 4, 5]), p = 1 - Array.from({ length: k }, (_, i) => (365 - i) / 365).reduce((a, b) => a * b, 1);
+  return mc4(`Wie groß ist die Wahrscheinlichkeit, dass von ${k} zufällig ausgewählten Personen mindestens zwei am selben Tag Geburtstag haben (365 Tage)?`, `1 − ${Array.from({ length: k }, (_, i) => `${365 - i}/365`).join(' · ')}`, [`${k}/365`, `${Array.from({ length: k }, (_, i) => `${365 - i}/365`).join(' · ')}`, `(1/365)${sup(k)}`, `1 − (364/365)${sup(k)}`], `Gegenereignis: alle haben verschiedene Geburtstage = ${Array.from({ length: k }, (_, i) => `${365 - i}/365`).join(' · ')}. „Mindestens zwei gleich“ = 1 minus das ≈ ${fmt(p * 100, 2)} %. „Mindestens“ → fast immer über das Gegenereignis.`);
+};
+// Quantitative & formale Probleme: Wie ändert sich eine Größe, wenn sich eine andere ändert?
+const fracX = x => { for (const d of [1, 2, 3, 4, 8, 9, 16, 27, 81]) { const n = x * d; if (Math.abs(n - Math.round(n)) < 1e-9) return d === 1 ? String(Math.round(n)) : `${Math.round(n)}/${d}`; } return fmt(x, 3); };
+RT.quanti = () => {
+  const t = rtT(4, [1, 1, 2, 3, 4]);
+  const F = [['r = f / √s', 's', 'r', (k) => 1 / Math.sqrt(k)], ['E = ½ · m · v²', 'v', 'E', (k) => k * k], ['F = k · q₁ · q₂ / r²', 'r', 'F', (k) => 1 / (k * k)], ['V = 4/3 · π · r³', 'r', 'V', (k) => k ** 3], ['T = 2π · √(l / g)', 'l', 'T', (k) => Math.sqrt(k)], ['P = U² / R', 'U', 'P', (k) => k * k], ['c = n / V', 'V', 'c', (k) => 1 / k], ['I = I₀ / d²', 'd', 'I', (k) => 1 / (k * k)]];
+  const word = k => ({ 2: 'verdoppelt', 3: 'verdreifacht', 4: 'vervierfacht', 9: 'verneunfacht', 0.5: 'halbiert', 0.25: 'geviertelt' })[k];
+  if (t <= 1) { const f = pick(F), k = /√/.test(f[0]) ? pick([4, 9, 0.25]) : pick([2, 3, 0.5]), r = f[3](k);
+    return mc4(`Es gilt ${f[0]}. ${f[1]} wird ${word(k)}, alles andere bleibt gleich. Um welchen Faktor ändert sich ${f[2]}?`, fracX(r), [k, 1 / r, r * 2, Math.sqrt(k), r * r, 1 / k].map(fracX),  `${f[1]} → ${fmt(k)} · ${f[1]} einsetzen: ${f[2]} ändert sich um den Faktor ${fmt(r, 3)}. Trick: Nur den Teil der Formel betrachten, in dem ${f[1]} steht.`); }
+  if (t === 2) { const p = pick([10, 20, 50, 100]), r = ((1 + p / 100) ** 2 - 1) * 100;
+    return { type: 'num', q: `Bei einem Kreis wird der Radius um ${p} % vergrößert. Um wie viel Prozent wächst die Fläche?`, ans: r, unit: '%', abs: 0.05, wrong: [p, 2 * p, p * p / 100, r / 2], sol: `A ∝ r²: (${fmt(1 + p / 100)})² = ${fmt((1 + p / 100) ** 2)} → +${fmt(r)} %.` }; }
+  if (t === 3) { const n = pick([100, 150, 200, 300]), pct = pick([2, 5, 8, 10]), m = pick([110, 120, 130]), L = n * pct / 100, mass = L * m / 1000;
+    return { type: 'num', q: `Ein Protein besteht aus ${n} Aminosäuren, ${pct} % davon sind Leucin. Ein Leucinrest wiegt ca. ${m} g/mol. Wie viele kg Leucin stecken in 1 mol des Proteins?`, ans: mass, unit: 'kg', tol: 0.001, wrong: [mass * 1000, n * m / 1000, mass * 10, L], sol: `Leucinreste pro Molekül: ${pct} % von ${n} = ${fmt(L)}. Pro mol Protein: ${fmt(L)} mol · ${m} g/mol = ${fmt(L * m)} g = ${fmt(mass)} kg.` }; }
+  const a = pick([2, 3]), b = pick([2, 4]), r = a * a / b;
+  return { type: 'num', q: `Es gilt X = Y² / Z. Y wird ver${a === 2 ? 'doppelt' : 'dreifacht'}, Z wird ver${b === 2 ? 'doppelt' : 'vierfacht'}. Um welchen Faktor ändert sich X?`, ans: r, tol: 0.001, wrong: [a / b, a * a * b, a * b, r * 2], sol: `Faktoren einzeln einsetzen: ${a}² / ${b} = ${fmt(r)}.` };
+};
+// MedNat: Wirkketten (fördert/hemmt) und Aussagen I/II/III, eigene Aufgaben
+RT.kette = () => {
+  const t = rtT(3, [1, 1, 3, 5]);
+  const NAMES = shuffle(['Hormon X', 'Enzym K', 'Protein P', 'Faktor F', 'Rezeptor R', 'Botenstoff M', 'Kinase L', 'Zytokin Z', 'Transporter T']);
+  const len = t === 0 ? 3 : t === 1 ? 4 : 5, N = NAMES.slice(0, len), rel = Array.from({ length: len - 1 }, () => Math.random() < .5 ? 1 : -1);
+  const txt = rel.map((r, i) => `${N[i]} ${r > 0 ? 'fördert' : 'hemmt'} ${N[i + 1]}.`).join(' ');
+  const sign = rel.reduce((a, b) => a * b, 1), up = Math.random() < .5, end = up ? sign : -sign;
+  const word = s => s > 0 ? 'steigt' : 'sinkt';
+  if (t <= 2) return mc4(`${txt}<br>Was passiert mit ${N[len - 1]}, wenn ${N[0]} ${up ? 'zunimmt' : 'abnimmt'}?`, `${N[len - 1]} ${word(end)}`, [`${N[len - 1]} ${word(-end)}`, `${N[len - 1]} bleibt gleich`, 'Das lässt sich nicht ableiten'],
+    `Vorzeichen zählen: fördert = +, hemmt = −. ${rel.map(r => r > 0 ? '+' : '−').join(' · ')} = ${sign > 0 ? '+' : '−'}. ${N[0]} ${up ? '↑' : '↓'} → ${N[len - 1]} ${end > 0 ? '↑' : '↓'}. Merke: zweimal hemmen = fördern (doppelte Hemmung).`);
+  // I/II/III-Format
+  const S = [[`${N[1]} ${word(up ? rel[0] : -rel[0])}`, true], [`${N[2]} ${word(up ? rel[0] * rel[1] : -rel[0] * rel[1])}`, true], [`${N[2]} ${word(up ? -rel[0] * rel[1] : rel[0] * rel[1])}`, false], [`${N[3]} bleibt gleich`, false], [`${N[3]} ${word(up ? rel[0] * rel[1] * rel[2] : -rel[0] * rel[1] * rel[2])}`, true]];
+  const pickS = shuffle(S).slice(0, 3), ok = pickS.map((s, i) => s[1] ? ['I', 'II', 'III'][i] : null).filter(Boolean);
+  const right = ok.length === 0 ? 'Keine der Aussagen' : ok.length === 3 ? 'I, II und III' : ok.length === 1 ? `Nur ${ok[0]}` : `${ok.join(' und ')}`;
+  return mc4(`${txt}<br>${N[0]} ${up ? 'nimmt zu' : 'nimmt ab'}. Welche Aussagen lassen sich ableiten?<br>I: ${pickS[0][0]}<br>II: ${pickS[1][0]}<br>III: ${pickS[2][0]}`, right, ['Nur I', 'Nur II', 'Nur III', 'I und II', 'I und III', 'II und III', 'I, II und III', 'Keine der Aussagen'],
+    `Jede Aussage einzeln entlang der Kette prüfen: ${pickS.map((s, i) => `${['I', 'II', 'III'][i]} ${s[1] ? 'stimmt' : 'stimmt nicht'}`).join(', ')}. Tipp: Pfeile mit + und − an den Rand skizzieren statt alles auszuschreiben.`);
+};
 const FORMULAS = [
   ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
   ['Mathe', 'Fläche Dreieck (rechtwinklig)', 'A = a · b / 2', ['A = a · b', 'A = (a + b) / 2', 'A = a² + b²']], ['Mathe', 'Volumen Zylinder', 'V = π · r² · h', ['V = 1/3 · π · r² · h', 'V = 2 · π · r · h', 'V = π · r · h²']],
@@ -2949,7 +3009,7 @@ const RTMODS = [
   ['log', 'Logarithmus', 'Lg', 35, 'lg, pH, Dezibel, log₂, ln, Halbwertszeiten'], ['einheit', 'Einheiten & Präfixe', 'Ei', 25, 'Femto bis Tera, Liter ↔ m³, km/h'],
   ['prozent', 'Prozent', 'Pz', 40, 'Prozentwert, Zu-/Abnahme, Mischungen, Promille'], ['geo', 'Flächen & Volumen', 'Fv', 45, 'Kreis, Quader, Zylinder, Kegel, Kugel'],
   ['dreieck', 'Dreiecke & Winkel', 'Dr', 35, 'Pythagoras, sin/cos/tan, Radiant'], ['stat', 'Statistik & Wahrscheinlichkeit', 'St', 50, 'Mittelwert, Median, Kombinatorik, Hardy-Weinberg'],
-  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
+  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['ap', 'Arithmetisches Problemlösen', 'Ap', 60, 'Prozent rückwärts, Anteile, Proportional, Kombinatorik'], ['quanti', 'Formeln verändern (Quanti)', 'Qf', 45, 'Wie ändert sich eine Größe, wenn …'], ['kette', 'MedNat: Wirkketten', 'Wk', 40, 'fördert/hemmt, doppelte Hemmung, Aussagen I/II/III'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
 ].map(([id, name, sym, target, desc]) => ({ id, name, sym, target, desc, gen: RT[id] }));
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
