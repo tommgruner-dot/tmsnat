@@ -500,3 +500,66 @@ window.BQUIZ['b-sinne'].push(
   { q: 'Wie ist der Weg des Lichtsignals in der Netzhaut?', o: ['Photorezeptor → Bipolarzelle → Ganglienzelle → Sehnerv', 'Ganglienzelle → Bipolarzelle → Photorezeptor → Sehnerv', 'Photorezeptor → Ganglienzelle → Bipolarzelle → Sehnerv', 'Bipolarzelle → Photorezeptor → Sehnerv', 'Photorezeptor → direkt in den Sehnerv'], a: 0, e: 'Die Axone der Ganglienzellen bilden zusammen den Sehnerv.' },
   { q: 'Was gilt in der Fovea?', o: ['Nur Zapfen, Umschaltung auf Ganglienzellen etwa 1:1', 'Nur Stäbchen, große rezeptive Felder', 'Keine Photorezeptoren', 'Hier tritt der Sehnerv aus', 'Gleich viele Stäbchen wie Zapfen'], a: 0, e: 'Darum ist sie die Stelle der größten Sehschärfe.' }
 );
+
+// ===== Tag 5: Ohr + Gleichgewichtsorgan + passende Kursaufgaben (eigene Formulierungen) =====
+(function () {
+  const T = window.THEORY['b-sinne'];
+  const i = T.findIndex(s => s[0].startsWith('Ohr und Gleichgewicht'));
+  T.splice(i, 1,
+    ['Ohr: Aufbau und Weg des Schalls', `<table class="tbl"><tr><th>Teil</th><th>Bestandteile</th><th>Aufgabe</th></tr>
+      <tr><td><b>Äußeres Ohr</b></td><td>Ohrmuschel, äußerer Gehörgang, endet am <b>Trommelfell</b></td><td>Schallleitung</td></tr>
+      <tr><td><b>Mittelohr</b></td><td>luftgefüllte <b>Paukenhöhle</b>, <b>Gehörknöchelchen</b> Hammer → Amboss → Steigbügel</td><td>Schall weiterleiten und <b>verstärken</b>, denn die Cochlea ist mit Flüssigkeit gefüllt und braucht mehr Kraft</td></tr>
+      <tr><td><b>Innenohr</b></td><td><b>Hörschnecke (Cochlea)</b> und <b>Gleichgewichtsorgan</b></td><td>Umwandlung in elektrische Signale</td></tr></table>
+      <p>Weg: Schall → Trommelfell schwingt → Hammer, Amboss, Steigbügel → Steigbügel sitzt am <b>ovalen Fenster</b> (Membran) → Flüssigkeit der Cochlea schwingt → <b>Haarzellen</b>: ihre Härchen (<b>Stereozilien</b>, aus Zytoskelett) werden ausgelenkt → elektrisches Signal → <b>Hörnerv</b> → Gehirn.</p>
+      <p>Verschiedene Haarzellen sind für verschiedene <b>Frequenzen</b> zuständig (manche nur tiefe, andere nur hohe Töne).</p>`],
+    ['Ohrtrompete und Druckausgleich', `<p>Die <b>Eustachische Röhre</b> (auch <b>Tuba auditiva</b>, Ohrtrompete, Tube) verbindet das <b>Mittelohr (Paukenhöhle) mit dem Rachen</b>. Nur so ist ein <b>Druckausgleich</b> möglich. Wäre die Paukenhöhle geschlossen, würde sich ihr Volumen bei Druckänderung ändern (Gasgesetze) und das Trommelfell könnte reißen.</p>
+      <ul><li><b>Tauchen</b>: Umgebungsdruck steigt, Wasser drückt das Trommelfell ins Mittelohr. Nase zuhalten und pressen drückt Luft über die Tube ins Mittelohr und entlastet das Trommelfell.</li>
+      <li><b>Mittelohrentzündung</b>: Erreger steigen aus dem Rachen über die Tube ins Mittelohr auf.</li></ul>`],
+    ['Hörstörungen und Hörtest', `<table class="tbl"><tr><th></th><th>Schallleitungsstörung</th><th>Schallempfindungsstörung</th></tr>
+      <tr><td>Wo?</td><td>äußeres Ohr oder Mittelohr</td><td>Innenohr oder Hörnerv</td></tr>
+      <tr><td>Beispiele</td><td>Trommelfellriss, Mittelohrentzündung</td><td>Lärmschaden: Haarzellen irreversibel geschädigt (Altfrage)</td></tr>
+      <tr><td>Luftleitung (Kopfhörer)</td><td><b>reduziert</b></td><td><b>reduziert</b></td></tr>
+      <tr><td>Knochenleitung (Gerät hinter der Ohrmuschel)</td><td><b>normal</b>, denn der Knochen leitet direkt zum intakten Innenohr</td><td><b>reduziert</b></td></tr></table>
+      <p><b>Tonaudiogramm:</b> Für verschiedene Frequenzen wird das Defizit in dB gemessen, die Nulllinie ist normales Hören. Innenohrschäden können auch nur einzelne Frequenzen betreffen, z. B. nur hohe: Dann fallen beide Kurven erst bei hohen Frequenzen <b>gemeinsam</b> ab.</p>`],
+    ['Gleichgewichtsorgan', `<p>Das <b>Gleichgewichtsorgan (Vestibularorgan)</b> ist Teil des Innenohrs, auf jeder Seite eins. Es besteht aus <b>drei Bogengängen</b> und <b>zwei Maculaorganen</b>.</p>
+      <table class="tbl"><tr><th></th><th>Bogengänge</th><th>Maculaorgane</th></tr>
+      <tr><td>Messen</td><td><b>Drehbeschleunigung</b> (Rotation); drei Bögen in verschiedene Richtungen</td><td><b>Linearbeschleunigung</b> (vor, zurück, hoch, runter, rechts, links) und die <b>statische Kopfhaltung</b> über die Erdbeschleunigung</td></tr>
+      <tr><td>Lage</td><td>oben im Innenohr</td><td>in den Aufweitungen <b>Utriculus und Sacculus</b> an der Basis der Bogengänge (Altfrage: dort werden Linearbeschleunigungen gemessen)</td></tr></table>
+      <p><b>Prinzip:</b> Die Bogengänge sind mit <b>Endolymphe</b> gefüllt und mit Haarzellen ausgekleidet. Dreht sich der Kopf, bleibt die Flüssigkeit wegen ihrer <b>Trägheit</b> zurück, die festgewachsenen Haarzellen drehen mit. Die Härchen werden ausgelenkt → elektrisches Signal → <b>Gleichgewichtsnerv (Nervus vestibularis)</b> → Gehirn.</p>
+      <p><b>Nur Beschleunigung wird wahrgenommen.</b> Bei konstanter Drehung oder gleichförmiger Fahrt (Zug, Flugzeug) spürt man nur Anfang und Ende. Schwindel bei konstanter Drehung kommt daher, dass Augen und Gleichgewichtsorgan widersprüchliche Signale senden. Mit geschlossenen Augen spürt man eine konstante Drehung nicht.</p>
+      <p><b>Altfrage:</b> Nach dem Drehen auf einem Stuhl und plötzlichem Anhalten fühlt man sich weiterdrehen. Gereizt werden die <b>Haarzellen</b> (der Bogengänge), denn sie werden bei Beginn und Ende einer Bewegung erregt.</p>`]
+  );
+})();
+window.BCHAPTERS.find(c => c.id === 'b-sinne').short = 'Hormone, Nerven, Synapse, Auge, Ohr, Gleichgewicht';
+window.BCARDS['b-sinne'].push(
+  ['Drei Teile des Ohrs?', 'Äußeres Ohr (bis Trommelfell), Mittelohr (Paukenhöhle, Gehörknöchelchen), Innenohr (Cochlea + Gleichgewichtsorgan)'],
+  ['Gehörknöchelchen in Reihenfolge?', 'Hammer → Amboss → Steigbügel; liegen im Mittelohr'],
+  ['Wo überträgt der Steigbügel auf die Cochlea?', 'Am ovalen Fenster (Membran)'],
+  ['Aufgabe des Mittelohrs?', 'Schall weiterleiten und verstärken (Cochlea ist flüssigkeitsgefüllt)'],
+  ['Wie entsteht das Hörsignal?', 'Schwingung lenkt Härchen (Stereozilien) der Haarzellen aus → elektrisches Signal → Hörnerv'],
+  ['Tuba auditiva (Eustachische Röhre)?', 'Verbindet Mittelohr mit dem Rachen → Druckausgleich'],
+  ['Wie gelangen Erreger bei Mittelohrentzündung ins Ohr?', 'Aus dem Rachen über die Eustachische Röhre'],
+  ['Schallleitungsstörung?', 'Äußeres Ohr oder Mittelohr; Luftleitung reduziert, Knochenleitung normal'],
+  ['Schallempfindungsstörung?', 'Innenohr oder Hörnerv (z. B. Lärmschaden der Haarzellen); Luft- und Knochenleitung reduziert'],
+  ['Gleichgewichtsorgan: Bestandteile?', '3 Bogengänge + 2 Maculaorgane; Teil des Innenohrs'],
+  ['Bogengänge messen …', 'Drehbeschleunigung (Rotation)'],
+  ['Altfrage: Utriculus und Sacculus messen …', 'Linearbeschleunigung (Maculaorgane); außerdem statische Kopfhaltung'],
+  ['Warum werden die Haarzellen im Bogengang ausgelenkt?', 'Endolymphe bleibt wegen Trägheit zurück, Haarzellen drehen mit'],
+  ['Spürt man eine konstante Drehung?', 'Nein, nur Beschleunigung (Anfang und Ende)'],
+  ['Altfrage: Weiterdrehgefühl nach dem Drehstuhl reizt …', 'die Haarzellen (der Bogengänge)'],
+  ['Nerv des Gleichgewichtsorgans?', 'Nervus vestibularis (Gleichgewichtsnerv)']
+);
+window.BQ_OHR = window.BQUIZ['b-sinne'].length;
+window.BQUIZ['b-sinne'].push(
+  { q: 'Welche zwei grundlegenden Formen von Hörstörungen unterscheidet man?', o: ['Schallleitungsstörung und Schallempfindungsstörung', 'Schallsendestörung und Schalleindrucksstörung', 'Schallnervenstörung und Schallknochenstörung', 'Schalldiskriminations- und Schallrekrutierungsstörung', 'Frequenzstörung und Lautstärkestörung'], a: 0, e: 'Leitung = äußeres Ohr oder Mittelohr. Empfindung = Innenohr oder Hörnerv.' },
+  { q: 'In welchem Teil des Ohrs liegen Hammer, Amboss und Steigbügel?', o: ['Mittelohr', 'Innenohr', 'Hörschnecke', 'Bogengänge', 'äußerer Gehörgang'], a: 0, e: 'Die Gehörknöchelchen liegen in der Paukenhöhle des Mittelohrs.' },
+  { q: 'Worauf beruht die Reizaufnahme im Gleichgewichtsorgan?', o: ['Auslenkung der Härchen von Haarzellen', 'Umwandlung von Rhodopsin', 'Aktivierung von Chemorezeptoren', 'Schwingung von Hammer, Amboss und Steigbügel', 'Druckmessung durch Hautrezeptoren'], a: 0, e: 'Wie in der Cochlea: Haarzellen, deren Härchen hier durch die träge Endolymphe ausgelenkt werden.' },
+  { q: 'Zu welcher Struktur gehören die Bogengänge?', o: ['Vestibularorgan (Gleichgewichtsorgan)', 'Mittelohr', 'Hörschnecke', 'Paukenhöhle', 'äußeres Ohr'], a: 0, e: 'Gleichgewichtsorgan = 3 Bogengänge + 2 Maculaorgane, Teil des Innenohrs.' },
+  { q: 'Welche Verbindung stellt die Tuba auditiva her?', o: ['Mittelohr mit dem Rachen', 'Innenohr mit dem Gehirn', 'äußeres Ohr mit dem Mittelohr', 'Cochlea mit dem Gleichgewichtsorgan', 'Mittelohr mit der Nasennebenhöhle'], a: 0, e: 'Eustachische Röhre: ermöglicht Druckausgleich, aber auch Weg für Erreger bei Mittelohrentzündung.' },
+  { q: 'Bei einem Hörtest ist die Luftleitung deutlich reduziert, die Knochenleitung aber normal. Wo liegt die Störung am ehesten?', o: ['Im äußeren Ohr oder Mittelohr', 'In den Haarzellen der Cochlea', 'Im Hörnerv', 'Im Gleichgewichtsorgan', 'In der Hörrinde'], a: 0, e: 'Knochenleitung normal → Innenohr intakt → Schallleitungsstörung.' },
+  { q: 'Ein Musiker hat nach jahrelanger Lärmbelastung ein Hördefizit. Was ist am ehesten zu erwarten?', o: ['Luft- und Knochenleitung sind reduziert', 'Nur die Luftleitung ist reduziert', 'Nur die Knochenleitung ist reduziert', 'Das Trommelfell ist gerissen', 'Die Tuba auditiva ist verschlossen'], a: 0, e: 'Lärm schädigt die Haarzellen irreversibel → Schallempfindungsstörung → beides reduziert.', alt: 1 },
+  { q: 'Was messen die Maculaorgane in Utriculus und Sacculus?', o: ['Linearbeschleunigungen und die Kopfhaltung', 'Drehbeschleunigungen', 'Schallfrequenzen', 'Den Druck im Mittelohr', 'Konstante Geschwindigkeiten'], a: 0, e: 'Bogengänge: Drehung. Maculaorgane: geradlinige Beschleunigung, über die Erdbeschleunigung auch die statische Kopfhaltung.', alt: 1 },
+  { q: 'Eine Person wird auf einem Drehstuhl gedreht. Nach plötzlichem Anhalten fühlt sie sich weiterdrehen. Was wird dabei gereizt?', o: ['Haarzellen der Bogengänge', 'Zapfen der Netzhaut', 'Haarzellen der Cochlea', 'Gehörknöchelchen', 'Maculaorgane durch die Schwerkraft'], a: 0, e: 'Beim Abbremsen bewegt sich die träge Endolymphe weiter und lenkt die Härchen aus.', alt: 1 },
+  { q: 'Ein Zug fährt 20 Minuten mit konstant 200 km/h geradeaus und ohne Erschütterungen. Was registriert das Gleichgewichtsorgan in dieser Zeit?', o: ['Keine Bewegung', 'Eine Linearbewegung über die Maculaorgane', 'Eine Drehung über die Bogengänge', 'Eine dauerhafte Reizung aller Haarzellen', 'Nur die Geschwindigkeit, nicht die Richtung'], a: 0, e: 'Nur Beschleunigungen werden wahrgenommen, also Anfahren und Bremsen.' },
+  { q: 'Warum schwingt das Mittelohr den Schall nicht nur weiter, sondern verstärkt ihn?', o: ['Die Cochlea ist mit Flüssigkeit gefüllt, die mehr Kraft zum Schwingen braucht', 'Der Hörnerv braucht ein stärkeres Signal', 'Das Trommelfell dämpft den Schall', 'Die Paukenhöhle ist mit Flüssigkeit gefüllt', 'Die Ohrmuschel schwächt den Schall ab'], a: 0, e: 'Luft → Flüssigkeit: Dafür braucht es mehr Kraft, die Gehörknöchelchen übertragen auf das kleine ovale Fenster.' }
+);
