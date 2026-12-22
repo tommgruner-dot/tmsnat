@@ -283,3 +283,7 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .ntext p{margin:0 0 6px}.ntext p:last-child{margin:0}
 .nvtext{font-size:17px}
 .nvgone{color:var(--mut);font-style:italic;border-left-color:var(--line)}
+.rxbox{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.rxbox .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rxlog{margin-top:10px;padding:10px;background:var(--card);border-radius:8px;line-height:1.5}
+.rxlog p{margin:6px 0 0}

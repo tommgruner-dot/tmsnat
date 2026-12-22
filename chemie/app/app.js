@@ -2623,7 +2623,7 @@ const PRESETS = [
   ['Fructose (offenkettig)', P(6, [], { 0: ['OH'], 1: ['O'], 2: ['OH'], 3: ['OH'], 4: ['OH'], 5: ['OH'] })], ['Oxalessigsäure', P(4, [], { 0: ['O', 'OH'], 1: ['O'], 3: ['O', 'OH'] })],
   ['Bernsteinsäure', P(4, [], { 0: ['O', 'OH'], 3: ['O', 'OH'] })], ['Ölsäure', P(18, [[8, 2]], { 17: ['O', 'OH'] })], ['Palmitinsäure', P(16, [], { 15: ['O', 'OH'] })],
   ['Isopren', P(4, [[0, 2], [2, 2]], { 1: ['CH3'] })], ['Essigsäureethylester', P(2, [], { 1: ['O', 'OC2H5'] })], ['Diethylether', P(2, [], { 1: ['OC2H5'] })],
-  ['Chloroform', P(1, [], { 0: ['Cl', 'Cl', 'Cl'] })], ['Harnstoff-Verwandter: Acetamid', P(2, [], { 1: ['O', 'NH2'] })], ['2-Methylpropan-2-ol', P(3, [], { 1: ['OH', 'CH3'] })]
+  ['Chloroform', P(1, [], { 0: ['Cl', 'Cl', 'Cl'] })], ['Ethen', P(2, [[0, 2]])], ['Propen', P(3, [[0, 2]])], ['Ethanal (Acetaldehyd)', P(2, [], { 0: ['O'] })], ['Dimethylether', P(1, [], { 0: ['OCH3'] })], ['Fumarsäure (Fumarat)', P(4, [[1, 2]], { 0: ['O', 'OH'], 3: ['O', 'OH'] })], ['Äpfelsäure (Malat)', P(4, [], { 0: ['O', 'OH'], 1: ['OH'], 3: ['O', 'OH'] })], ['Stearinsäure', P(18, [], { 17: ['O', 'OH'] })], ['Methylamin', P(1, [], { 0: ['NH2'] })], ['Harnstoff-Verwandter: Acetamid', P(2, [], { 1: ['O', 'NH2'] })], ['2-Methylpropan-2-ol', P(3, [], { 1: ['OH', 'CH3'] })]
 ];
 const TASKS = [P(4, [], { 1: ['CH3'] }), P(4, [], { 1: ['CH3'], 2: ['CH3'] }), P(5, [[1, 3]]), P(4, [[0, 2]], { 2: ['CH3'] }), P(3, [], { 1: ['Cl'] }), P(4, [], { 1: ['O'] }), P(5, [], { 4: ['O'] }),
   P(3, [], { 1: ['OH', 'CH3'] }), P(3, [], { 0: ['OH'], 2: ['OH'] }), P(4, [], { 0: ['O', 'OH'], 2: ['CH3'] }), P(1, [], { 0: ['O', 'OCH3'] }), P(4, [], { 0: ['NH2'] }), P(3, [], { 0: ['O', 'NH2'] }),
@@ -2695,6 +2695,7 @@ function builderView(root) {
    <div class="pal" id="pal"></div><div class="res" id="res"></div>`;
   const mw = $('#mw', bk), pal = $('#pal', bk), res = $('#res', bk);
   const push = () => { B.hist.push(clone(B.st)); if (B.hist.length > 60) B.hist.shift(); };
+  let RXL = []; B.lastRx = '';
   function draw() {
     const st = B.st, R = C.nameMolecule(st);
     mw.innerHTML = drawMol(st, R, { interactive: true, sel: B.sel, skel: B.skel });
@@ -2714,10 +2715,11 @@ function builderView(root) {
     } else pal.innerHTML = '<p class="muted">Tippe auf ein <b>C-Atom</b>, um Gruppen anzuhängen. Tippe auf eine <b>Bindung</b>, um zwischen Einfach-, Doppel- und Dreifachbindung zu wechseln. Tippe auf eine <b>Gruppe</b>, um sie zu entfernen. Gelb markiert = Hauptkette mit IUPAC-Nummerierung.</p>';
     // Ergebnis
     const cls = C.classify(R), tri = C.TRIVIAL[R.name];
-    const ox = oxidizeTarget(st, R), hy = st.bonds.some(b => b > 1);
+    RXL = rxList(st);
     res.innerHTML = `<div class="name">${R.name}</div>${[R.old && 'auch: ' + R.old, R.esterAlt && 'auch: ' + R.esterAlt, tri && 'Trivialname: ' + tri].filter(Boolean).map(t => `<div class="alt">${t}</div>`).join('')}
       <div class="meta"><span>${R.formula}</span><span>M = ${R.mass} g/mol</span></div>
-      <div class="row">${ox ? `<button class="btn sm" id="ox">Oxidieren: ${ox.label}</button>` : ''}${hy ? '<button class="btn sm" id="hy">H₂ addieren (Hydrierung)</button>' : ''}</div>
+      ${fmBox(st)}
+      <div class="rxbox"><b>Reaktionen ausprobieren</b>${RXL.length ? `<div class="g">${RXL.map((r, k) => `<button class="btn sm" data-rx="${k}">${r.label}</button>`).join('')}</div>` : '<p class="muted" style="margin:4px 0 0">Für dieses Molekül gibt es hier keine Reaktion. Bau z. B. einen Alkohol, eine Säure oder eine Doppelbindung ein.</p>'}${B.lastRx ? `<div class="rxlog">${B.lastRx}</div>` : ''}</div>
       <div class="cls">${cls.map(c => `<div><b>${c.title}</b>${c.text}</div>`).join('')}</div>
       <details class="th" open><summary>So entsteht der Name</summary><div><ol>${C.steps(R).map(s => `<li>${s}</li>`).join('')}</ol></div></details>`;
     // Modus-Prüfung
@@ -2735,6 +2737,7 @@ function builderView(root) {
   }
   function oxTargetWrap() { return oxidizeTarget(B.st, C.nameMolecule(B.st)); }
   mw.addEventListener('click', e => {
+    B.lastRx = '';
     const t = e.target.closest('[data-c],[data-b],[data-s]'); if (!t) return;
     if (t.dataset.c != null) { const i = +t.dataset.c; B.sel = B.sel === i ? -1 : i; }
     else if (t.dataset.b != null) {
@@ -2746,6 +2749,7 @@ function builderView(root) {
     draw();
   });
   pal.addEventListener('click', e => {
+    B.lastRx = '';
     const g = e.target.closest('[data-g]'), bo = e.target.closest('[data-bo]');
     if (g) { const why = C.canAdd(B.st, B.sel, g.dataset.g); if (why) { toast(why); return; } push(); B.st.subs[B.sel].push(g.dataset.g); draw(); }
     if (bo) { const [j, o] = bo.dataset.bo.split(',').map(Number); const why = C.canBond(B.st, j, o); if (why) { toast(why); return; } push(); B.st.bonds[j] = o; draw(); }
@@ -2753,8 +2757,8 @@ function builderView(root) {
     if (e.target.id === 'desel') { B.sel = -1; draw(); }
   });
   res.addEventListener('click', e => {
-    if (e.target.id === 'ox') { const ox = oxTargetWrap(); if (ox) { push(); ox.apply(B.st); toast(ox.msg); draw(); } }
-    if (e.target.id === 'hy') { push(); const i = B.st.bonds.findIndex(b => b > 1); B.st.bonds[i]--; toast('H₂ wurde an die Mehrfachbindung addiert.'); draw(); }
+    const rb = e.target.closest('[data-rx]');
+    if (rb) { const r = RXL[+rb.dataset.rx]; if (!r) return; const X = rxRun(B.st, r); push(); B.st = X.t; B.sel = -1; B.lastRx = `<div><span class="chip">${r.type}</span> <b>${X.a.name}</b> → <b>${X.b.name}</b></div><div>${X.eq}</div><div class="muted">Massen: ${X.mass} g/mol</div><p>${r.why}</p>`; draw(); }
   });
   $('#c-plus', bk).onclick = () => { if (B.st.n >= 24) return toast('Maximal 24 C in der Reihe.'); push(); B.st.n++; B.st.subs.push([]); B.st.bonds.push(1); draw(); const w = mw; w.scrollLeft = w.scrollWidth; };
   $('#c-minus', bk).onclick = () => { if (B.st.n <= 1) return; push(); B.st.n--; B.st.subs.pop(); B.st.bonds.pop(); if (B.sel >= B.st.n) B.sel = -1; for (let i = 0; i < B.st.n; i++) while (C.usedValence(B.st, i) > 4 && B.st.subs[i].length) B.st.subs[i].pop(); draw(); };
@@ -2762,7 +2766,7 @@ function builderView(root) {
   $('#v-skel', bk).onclick = () => { B.skel = true; saveB(); builderView(root); };
   $('#undo', bk).onclick = () => { if (!B.hist.length) return toast('Nichts zum Rückgängigmachen.'); B.st = B.hist.pop(); B.sel = -1; draw(); };
   $('#clr', bk).onclick = () => { push(); B.st = empty(B.mode === 'auftrag' ? 1 : 3); B.sel = -1; draw(); };
-  $('#pres', bk).onchange = e => { const v = e.target.value; if (v === '') return; push(); B.st = clone(PRESETS[v][1]); B.sel = -1; e.target.value = ''; draw(); };
+  $('#pres', bk).onchange = e => { const v = e.target.value; if (v === '') return; push(); B.lastRx = ''; B.st = clone(PRESETS[v][1]); B.sel = -1; e.target.value = ''; draw(); };
   if (B.mode === 'auftrag') {
     $('#t-new', bk).onclick = () => { B.task = Math.random() < .6 ? clone(pick(TASKS)) : randomMol(1); B.solved = false; B.st = empty(1); B.sel = -1; builderView(root); };
     $('#t-sol', bk).onclick = () => { push(); B.st = clone(B.task); B.solved = true; draw(); };
@@ -2787,6 +2791,121 @@ function oxidizeTarget(st, R) {
   return null;
 }
 
+// ===== Reaktionen am Molekül (Baukasten) + Formel Schritt für Schritt =====
+const BYP = { 'H₂': 2, 'H₂O': 18, 'CO₂': 44, 'CH₃OH': 32, 'C₂H₅OH': 46, 'Br₂': 160, '[O]': 16, '2 H': 2 };
+const freeH = (st, i) => 4 - C.usedValence(st, i);
+function rxList(st) {
+  const L = [], R = C.nameMolecule(st), n = st.n;
+  const has = (i, g) => st.subs[i].includes(g);
+  const isAcid = i => has(i, 'O') && has(i, 'OH'), isEster = i => has(i, 'O') && (has(i, 'OCH3') || has(i, 'OC2H5'));
+  const isCarbonyl = i => has(i, 'O') && !has(i, 'OH') && !has(i, 'OCH3') && !has(i, 'OC2H5') && !has(i, 'NH2');
+  const isAlc = i => has(i, 'OH') && !has(i, 'O');
+  // Hydrierung
+  const kb = st.bonds.findIndex(b => b > 1);
+  if (kb >= 0) L.push({ k: 'hyd', label: 'Hydrierung (+ H₂)', type: 'Addition', plus: 'H₂', minus: '', apply: s => { s.bonds[kb]--; }, why: `H₂ wird an die ${st.bonds[kb] === 3 ? 'Dreifach' : 'Doppel'}bindung addiert: aus ${st.bonds[kb] === 3 ? 'C≡C wird C=C' : 'C=C wird C–C'}. Jede Hydrierung bringt 2 H mehr (+2 g/mol). Beispiel: Ölsäure → Stearinsäure (Fetthärtung).` });
+  // Bromaddition und Hydratisierung an C=C
+  const kd = st.bonds.findIndex(b => b === 2);
+  if (kd >= 0) {
+    const a = kd, b = kd + 1, t = clone(st); t.bonds[kd] = 1;
+    if (!C.canAdd(t, a, 'Br') && (t.subs[a].push('Br'), !C.canAdd(t, b, 'Br'))) L.push({ k: 'br', label: 'Bromaddition (+ Br₂)', type: 'Addition', plus: 'Br₂', minus: '', apply: s => { s.bonds[kd] = 1; s.subs[a].push('Br'); s.subs[b].push('Br'); }, why: 'Br₂ addiert an die C=C-Doppelbindung, an jedes der beiden C ein Br. Das ist der klassische Nachweis für Doppelbindungen (Bromwasser wird entfärbt).' });
+    const t2 = clone(st); t2.bonds[kd] = 1;
+    const tgt = freeH(t2, a) <= freeH(t2, b) ? a : b;
+    if (!C.canAdd(t2, tgt, 'OH')) L.push({ k: 'hydr', label: 'Wasser anlagern (+ H₂O)', type: 'Addition', plus: 'H₂O', minus: '', apply: s => { s.bonds[kd] = 1; s.subs[tgt].push('OH'); }, why: 'H₂O wird an die C=C-Doppelbindung addiert (Hydratisierung): Es entsteht ein Alkohol. Die OH-Gruppe geht an das C mit weniger H (Markownikow-Regel). Umkehrung der Dehydratisierung. Beispiel im Citratzyklus: Fumarat + H₂O → Malat.' });
+  }
+  for (let i = 0; i < n; i++) {
+    // Dehydratisierung (Eliminierung)
+    if (isAlc(i)) {
+      const nbs = [i - 1, i + 1].filter(j => j >= 0 && j < n && st.bonds[Math.min(i, j)] === 1 && freeH(st, j) >= 1);
+      if (nbs.length) { const j = nbs.sort((x, y) => freeH(st, x) - freeH(st, y))[0];
+        L.push({ k: 'dehy', label: 'Wasser abspalten (− H₂O)', type: 'Eliminierung', plus: '', minus: 'H₂O', apply: s => { s.subs[i].splice(s.subs[i].indexOf('OH'), 1); s.bonds[Math.min(i, j)] = 2; }, why: 'Dehydratisierung = Eliminierung von Wasser: Die OH-Gruppe und ein H vom Nachbar-C gehen als H₂O weg, dazwischen entsteht eine C=C-Doppelbindung. Masse −18. Beispiel: Ethanol → Ethen.' }); }
+    }
+    // Reduktion
+    if (isCarbonyl(i)) L.push({ k: 'red', label: (R.info[i] && R.info[i].cls === 'aldehyde' ? 'Aldehyd' : 'Keton') + ' reduzieren (+ 2 H)', type: 'Redox (Reduktion)', plus: '2 H', minus: '', apply: s => { const x = s.subs[i].indexOf('O'); s.subs[i][x] = 'OH'; }, why: 'Reduktion: Die C=O-Gruppe nimmt 2 H auf (z. B. von NADH) und wird zur OH-Gruppe. Aldehyd → primärer Alkohol, Keton → sekundärer Alkohol. Beispiel: Pyruvat + NADH → Lactat.' });
+    // Decarboxylierung
+    if (isAcid(i) && n > 1 && (i === 0 || i === n - 1)) L.push({ k: 'dec', label: 'Decarboxylierung (− CO₂)', type: 'Eliminierung', plus: '', minus: 'CO₂', apply: s => { if (i === 0) { s.subs.shift(); s.bonds.shift(); } else { s.subs.pop(); s.bonds.pop(); } s.n--; }, why: 'Decarboxylierung: Die COOH-Gruppe wird als CO₂ abgespalten, an ihre Stelle tritt ein H. Die Kette wird um 1 C kürzer, Masse −44. Beispiel: Pyruvat → Acetaldehyd (Ethanal) + CO₂ bei der alkoholischen Gärung.' });
+    // Veresterung
+    if (isAcid(i)) {
+      L.push({ k: 'est1', label: 'Mit Methanol verestern (− H₂O)', type: 'Kondensation', plus: 'CH₃OH', minus: 'H₂O', apply: s => { const x = s.subs[i].indexOf('OH'); s.subs[i][x] = 'OCH3'; }, why: 'Veresterung = Kondensation: Säure + Alkohol → Ester + H₂O. Das OH der Säure und das H des Alkohols bilden das Wasser.' });
+      L.push({ k: 'est2', label: 'Mit Ethanol verestern (− H₂O)', type: 'Kondensation', plus: 'C₂H₅OH', minus: 'H₂O', apply: s => { const x = s.subs[i].indexOf('OH'); s.subs[i][x] = 'OC2H5'; }, why: 'Veresterung = Kondensation: Säure + Ethanol → Ethylester + H₂O. Masse: M(Säure) + 46 − 18 = M(Säure) + 28.' });
+      L.push({ k: 'acred', label: 'Säure reduzieren (+ 2 H, − H₂O)', type: 'Redox (Reduktion)', plus: 'H₂', minus: 'H₂O', apply: s => { s.subs[i].splice(s.subs[i].indexOf('OH'), 1); }, why: 'Carbonsäure → Aldehyd: Die Säure wird reduziert. Umkehrung der Oxidation Aldehyd → Säure.' });
+    }
+    // Esterhydrolyse
+    if (isEster(i)) { const me = has(i, 'OCH3'); L.push({ k: 'hyl', label: 'Ester spalten (+ H₂O)', type: 'Hydrolyse', plus: 'H₂O', minus: me ? 'CH₃OH' : 'C₂H₅OH', apply: s => { const x = s.subs[i].indexOf(me ? 'OCH3' : 'OC2H5'); s.subs[i][x] = 'OH'; }, why: `Hydrolyse: Wasser spaltet den Ester in Säure + Alkohol (${me ? 'Methanol' : 'Ethanol'}). Umkehrung der Veresterung. Mit Lauge heißt das bei Fetten Verseifung.` }); }
+  }
+  const ox = oxidizeTarget(st, R);
+  if (ox) { const toAcid = /Carbonsäure/.test(ox.label); L.unshift({ k: 'ox', label: 'Oxidieren: ' + ox.label, type: 'Redox (Oxidation)', plus: toAcid ? '[O]' : '', minus: toAcid ? '' : '2 H', apply: ox.apply, why: toAcid ? 'Aldehyd → Carbonsäure: Ein O-Atom kommt dazu (+16). Tertiäre Alkohole lassen sich nicht oxidieren.' : 'Oxidation = Abgabe von 2 H (an NAD⁺): primärer Alkohol → Aldehyd, sekundärer → Keton. Masse −2. Tertiäre Alkohole lassen sich so nicht oxidieren.' }); }
+  return L;
+}
+function rxRun(st, r) { const a = C.nameMolecule(st), t = clone(st); r.apply(t); const b = C.nameMolecule(t); return { t, a, b, eq: `${a.formula}${r.plus ? ' + ' + r.plus : ''} → ${b.formula}${r.minus ? ' + ' + r.minus : ''}`, mass: `${a.mass}${r.plus ? ' + ' + BYP[r.plus] : ''} = ${b.mass}${r.minus ? ' + ' + BYP[r.minus] : ''}` }; }
+function fmInfo(st) {
+  const G = C.buildGraph(st), f = C.formula(G), c = f.cnt, nC = c.C || 0, nN = c.N || 0, nX = (c.F || 0) + (c.Cl || 0) + (c.Br || 0) + (c.I || 0);
+  let cc2 = 0, cc3 = 0, co = 0; G.bonds.forEach(([a, b, o]) => { if (o === 2 && (G.atoms[a].el === 'O' || G.atoms[b].el === 'O')) co++; else if (o === 2) cc2++; else if (o === 3) cc3++; });
+  const sat = 2 * nC + 2 + nN - nX, H = sat - 2 * (cc2 + co) - 4 * cc3;
+  return { f, nC, nN, nX, cc2, cc3, co, sat, H, ok: H === (c.H || 0) };
+}
+function fmBox(st) {
+  const I = fmInfo(st), c = I.f.cnt, order = ['C', 'H', 'N', 'O', 'S', 'F', 'Cl', 'Br', 'I'].filter(e => c[e]);
+  const parts = [`gesättigt: 2·${I.nC} + 2 = ${2 * I.nC + 2} H`];
+  if (I.nN) parts.push(`+${I.nN} je N`); if (I.nX) parts.push(`−${I.nX} je Halogen`);
+  if (I.cc2) parts.push(`−${2 * I.cc2} für ${I.cc2}× C=C`); if (I.co) parts.push(`−${2 * I.co} für ${I.co}× C=O`); if (I.cc3) parts.push(`−${4 * I.cc3} für ${I.cc3}× C≡C`);
+  return `<details class="th"><summary>Summenformel und molare Masse Schritt für Schritt</summary><div>
+    <p><b>H zählen ohne Zeichnen:</b> ${parts.join(', ')} → <b>${I.H} H</b>. O ändert die H-Zahl nicht. Ein Ring zählt wie eine Doppelbindung (−2 H), ein Benzolring also −8 H (Ring + 3 C=C).</p>
+    <p><b>Masse:</b> ${order.map(e => `${c[e]} · ${C.MASS[e]} (${e})`).join(' + ')} = <b>${I.f.mass} g/mol</b></p>
+    <p class="muted">Merke: C 12 · H 1 · N 14 · O 16 · Cl 35. Jede zusätzliche Doppelbindung: −2 g/mol. Jedes CH₂ mehr in der Kette: +14 g/mol.</p></div></details>`;
+}
+
+// ===== Aufgaben dazu =====
+const RXPOOL = () => [P(2, [], { 1: ['OH'] }), P(3, [], { 1: ['OH'] }), P(3, [], { 0: ['OH'] }), P(4, [], { 1: ['OH'] }), P(3, [], { 0: ['O', 'OH'], 1: ['O'] }), P(3, [], { 0: ['O', 'OH'], 1: ['OH'] }), P(2, [], { 1: ['O', 'OH'] }), P(3, [], { 0: ['O', 'OH'] }),
+  P(3, [[0, 2]]), P(4, [[1, 2]]), P(2, [[0, 2]]), P(3, [], { 1: ['O'] }), P(2, [], { 0: ['O'] }), P(3, [], { 0: ['O'] }), P(2, [], { 1: ['O', 'OCH3'] }), P(2, [], { 1: ['O', 'OC2H5'] }), P(4, [[1, 2]], { 0: ['O', 'OH'], 3: ['O', 'OH'] }), P(4, [], { 0: ['O', 'OH'], 3: ['O', 'OH'] }), P(3, [[0, 3]])];
+G.rxProduct = () => {
+  for (let t = 0; t < 30; t++) {
+    const st = pick(RXPOOL()), L = rxList(st); if (!L.length) continue;
+    const r = pick(L), X = rxRun(st, r), right = X.b.name;
+    const others = L.filter(x => x !== r).map(x => rxRun(st, x).b.name).concat([X.a.name], shuffle(RXPOOL()).slice(0, 6).map(s => C.nameMolecule(s).name)).filter(x => x !== right);
+    if (Math.random() < .3) return mc4(`${X.a.name} (${X.a.formula}) reagiert zu ${right} (${X.b.formula}). Um welchen Reaktionstyp handelt es sich?`, r.type, ['Addition', 'Eliminierung', 'Redox (Oxidation)', 'Redox (Reduktion)', 'Kondensation', 'Hydrolyse', 'Substitution'], `${r.why}<br>Gleichung: ${X.eq} (Masse: ${X.mass}).`);
+    return mc4(`Was entsteht bei dieser Reaktion? <b>${X.a.name}</b>: ${r.label.replace(/\s*\(.*\)$/, '')}${r.plus ? ' (+ ' + r.plus + ')' : ''}${r.minus ? ' (− ' + r.minus + ')' : ''}`, right, [...new Set(others)], `${r.why}<br>Gleichung: ${X.eq}. Massen: ${X.mass} g/mol.`);
+  }
+  return G.bondLen();
+};
+G.skelMass = () => {
+  let st, R; for (let t = 0; t < 20; t++) { st = randomMol(2); R = C.nameMolecule(st); if (st.n >= 3) break; }
+  const I = fmInfo(st), M = R.mass;
+  return mc4('Welche molare Masse hat diese Verbindung? (C 12, H 1, N 14, O 16, F 19, Cl 35, Br 80)', M + ' g/mol', [M - 2, M + 2, M - 4, M + 14, M - 14, M + 4, M + 16].filter(x => x > 0).map(x => x + ' g/mol'),
+    `Summenformel ${R.formula}. H ohne Abzählen: gesättigt 2·${I.nC} + 2 = ${2 * I.nC + 2}${I.nN ? ' + ' + I.nN + ' (N)' : ''}${I.nX ? ' − ' + I.nX + ' (Halogen)' : ''}${I.cc2 + I.co ? ' − ' + 2 * (I.cc2 + I.co) + ' (' + (I.cc2 + I.co) + '× Doppelbindung inkl. C=O)' : ''}${I.cc3 ? ' − ' + 4 * I.cc3 + ' (Dreifachbindung)' : ''} = ${I.H}. Masse: ${Object.entries(I.f.cnt).map(([e, k]) => k + '·' + C.MASS[e]).join(' + ')} = ${M} g/mol. In der Skelettformel ist jede Ecke und jedes Ende ein C.`,
+    { svg: drawMol(st, R, { showMain: false, skel: true }), mol: R.name + ', ' + R.formula });
+};
+G.hCount = () => {
+  const benz = Math.random() < .6, nC = benz ? 6 + rnd(3, 7) : rnd(5, 10), cc = rnd(0, 2), co = rnd(0, 2), oEx = co + rnd(0, 2), nN = Math.random() < .25 ? 1 : 0, ring = !benz && Math.random() < .3 ? 1 : 0;
+  const dbe = (benz ? 4 : 0) + ring + cc + co, H = 2 * nC + 2 + nN - 2 * dbe, M = nC * 12 + H + oEx * 16 + nN * 14;
+  const desc = [benz ? 'einen Benzolring' : '', ring ? 'einen gesättigten Ring (z. B. Cyclohexan-Ring)' : '', cc ? `${cc === 1 ? 'eine' : 'zwei'} C=C-Doppelbindung${cc > 1 ? 'en' : ''}${benz ? ' außerhalb des Rings' : ''}` : '', co ? `${co === 1 ? 'eine' : 'zwei'} C=O-Gruppe${co > 1 ? 'n' : ''}` : ''].filter(Boolean);
+  const ask = Math.random() < .5;
+  const stem = `Ein Molekül enthält ${nC} C-Atome, ${oEx ? oEx + ' O-Atom' + (oEx === 1 ? '' : 'e') : 'kein O-Atom'}${nN ? ', 1 N-Atom' : ''} und sonst nur H. Es hat ${desc.length ? desc.join(', ').replace(/, ([^,]*)$/, ' und $1') : 'keine Doppelbindungen und keinen Ring'}. Sonst nur Einfachbindungen.`;
+  const sol = `Start gesättigt: 2·${nC} + 2 = ${2 * nC + 2}${nN ? ' + 1 (N)' : ''}. Abzug je „Ungesättigtheit“ 2 H: ${benz ? 'Benzolring = 4 (Ring + 3 C=C), ' : ''}${ring ? 'Ring = 1, ' : ''}${cc ? cc + '× C=C, ' : ''}${co ? co + '× C=O, ' : ''}zusammen ${dbe} → −${2 * dbe} H = <b>${H} H</b>.${ask ? '' : ` Masse: ${nC}·12 + ${H}·1 + ${oEx}·16${nN ? ' + 14' : ''} = ${M} g/mol.`}`;
+  return ask ? mc4(stem + ' Wie viele H-Atome hat es?', String(H), [H + 2, H - 2, H + 4, H - 4, 2 * nC + 2, H + 6].filter(x => x > 0).map(String), sol) : mc4(stem + ' Welche molare Masse hat es?', M + ' g/mol', [M - 2, M + 2, M - 4, M + 4, M + 10].map(x => x + ' g/mol'), sol);
+};
+G.bondLen = () => {
+  const CAT = [['Ethin', 'Propin'], ['Ethen', 'Propen', 'But-2-en'], ['Benzol'], ['Ethan', 'Ethanol', 'Hexan', 'Propan', '3-Pentanon', 'Essigsäure', 'Aceton', 'Cyclohexan']];
+  if (Math.random() < .3) return mc4('Wie sind C–C-Bindungslängen geordnet (kurz → lang)?', 'C≡C < C=C < Benzol-Bindung < C–C', ['C–C < C=C < C≡C < Benzol-Bindung', 'C=C < C≡C < C–C < Benzol-Bindung', 'Benzol-Bindung < C≡C < C=C < C–C', 'C≡C < Benzol-Bindung < C=C < C–C'], 'Je mehr Bindungen, desto kürzer: C≡C ≈ 120 pm, C=C ≈ 134 pm, Benzol ≈ 140 pm (zwischen Einfach und Doppel, Mesomerie: „1,5-fach“), C–C ≈ 154 pm.');
+  const top = Math.random() < .3 ? 0 : 1, right = pick(CAT[top]), wr = shuffle(CAT.slice(top + 1).flat()).slice(0, 4);
+  return mc4('Bei welcher Verbindung findet sich der geringste Abstand zwischen zwei benachbarten C-Atomen?', right, wr, `${right} hat eine ${top === 0 ? 'Dreifach' : 'Doppel'}bindung zwischen zwei C. Reihenfolge: C≡C (120 pm) < C=C (134 pm) < Benzol (140 pm, mesomer „1,5-fach“, also länger als eine echte Doppelbindung) < C–C (154 pm). C=O zählt nicht, gefragt sind zwei C-Atome. Falle: Benzol sieht nach Doppelbindungen aus, ist aber mesomer.`, { alt: 1 });
+};
+const KNOWN = [
+  ['Was entsteht bei der Decarboxylierung von Pyruvat (alkoholische Gärung)?', 'Acetaldehyd (Ethanal) + CO₂', ['Lactat', 'Ethanol + CO₂', 'Acetyl-CoA + NADH', 'Essigsäure + CO₂'], 'CH₃–CO–COOH → CH₃–CHO + CO₂. Danach wird Acetaldehyd mit NADH zu Ethanol reduziert.'],
+  ['Was entsteht, wenn Pyruvat mit NADH reduziert wird (Muskel bei Sauerstoffmangel)?', 'Lactat (Milchsäure)', ['Acetaldehyd', 'Ethanol', 'Oxalacetat', 'Acetyl-CoA'], 'Die Keto-Gruppe (C=O) am C2 wird zur OH-Gruppe: 2-Oxopropansäure → 2-Hydroxypropansäure. Masse +2 (90 statt 88 g/mol).'],
+  ['Was entsteht bei der oxidativen Decarboxylierung von Pyruvat in den Mitochondrien?', 'Acetyl-CoA + CO₂ + NADH', ['Lactat + NAD⁺', 'Acetaldehyd + CO₂', 'Oxalacetat + ATP', 'Glucose + O₂'], 'Pyruvat-Dehydrogenase: CO₂ wird abgespalten, der Acetylrest wird oxidiert und an Coenzym A gebunden.'],
+  ['Welches Produkt entsteht, wenn Ethanol Wasser abspaltet (Dehydratisierung)?', 'Ethen', ['Ethanal', 'Ethin', 'Essigsäure', 'Diethylether'], 'Eliminierung von H₂O: CH₃–CH₂–OH → CH₂=CH₂ + H₂O. (Bei milderen Bedingungen aus 2 Ethanol: Diethylether, das ist eine Kondensation.)'],
+  ['Was entsteht bei der Oxidation von Ethanol im Körper (Alkoholdehydrogenase)?', 'Ethanal (Acetaldehyd)', ['Essigsäure', 'Ethen', 'Methanol', 'Ethan'], 'Primärer Alkohol → Aldehyd (−2 H an NAD⁺), danach weiter zu Essigsäure.'],
+  ['Was entsteht bei der vollständigen Hydrierung von Ölsäure (C18, eine C=C)?', 'Stearinsäure', ['Palmitinsäure', 'Linolsäure', 'Glycerin', 'Octadecanol'], 'H₂ an die Doppelbindung: C₁₈H₃₄O₂ (282) → C₁₈H₃₆O₂ (284). Jede Doppelbindung = 2 H weniger.'],
+  ['Wie viele H-Atome hat eine gesättigte Fettsäure mit 18 C (Stearinsäure)?', '36', ['34', '32', '38', '18'], 'CₙH₂ₙO₂ für gesättigte Fettsäuren (C=O der Säure schon abgezogen): C₁₈H₃₆O₂. Ölsäure (1 C=C) hat 34, Linolsäure (2 C=C) 32.'],
+  ['Was entsteht im Citratzyklus, wenn Fumarat Wasser anlagert?', 'Malat', ['Succinat', 'Oxalacetat', 'Citrat', 'Pyruvat'], 'Addition von H₂O an die C=C-Doppelbindung (Fumarase) → Alkohol (Malat). Danach Oxidation zu Oxalacetat.'],
+  ['Welche Reaktion macht aus Succinat Fumarat?', 'Oxidation (Abgabe von 2 H an FAD)', ['Hydrierung', 'Hydrolyse', 'Decarboxylierung', 'Veresterung'], 'Succinat-Dehydrogenase: Aus C–C wird C=C, 2 H gehen auf FAD → FADH₂.'],
+  ['Glycerin und drei Fettsäuren bilden ein Fett. Was wird dabei frei?', '3 H₂O', ['3 CO₂', '1 H₂O', '3 H₂', 'Glycerin'], 'Dreifache Veresterung = Kondensation: Je Esterbindung 1 H₂O. Masse Fett = Glycerin (92) + Fettsäuren − 3·18.'],
+  ['Was entsteht bei der Verseifung eines Fetts mit Natronlauge?', 'Glycerin + Natriumsalze der Fettsäuren (Seife)', ['Glycerin + Fettsäureester', 'Ethanol + Fettsäuren', 'Glucose + Seife', 'Triglycerid + Wasser'], 'Esterspaltung (Hydrolyse) im Basischen: Die Fettsäuren liegen als Salze vor.'],
+  ['Welche Gruppe enthält ein Ether?', 'R–O–R′ (O zwischen zwei C)', ['R–OH', 'R–CO–R′', 'R–COO–R′', 'R–CHO'], 'Ether: O mit zwei C-Nachbarn, kein H am O → keine H-Brücken untereinander, niedrigerer Siedepunkt als gleich schwere Alkohole. Isomer zum Alkohol (C₂H₆O: Ethanol und Dimethylether).'],
+  ['Welche Formel hat Brenztraubensäure (Pyruvat in Säureform)?', 'CH₃–CO–COOH (C₃H₄O₃)', ['CH₃–CH(OH)–COOH (C₃H₆O₃)', 'CH₃–CHO (C₂H₄O)', 'HOOC–CH₂–COOH (C₃H₄O₄)', 'CH₃–CO–CH₃ (C₃H₆O)'], '2-Oxopropansäure: Keto-Gruppe am C2, Säuregruppe am C1. M = 88 g/mol. Lactat (Milchsäure) hat OH statt =O, also 2 H mehr (90).']
+];
+G.known = () => { const [q, r, w, e] = pick(KNOWN); return mc4(q, r, w, e); };
+SOURCES.organik.push({ label: 'Reaktionen am Molekül', gen: G.rxProduct }, { label: 'Molmasse aus Skelettformel', gen: G.skelMass }, { label: 'H-Zahl und Molmasse ohne Zeichnung', gen: G.hCount }, { label: 'Bindungslängen C–C', gen: G.bondLen, alt: 1 }, { label: 'Bekannte Stoffe und ihre Reaktionen', gen: G.known });
 // ================= Rechentrainer (Mathe nach TMSnat-Formelsammlung) =================
 const R2 = (a, b) => rnd(a, b);
 const frac = (n, d) => `${n}/${d}`;
@@ -3449,5 +3568,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
