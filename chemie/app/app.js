@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'plan'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'plan', 'fl'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -3313,6 +3313,12 @@ function mergeAll(remote) {
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
   if (remote.plan && remote.plan.days) { const pd = Object.assign({}, remote.plan.days); for (const [k, v] of Object.entries(DPLAN.days)) { const o = Object.assign({}, pd[k] || {}); for (const [i, x] of Object.entries(v)) o[i] = Math.max(o[i] || 0, x || 0); pd[k] = o; } DPLAN = { days: pd }; store.set('plan', DPLAN); }
+  if (remote.fl && Array.isArray(remote.fl.hist)) {
+    const seen = new Set(FLS.hist.map(h => h.ts)), hist = FLS.hist.concat(remote.fl.hist.filter(h => !seen.has(h.ts))).sort((a, b) => a.ts - b.ts);
+    const lastL = FLS.hist.length ? FLS.hist[FLS.hist.length - 1].ts : 0, lastR = remote.fl.hist.length ? remote.fl.hist[remote.fl.hist.length - 1].ts : 0;
+    FLS = { hist, img: Object.assign({}, remote.fl.img || {}, FLS.img || {}), lvl: lastR > lastL ? remote.fl.lvl : FLS.lvl };
+    store.set('fl', FLS);
+  }
   store.set('stats', stats); store.set('rt', RTS); store.set('time', TIME);
 }
 function markDirty() { SYNC.dirty = true; if (!SYNC.timer) SYNC.timer = setTimeout(flushSync, 15000); }
@@ -3320,7 +3326,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, plan: DPLAN, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, plan: DPLAN, fl: FLS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
@@ -3443,6 +3449,7 @@ function planToday() {
   items.push({ id: 'nat', t: 'Naturwissenschaften: Tagesmix', min: 30, href: '#tagesmix', note: `${Math.min(tm.q, TM_GOAL)} / ${TM_GOAL} Aufgaben, Schwächen kommen öfter`, auto: tm.q >= TM_GOAL });
   if (due) items.push({ id: 'karten', t: 'Merkkarten', min: Math.min(15, Math.ceil(due / 4)), href: '#karten', note: `${due} Karten fällig`, auto: false });
   items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
+  { const L = FL_LV[FLS.lvl]; items.push({ id: 'fakten', t: 'Fakten lernen', min: L[1] + 5, href: '#fakten', note: FLR ? 'Runde läuft: ' + ({ learn: 'Einprägen', wait: 'Ablenkung', quiz: 'Abfrage' })[FLR.phase] : `${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Ablenkung (z. B. Tagesmix), dann Abfrage`, auto: FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === d) }); }
   if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Statistik anschauen: Welche Kapitel sind noch schwach?' });
   const man = DPLAN.days[d] || {};
   items.forEach(it => { it.done = !!(it.auto || man[it.id]); });
@@ -3454,7 +3461,7 @@ function planBlock() {
   return `<section class="today" aria-label="Plan für heute"><div class="tdh"><div><h2>Heute</h2><p>${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. · Phase: ${ph}</p></div><div class="tdc"><b>${n} / ${items.length}</b><span>${mins ? 'noch ca. ' + mins + ' min' : 'alles geschafft'}</span></div></div>
     <div class="tdbar" aria-hidden="true"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
     <ul class="tdl">${items.map(it => `<li class="${it.done ? 'done' : ''}"><button type="button" class="tck" data-pl="${it.id}" aria-pressed="${it.done}" ${it.auto ? 'disabled title="Wird automatisch abgehakt"' : ''} aria-label="${it.t} ${it.done ? 'erledigt' : 'offen'}">${it.done ? '✓' : ''}</button><div><b>${it.t}</b> <span class="tmin">${it.min} min</span><br><span class="tnote">${it.note}</span></div>${it.href ? `<a class="tgo" href="${it.href}">${it.link || 'Los'} →</a>` : ''}</li>`).join('')}</ul>
-    <p class="tfoot">Grüne Haken bei Rechentrainer und Tagesmix setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
+    <p class="tfoot">Grüne Haken bei Rechentrainer, Tagesmix und Fakten lernen setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
 }
 function home() {
   $('#crumb').textContent = '';
@@ -3479,13 +3486,248 @@ function home() {
   const tabs = `<div class="subj" role="tablist" aria-label="Fach">${SUBJ.map(([id, nm]) => `<button type="button" role="tab" aria-selected="${id === subj}" data-subj="${id}">${nm}</button>`).join('')}</div>`;
   const soon = { physikX: ['Physik', 'Mechanik, Elektrizität, Optik, Wärme, Atom- und Kernphysik: mit Formel-Werkzeugen und langen Textaufgaben im TMSnat-Stil. Kommt, sobald du mir Aufgaben und Textbook schickst.'], bio: ['Biologie', 'Wächst Tag für Tag mit dem, was du gerade lernst: Zelle, Genetik, Stoffwechsel, Organsysteme. Schick mir einfach, was du heute gemacht hast.'] };
   const heroInner = subj === 'chemie' ? `<h1>Chemie verstehen</h1><p>Alle Chemie-Themen aus dem Themenkatalog „Naturwissenschaftliche Kenntnisse“ des TMSnat: bauen, ausprobieren, rechnen. Prozentzahl = deine Trefferquote.</p><div class="tiles">${tiles}</div>` : subj === 'physik' ? `<h1>Physik verstehen</h1><p>Alle Physik-Kapitel aus deinem Textbook: erst verstehen, dann rechnen. Viele Aufgaben haben extra Infos im Text, die du nicht brauchst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${ptiles}</div><p class="muted" style="margin-top:12px">Radioaktivität findest du unter Chemie → Atombau. Die Physik-Aufgaben und Altfragen aus deinem Kurs kommen noch dazu.</p>` : subj === 'mathe' ? `<h1>Quanti & Arithmetisches Problemlösen</h1><p>Formeln verstehen und verändern, Prozent, Proportionalität, Wahrscheinlichkeit. Jede Aufgabe hat einen Rechenweg Schritt für Schritt. „Testniveau“ = so schwer wie im Test.</p><div class="tiles">${mtiles}</div>` : `<h1>Biologie verstehen</h1><p>Wächst Tag für Tag mit deinem Textbook-Stand. Alle Kapitel aus dem Themenkatalog sind schon angelegt, blasse Kacheln kommen, sobald du sie lernst. Prozentzahl = deine Trefferquote.</p><div class="tiles">${btiles}</div>`;
-  const NAVS = [['#rechentrainer', '∑', 'Rechentrainer', done ? 'heute erledigt' : streak() + ' Tage Serie', 'var(--c2)'], ['#tagesmix', '★', 'Tagesmix', tmt.q >= TM_GOAL ? 'heute erledigt' : tmt.q + ' / ' + TM_GOAL, 'var(--c5)'], ['#karten', 'Mk', 'Merkkarten', cdue ? cdue + ' fällig' : 'nichts fällig', 'var(--c4)'], ['#baukasten', 'Mb', 'Baukasten', 'Moleküle bauen', '#0b6b4f'], ['#m-mix', 'Qa', 'Quanti & AP', 'Testmodus', 'var(--c1)'], ['#statistik', '▥', 'Statistik', Math.round(tm) + ' / ' + TIME.goal + ' min heute', '#3b4250']];
+  const NAVS = [['#rechentrainer', '∑', 'Rechentrainer', done ? 'heute erledigt' : streak() + ' Tage Serie', 'var(--c2)'], ['#tagesmix', '★', 'Tagesmix', tmt.q >= TM_GOAL ? 'heute erledigt' : tmt.q + ' / ' + TM_GOAL, 'var(--c5)'], ['#karten', 'Mk', 'Merkkarten', cdue ? cdue + ' fällig' : 'nichts fällig', 'var(--c4)'], ['#baukasten', 'Mb', 'Baukasten', 'Moleküle bauen', '#0b6b4f'], ['#m-mix', 'Qa', 'Quanti & AP', 'Testmodus', 'var(--c1)'], ['#fakten', 'Fl', 'Fakten lernen', flNavSub(), '#7a3e9d'], ['#statistik', '▥', 'Statistik', Math.round(tm) + ' / ' + TIME.goal + ' min heute', '#3b4250']];
   const navBlock = `<nav class="qnav" aria-label="Bereiche">${NAVS.map(([h, sy, nm, sub, col]) => `<a href="${h}" style="--t:${col}"><span class="qs">${sy}</span><span><b>${nm}</b><br><small>${sub}</small></span></a>`).join('')}</nav>`;
   view.innerHTML = planBlock() + navBlock + `<section class="hero">${tabs}${heroInner}</section>
   <p class="muted" style="max-width:65ch">So lernst du am besten: im Kapitel erst <b>Verstehen</b>, dann <b>Werkzeug</b>, dann <b>Üben</b>. Kurz und täglich bringt mehr als selten und lang.</p>` + stBlock;
   view.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { store.set('subj', b.dataset.subj); home(); });
   view.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { const d = dayStr(), m = Object.assign({}, DPLAN.days[d] || {}); m[b.dataset.pl] = m[b.dataset.pl] ? 0 : 1; DPLAN.days = Object.assign({}, DPLAN.days, { [d]: m }); planSave(); const y = scrollY; home(); scrollTo(0, y); });
 }
+// ===== Fakten lernen: eigene Zufallspersonen, Stufen, Timer übersteht Neuladen =====
+const FL_NAMES = [['Rossi', 'Bianchi', 'Ferrari', 'Romano', 'Greco', 'Conti'], ['Grün', 'Weiß', 'Roth', 'Schwarz', 'Braun', 'Blau'], ['Tanaka', 'Sato', 'Suzuki', 'Ito', 'Kato', 'Mori'], ['Fink', 'Specht', 'Adler', 'Rabe', 'Taube', 'Strauß'],
+  ['García', 'López', 'Ortega', 'Navarro', 'Ruiz', 'Vega'], ['Lindqvist', 'Berg', 'Holm', 'Nyberg', 'Sund', 'Ek'], ['Nowak', 'Kowalski', 'Wójcik', 'Lewandowski', 'Zieliński', 'Mazur'], ['Kohl', 'Senf', 'Pfeffer', 'Zucker', 'Honig', 'Salz'],
+  ['Eichner', 'Lindner', 'Birkner', 'Buchner', 'Fichtner', 'Erlinger'], ['Nikolaidis', 'Georgiou', 'Petridis', 'Dimitriou', 'Antoniou', 'Vlachos'], ['Geiger', 'Pfeiffer', 'Hornig', 'Trommer', 'Harfner', 'Bassler'], ['Dubois', 'Moreau', 'Laurent', 'Lefèvre', 'Girard', 'Fontaine']];
+const FL_JOBS = [[['Geiger', 'Geigerin'], ['Pianist', 'Pianistin'], ['Dirigent', 'Dirigentin'], ['Sänger', 'Sängerin']], [['Maurer', 'Maurerin'], ['Dachdecker', 'Dachdeckerin'], ['Architekt', 'Architektin'], ['Statiker', 'Statikerin']],
+  [['Koch', 'Köchin'], ['Bäcker', 'Bäckerin'], ['Konditor', 'Konditorin'], ['Metzger', 'Metzgerin']], [['Richter', 'Richterin'], ['Anwalt', 'Anwältin'], ['Notar', 'Notarin'], ['Polizist', 'Polizistin']],
+  [['Lehrer', 'Lehrerin'], ['Rektor', 'Rektorin'], ['Hausmeister', 'Hausmeisterin'], ['Erzieher', 'Erzieherin']], [['Pilot', 'Pilotin'], ['Fluglotse', 'Fluglotsin'], ['Steward', 'Stewardess'], ['Flugmechaniker', 'Flugmechanikerin']],
+  [['Trainer', 'Trainerin'], ['Schiedsrichter', 'Schiedsrichterin'], ['Torwart', 'Torhüterin'], ['Masseur', 'Masseurin']], [['Gärtner', 'Gärtnerin'], ['Förster', 'Försterin'], ['Florist', 'Floristin'], ['Winzer', 'Winzerin']],
+  [['Reporter', 'Reporterin'], ['Kameramann', 'Kamerafrau'], ['Moderator', 'Moderatorin'], ['Fotograf', 'Fotografin']], [['Kapitän', 'Kapitänin'], ['Fischer', 'Fischerin'], ['Taucher', 'Taucherin'], ['Matrose', 'Matrosin']],
+  [['Programmierer', 'Programmiererin'], ['Elektriker', 'Elektrikerin'], ['Ingenieur', 'Ingenieurin'], ['Techniker', 'Technikerin']], [['Maler', 'Malerin'], ['Bildhauer', 'Bildhauerin'], ['Schauspieler', 'Schauspielerin'], ['Tänzer', 'Tänzerin']]];
+const FL_EIG = ['nervös', 'ehrgeizig', 'gelassen', 'hilfsbereit', 'zerstreut', 'mürrisch', 'fröhlich', 'schüchtern', 'geizig', 'launisch', 'neugierig', 'pünktlich', 'stur', 'ängstlich', 'wütend', 'redselig', 'privat versichert', 'verträumt', 'misstrauisch', 'großzügig'];
+const FL_DIAG = ['Asthma', 'Migräne', 'Gastritis', 'Tinnitus', 'Diabetes', 'Rheuma', 'Bronchitis', 'Gicht', 'Nierensteine', 'Gürtelrose', 'Bluthochdruck', 'Arthrose', 'Schuppenflechte', 'Anämie', 'Sinusitis', 'Borreliose', 'Glaukom', 'Mandelentzündung'];
+const FL_IMG = { 'privat versichert': 'trägt eine Krone', 'wütend': 'explodiert', 'nervös': 'zappelt und kaut Nägel', 'ehrgeizig': 'hält einen Pokal hoch', 'gelassen': 'liegt in der Hängematte', 'hilfsbereit': 'trägt jemandem die Tasche', 'zerstreut': 'sucht die Brille auf dem Kopf', 'mürrisch': 'Gewitterwolke über dem Kopf', 'fröhlich': 'hüpft und pfeift', 'schüchtern': 'versteckt sich hinter einem Vorhang', 'geizig': 'umklammert ein Sparschwein', 'launisch': 'Wetterhahn auf dem Kopf', 'neugierig': 'schaut durchs Schlüsselloch', 'pünktlich': 'riesige Uhr um den Hals', 'stur': 'Esel, der nicht weitergeht', 'ängstlich': 'zittert unter der Decke', 'redselig': 'Mund wie ein Megafon', 'verträumt': 'Gedankenblase mit Wolken', 'misstrauisch': 'Lupe vor dem Auge', 'großzügig': 'wirft Geldscheine', 'Asthma': 'Inhalator-Spray im Mund', 'Migräne': 'Schraubstock am Kopf', 'Gastritis': 'Feuer im Bauch', 'Tinnitus': 'Trillerpfeife im Ohr', 'Diabetes': 'Zuckerwürfel und Spritze', 'Rheuma': 'Rostige Gelenke, quietscht', 'Bronchitis': 'Hustet Nebel', 'Gicht': 'Glühender großer Zeh', 'Nierensteine': 'Kieselsteine im Rücken', 'Gürtelrose': 'Gürtel aus Rosen', 'Bluthochdruck': 'Kopf als roter Dampfkessel', 'Arthrose': 'Knie aus Sandpapier', 'Schuppenflechte': 'Fischschuppen auf der Haut', 'Anämie': 'Ganz blass, leerer Blutbeutel', 'Sinusitis': 'Nase als verstopfter Wasserhahn', 'Borreliose': 'Zecke am Arm', 'Glaukom': 'Druckkessel im Auge', 'Mandelentzündung': 'Mandeln im Hals, glühend', 'sauer': 'beißt in eine Zitrone' };
+// Stufen: Personen, Lernzeit (min), Ablenkung (min)
+const FL_LV = [[6, 9, 15], [9, 9, 15], [9, 7, 30], [9, 5, 30], [12, 8, 50], [12, 6, 50], [15, 8, 50], [15, 6, 50]];
+const FL_ATTR = { name: 'Name', age: 'Alter', job: 'Beruf', eig: 'Eigenschaft', diag: 'Diagnose' };
+let FLS = store.get('fl', { lvl: 1, hist: [], img: {} });
+if (!Array.isArray(FLS.hist)) FLS.hist = []; if (!FLS.img) FLS.img = {}; if (FLS.lvl == null) FLS.lvl = 1;
+const flSave = () => { if (FLS.hist.length > 300) FLS.hist = FLS.hist.slice(-300); store.set('fl', FLS); };
+let FLR = store.get('flrun', null); // laufende Runde (nur auf diesem Gerät)
+const flRunSave = () => store.set('flrun', FLR);
+const flImg = w => (FLS.img && FLS.img[w]) || FL_IMG[w] || '';
+
+const FL_DIAG2 = ['Polymyalgie', 'Cholezystitis', 'Sarkoidose', 'Myasthenie', 'Endokarditis', 'Pankreatitis', 'Divertikulitis', 'Fibromyalgie', 'Ösophagitis', 'Hyperthyreose', 'Hypothyreose', 'Hypertonie', 'Hypotonie', 'Bursitis', 'Osteoporose', 'Konjunktivitis'];
+// Wie im Test: Altersgruppen à 3, Namen und Berufe einer Gruppe ähnlich, einige Diagnosen und Eigenschaften doppelt (nie dreifach, nie in derselben Gruppe)
+function flAssign(P, pool, key, nd) {
+  const vals = shuffle(pool), free = P.map((_, i) => i);
+  let v = 0;
+  for (let k = 0; k < nd; k++) {
+    const a = pick(free), opts = free.filter(i => i !== a && P[i].g !== P[a].g); if (!opts.length) break;
+    const b = pick(opts); P[a][key] = P[b][key] = vals[v++];
+    free.splice(free.indexOf(a), 1); free.splice(free.indexOf(b), 1);
+  }
+  free.forEach(i => P[i][key] = vals[v++]);
+}
+function flMakeSim(n, lvl) {
+  const g = n / 3, ages = [];
+  while (ages.length < g) { const a = rnd(19, 79); if (ages.every(x => Math.abs(x - a) >= 4)) ages.push(a); }
+  ages.sort((a, b) => a - b);
+  const nm = shuffle(FL_NAMES).slice(0, g), jb = shuffle(FL_JOBS).slice(0, g);
+  const P = [];
+  for (let k = 0; k < g; k++) {
+    const names = shuffle(nm[k]).slice(0, 3), jobs = shuffle(jb[k]).slice(0, 3);
+    for (let j = 0; j < 3; j++) { const f = Math.random() < .5 ? 1 : 0; P.push({ g: k, name: names[j], age: ages[k], f, job: jobs[j][f] }); }
+  }
+  const nd = Math.max(1, Math.round(n / 4)); // 6→2, 9→2, 12→3, 15→4 Doppelungen
+  // ab Stufe 3 Fachbegriffe dazu (inkl. ähnlicher Paare wie Hypertonie/Hypotonie)
+  const dpool = lvl >= 3 ? shuffle(FL_DIAG).slice(0, 10).concat(shuffle(FL_DIAG2).slice(0, 8)) : FL_DIAG;
+  flAssign(P, FL_EIG, 'eig', nd); flAssign(P, dpool, 'diag', nd);
+  // selten (ab Stufe 5) steht eine Altersgruppe nicht in aufsteigender Reihenfolge, wie im Kurs beschrieben
+  let order = [...Array(g).keys()];
+  if (lvl >= 5 && Math.random() < .2) { const i = rnd(0, g - 2), j = g - 1; [order[i], order[j]] = [order[j], order[i]]; }
+  return order.flatMap(k => P.filter(p => p.g === k));
+}
+const flWho = (p, neutral) => neutral ? 'Person' : p.f ? 'Patientin' : 'Patient', flArt = (p, neutral) => neutral || p.f ? 'Die' : 'Der';
+const flAdj = w => w.replace(/(\S+)$/, '$1e');
+function flQuestions(P, nQ) {
+  const Q = [], used = new Set(), ages = [...new Set(P.map(p => p.age))].sort((a, b) => a - b);
+  const cnt = pred => P.filter(pred).length;
+  const descs = p => {
+    const D = [{ use: ['job'], t: `${flArt(p)} ${p.job}` }, { use: ['name'], t: `${p.f ? 'Frau' : 'Herr'} ${p.name}` }];
+    for (const key of ['diag', 'eig']) {
+      const v = p[key], all = P.filter(x => x[key] === v), sameG = all.filter(x => x.f === p.f);
+      const mk = (neutral, pre = '') => key === 'diag' ? `${flArt(p, neutral)} ${pre}${flWho(p, neutral)} mit ${v}` : `${flArt(p, neutral)} ${pre}${flAdj(v)} ${flWho(p, neutral)}`;
+      if (all.length === 1) D.push({ use: [key], t: mk(Math.random() < .5) });
+      else {
+        if (sameG.length === 1) D.push({ use: [key], t: mk(false), g: 1 }); // nur über das Geschlecht eindeutig
+        const older = p.age === Math.max(...all.map(x => x.age));
+        D.push({ use: [key, 'age'], t: key === 'diag' ? `${flArt(p, 1)} ${older ? 'ältere' : 'jüngere'} Person mit ${v}` : `${flArt(p, 1)} ${older ? 'ältere' : 'jüngere'} ${flAdj(v)} Person`, rel: 1 });
+      }
+    }
+    if (cnt(x => x.eig === p.eig && x.diag === p.diag) === 1 && cnt(x => x.diag === p.diag) > 1) D.push({ use: ['eig', 'diag'], t: `${flArt(p)} ${flAdj(p.eig)} ${flWho(p)} mit ${p.diag}` });
+    if (cnt(x => x.age === p.age && x.f === p.f) === 1) D.push({ use: ['age'], t: `${flArt(p)} ca. ${p.age}-jährige ${flWho(p)}` });
+    return D;
+  };
+  const optsFor = (p, attr, gend) => {
+    const fmtV = v => attr === 'age' ? `ca. ${v} Jahre` : v, right = fmtV(p[attr]);
+    if (attr === 'age') { const o = ages.map(fmtV); return o.length >= 3 ? { o: shuffle(o).slice(0, 5).concat([]), right } : null; }
+    // Falsche Antworten: erst aus derselben Gruppe und von „Doppelgängern“, dann aus dem Rest des Sets
+    const near = shuffle(P.filter(x => x !== p && (x.g === p.g || x.diag === p.diag || x.eig === p.eig))).map(x => fmtV(x[attr]));
+    const rest = shuffle(P.filter(x => x !== p)).map(x => fmtV(x[attr]));
+    let pool = [...new Set(near.concat(rest))].filter(v => v !== right);
+    // Beruf verrät das Geschlecht: bei „Patient/Herr“ nur männliche Berufe als Auswahl (sonst zu leicht)
+    if (attr === 'job' && gend) { const g = pool.filter(v => P.some(x => x.job === v && x.f === p.f)); if (g.length >= 4) pool = g; }
+    return pool.length >= 4 ? { o: shuffle([right].concat(pool.slice(0, 4))), right } : null;
+  };
+  const stem = (d, attr) => attr === 'job' ? `${d.t} ist von Beruf …` : attr === 'diag' ? `${d.t} hat die Diagnose …` : attr === 'eig' ? `${d.t} hat die Eigenschaft …` : attr === 'age' ? `${d.t} ist …` : `${d.t} heißt …`;
+  const W = { job: 3, diag: 3, eig: 3, name: 3, age: 2 };
+  const ord = shuffle(P); // jede Person ungefähr gleich oft
+  for (let t = 0; t < 800 && Q.length < nQ; t++) {
+    const p = ord[t % ord.length], D = descs(p);
+    // Fallen (älter/jünger, nur übers Geschlecht eindeutig) kommen gezielt öfter
+    const d = Math.random() < .45 && D.some(x => x.rel || x.g) ? pick(D.filter(x => x.rel || x.g)) : pick(D);
+    const free = Object.keys(W).filter(a => !d.use.includes(a)).flatMap(a => Array(W[a]).fill(a));
+    const attr = pick(free), key = P.indexOf(p) + '|' + attr;
+    if (used.has(key)) continue;
+    const op = optsFor(p, attr, !/^Die (ältere|jüngere|\S+ Person|Person)|Person /.test(d.t)); if (!op) continue;
+    used.add(key);
+    Q.push({ q: stem(d, attr), o: op.o, a: op.o.indexOf(op.right), attr, who: P.indexOf(p), trap: d.rel ? 'alt' : d.g ? 'sex' : '' });
+  }
+  return Q;
+}
+function flStart() {
+  const L = FL_LV[FLS.lvl], P = flMakeSim(L[0], FLS.lvl), nQ = Math.round(20 * L[0] / 15);
+  FLR = { lvl: FLS.lvl, P, Q: flQuestions(P, nQ), phase: 'learn', t0: Date.now(), learn: L[1] * 60, wait: L[2] * 60, ans: [], qT: Math.round(7 * 60 * nQ / 20) };
+  flRunSave();
+}
+function flView() {
+  $('#crumb').textContent = 'Fakten lernen';
+  const L = FL_LV[FLS.lvl];
+  view.innerHTML = `<div class="chap-h"><div class="mini" style="--t:var(--c5)">Fl</div><div><h1>Fakten lernen</h1><p>Personen einprägen, ablenken lassen, dann abfragen. Täglich eine Runde, die Stufe steigt mit dir.</p></div></div>
+    <div id="flmain"></div>
+    <h2>Dein Verlauf</h2><div id="flhist"></div>
+    <details class="th"><summary>So verbildlichst du (Loci-Methode)</summary><div>
+      <ol><li><b>5 feste Räume, je 3 feste Plätze.</b> Ein Raum pro Altersgruppe, immer in derselben Reihenfolge betreten (jüngste Gruppe = Raum 1). In jedem Raum 3 feste Plätze, z. B. Bett, Sofa, Schrank oder Badewanne. Die Person liegt, sitzt oder hockt dort. So weißt du später „älter/jünger“, ohne die Zahl zu kennen.</li>
+      <li><b>Alter:</b> Die genaue Zahl brauchst du nicht. In der Abfrage kommen nur die Altersgruppen vor, die es im Set gibt. Wichtig ist nur der Raum. Prüf am Anfang kurz, ob die Gruppen wirklich aufsteigend sortiert sind, und sortiere sonst selbst.</li>
+      <li><b>Eine Szene pro Person, alle Fakten verknüpft.</b> Aus dem Namen wird oft ein Klangbild (Fink = Vogel, Rossi = Ross), der Beruf zeigt sich über Werkzeug oder Kleidung, die Eigenschaft als Geste oder Gesicht, die Diagnose sichtbar am Körper. Am besten hängt alles zusammen: Wenn dir ein Teil einfällt, kommt der Rest mit.</li>
+      <li><b>Geschlecht ins Bild.</b> Übertriebene Merkmale (dicker Schnurrbart, lange Wimpern). In der Abfrage heißt es oft „Patient“ oder „Patientin“: Das entscheidet dann, wer gemeint ist.</li>
+      <li><b>Ähnliches unterscheiden.</b> Namen und Berufe einer Gruppe sind absichtlich ähnlich (gleiches Land, gleiche Branche). Bau gezielt den Unterschied ins Bild. Bei Fachbegriffen ein Klangbild nehmen (Hypo = Nilpferd, Hyper = Rakete). Du musst das Wort nur wiedererkennen, nicht aufschreiben.</li>
+      <li><b>Doppelte Diagnosen und Eigenschaften.</b> Zwei Personen können dasselbe haben, nie drei. Dann fragt der Test „die jüngere Person mit …“ oder „die Patientin mit …“. Dafür brauchst du Raum und Geschlecht.</li>
+      <li><b>Die drei im Raum spielen zusammen</b> (streiten, tanzen, lachen). Je verrückter, lauter und emotionaler, desto besser. Nimm den ersten Einfall, nicht den perfekten.</li>
+      <li><b>Nach dem Einprägen</b> alle Räume 1–2-mal im Kopf durchgehen. <b>Notfall-Tipp:</b> Wird die Zeit knapp, lieber die vorletzte Person richtig als die letzten zwei halb. Viele Fragen zur letzten Person löst du dann übers Ausschlussprinzip.</li></ol>
+      <p class="muted">Nach jeder Runde zeigt dir die Auswertung die Fehler pro Raum. Fehlen vor allem die letzten Räume, ist es ein Zeitproblem. Verteilen sich die Fehler, ist es ein Erinnerungsproblem.</p></div></details>
+    <details class="th"><summary>Meine Bilderliste</summary><div id="flimg"></div></details>
+    <details class="th"><summary>Stufen</summary><div><table class="tbl"><tr><th>Stufe</th><th>Personen</th><th>Lernzeit</th><th>Ablenkung</th></tr>${FL_LV.map((l, i) => `<tr${i === FLS.lvl ? ' style="font-weight:700"' : ''}><td>${i}</td><td>${l[0]}</td><td>${l[1]} min</td><td>${l[2]} min</td></tr>`).join('')}</table>
+      <p>Aufstieg: an <b>3 verschiedenen Tagen ≥ 80 %</b> auf deiner Stufe. Unter <b>60 %</b> geht es eine Stufe zurück. Im Test: 15 Personen, 6 min Lernzeit, dazwischen andere Untertests.</p></div></details>`;
+  flMain(); flHist(); flImgView();
+}
+let flTimer = null;
+function flMain() {
+  clearInterval(flTimer);
+  const el = $('#flmain'); if (!el) return;
+  const L = FL_LV[FLS.lvl];
+  if (!FLR) {
+    el.innerHTML = `<div class="box"><p><b>Stufe ${FLS.lvl}:</b> ${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Ablenkung, dann ${Math.round(20 * L[0] / 15)} Fragen.</p>
+      <p class="muted">Tipp: Während der Ablenkung den Rechentrainer oder den Tagesmix machen. Der Timer läuft weiter, auch wenn du die Seite wechselst oder neu lädst.</p>
+      <button class="btn a" type="button" id="flgo">Runde starten</button></div>`;
+    $('#flgo').onclick = () => { flStart(); flMain(); };
+    return;
+  }
+  const now = Date.now(), el0 = (now - FLR.t0) / 1000;
+  if (FLR.phase === 'learn') {
+    const rest = FLR.learn - el0;
+    if (rest <= 0) { FLR.phase = 'wait'; FLR.t1 = FLR.t0 + FLR.learn * 1000; flRunSave(); return flMain(); }
+    const groups = [...new Set(FLR.P.map(p => p.g))];
+    const hints = FLR.lvl <= 2 && store.get('flhint', false);
+    el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><b>Einprägen</b><span class="cdown" id="flcd">${mmss(rest)}</span></div>
+      ${groups.map(g => `<table class="tbl fltbl">${FLR.P.filter(p => p.g === g).map(p => `<tr><td><b>${esc(p.name)}:</b> <span style="white-space:nowrap">ca. ${p.age} Jahre</span>, ${esc(p.job)}, ${esc(p.eig)} – ${esc(p.diag)}${hints ? `<div class="flh">${[p.eig, p.diag].map(w => flImg(w) ? esc(w) + ': ' + esc(flImg(w)) : '').filter(Boolean).join(' · ')}</div>` : ''}</td></tr>`).join('')}</table>`).join('')}
+      ${FLR.lvl <= 2 ? `<label class="row muted" style="flex-wrap:nowrap"><input type="checkbox" id="flhint" ${hints ? 'checked' : ''}> Bild-Vorschläge aus meiner Bilderliste einblenden (nur auf den ersten Stufen; besser: eigener erster Einfall)</label>` : ''}
+      <button class="btn" type="button" id="flend">Fertig eingeprägt</button></div>`;
+    const hb = $('#flhint'); if (hb) hb.onchange = () => { store.set('flhint', hb.checked); flMain(); };
+    $('#flend').onclick = () => { FLR.phase = 'wait'; FLR.t1 = Date.now(); FLR.used = Math.round((FLR.t1 - FLR.t0) / 1000); flRunSave(); flMain(); };
+    flTimer = setInterval(() => { const r = FLR.learn - (Date.now() - FLR.t0) / 1000; const c = $('#flcd'); if (!c || r <= 0) { clearInterval(flTimer); if (r <= 0) flMain(); return; } c.textContent = mmss(r); }, 500);
+    return;
+  }
+  if (FLR.phase === 'wait') {
+    const rest = FLR.wait - (now - FLR.t1) / 1000;
+    if (rest <= 0) { FLR.phase = 'quiz'; FLR.t2 = Date.now(); flRunSave(); return flMain(); }
+    el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><b>Ablenkung</b><span class="cdown" id="flcd">${mmss(rest)}</span></div>
+      <p><b>Zuerst 1–2 Minuten:</b> Geh alle Räume noch einmal im Kopf durch, Person für Person. Das machst du im Test auch, während die Hefte eingesammelt werden. Es bringt mehrere Punkte.</p><p>Danach etwas ganz anderes machen, so wie im Test (dort kommt Textverständnis). Du kannst die Seite verlassen, der Timer läuft weiter.</p>
+      <div class="row"><a class="btn a" href="#rechentrainer">Rechentrainer</a><a class="btn" href="#tagesmix">Tagesmix</a></div>
+      <p class="muted" style="margin-top:12px"><button class="btn sm" type="button" id="flnow">Jetzt schon abfragen</button> zählt dann nur als Übung, nicht für die Stufe.</p></div>`;
+    $('#flnow').onclick = () => { FLR.phase = 'quiz'; FLR.early = 1; FLR.t2 = Date.now(); flRunSave(); flMain(); };
+    flTimer = setInterval(() => { const r = FLR.wait - (Date.now() - FLR.t1) / 1000; const c = $('#flcd'); if (!c || r <= 0) { clearInterval(flTimer); if (r <= 0 && c) flMain(); return; } c.textContent = mmss(r); }, 1000);
+    return;
+  }
+  if (FLR.phase === 'quiz') {
+    const i = FLR.ans.length, q = FLR.Q[i];
+    if (!q) return flFinish();
+    const rest = FLR.qT - (now - FLR.t2) / 1000;
+    el.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><b>Frage ${i + 1} von ${FLR.Q.length}</b><span class="cdown${rest < 0 ? ' over' : ''}" id="flcd">${rest >= 0 ? mmss(rest) : '+' + mmss(-rest)}</span></div>
+      <div class="q">${esc(q.q)}</div><div class="opts">${q.o.map((o, k) => `<button type="button" data-i="${k}"><b>${'ABCDE'[k]}</b><span>${esc(o)}</span></button>`).join('')}</div></div>`;
+    el.querySelector('.opts').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; FLR.ans.push(+b.dataset.i); flRunSave(); flMain(); };
+    flTimer = setInterval(() => { const r = FLR.qT - (Date.now() - FLR.t2) / 1000; const c = $('#flcd'); if (!c) return clearInterval(flTimer); c.textContent = r >= 0 ? mmss(r) : '+' + mmss(-r); c.classList.toggle('over', r < 0); }, 500);
+  }
+}
+function flDiag(room, rq, used, learn) {
+  // Kurs-Tipp: Zeitproblem oder Erinnerungsproblem?
+  const k = room.length, rate = r => rq[r] ? room[r] / rq[r] : 0, late = rate(k - 1), early = room.slice(0, k - 1).reduce((s, e) => s + e, 0) / Math.max(1, rq.slice(0, k - 1).reduce((s, e) => s + e, 0));
+  if (room.every(e => !e)) return 'Kein Fehler, kein Raum fällt ab.';
+  if (late >= .5 && late > early + .25) return 'Die letzten Personen fehlen dir: eher ein Zeitproblem. Nimm den ersten Einfall, wiederhole während des Einprägens weniger.';
+  if (used < learn * .8) return 'Du warst früh fertig, aber Fehler verteilen sich: eher ein Erinnerungsproblem. Nutze die Zeit für lautere, verrücktere Bilder oder wiederhole am Ende jedes Raums kurz.';
+  return 'Fehler verteilen sich über die Räume: eher ein Erinnerungsproblem. Mach die Bilder eindrücklicher und verknüpfe alle Fakten einer Person in einer Szene.';
+}
+window.__fl = { FL_LV, flMakeSim, flQuestions };
+const flNavSub = () => FLR ? 'Runde läuft' : FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === dayStr()) ? 'heute erledigt' : 'Stufe ' + FLS.lvl;
+function flDaysOk(lvl) { return new Set(FLS.hist.filter(h => h.lvl === lvl && !h.early && h.pct >= 80).map(h => dayStr(new Date(h.ts)))).size; }
+function flFinish() {
+  const R = FLR, n = R.Q.length, ok = R.Q.filter((q, i) => R.ans[i] === q.a).length, pct = Math.round(ok / n * 100);
+  const err = {}; R.Q.forEach((q, i) => { if (R.ans[i] !== q.a) err[q.attr] = (err[q.attr] || 0) + 1; });
+  const qsec = Math.round((Date.now() - R.t2) / 1000);
+  const ages = [...new Set(R.P.map(p => p.age))].sort((a, b) => a - b), room = Array(ages.length).fill(0), rq = Array(ages.length).fill(0);
+  R.Q.forEach((q, i) => { const r = ages.indexOf(R.P[q.who].age); rq[r]++; if (R.ans[i] !== q.a) room[r]++; });
+  const trapErr = R.Q.filter((q, i) => q.trap && R.ans[i] !== q.a).length, trapN = R.Q.filter(q => q.trap).length;
+  FLS.hist.push({ ts: Date.now(), lvl: R.lvl, n, ok, pct, err, room, early: R.early ? 1 : 0, qsec, used: R.used || R.learn });
+  let msg = '';
+  if (!R.early && R.lvl === FLS.lvl) {
+    if (pct < 60 && FLS.lvl > 0) { FLS.lvl--; msg = `Unter 60 %: Weiter mit Stufe ${FLS.lvl}, dort festigen.`; }
+    else if (pct >= 80 && flDaysOk(FLS.lvl) >= 3 && FLS.lvl < FL_LV.length - 1) { FLS.lvl++; msg = `3 Tage über 80 %: Aufstieg auf Stufe ${FLS.lvl}!`; }
+    else if (pct >= 80) msg = `Über 80 %! Tage mit über 80 % auf dieser Stufe: ${flDaysOk(FLS.lvl)} von 3.`;
+  }
+  flSave();
+  const wrong = R.Q.map((q, i) => ({ q, i })).filter(x => R.ans[x.i] !== x.q.a);
+  FLR = null; flRunSave();
+  $('#flmain').innerHTML = `<div class="box"><h2 style="margin-top:0">${ok} von ${n} richtig (${pct} %)</h2>${msg ? `<p><b>${msg}</b></p>` : ''}${R.early ? '<p class="muted">Früh abgefragt: zählt als Übung, nicht für die Stufe.</p>' : ''}
+    <p class="muted">Abfragezeit ${mmss(qsec)} (Ziel ${mmss(R.qT)}).${trapN ? ` Fallen (älter/jünger, nur übers Geschlecht eindeutig): ${trapN - trapErr} von ${trapN} richtig.` : ''}</p>
+    <p><b>Fehler pro Raum</b> (Raum 1 = jüngste Gruppe): ${room.map((e, r) => `Raum ${r + 1}: ${e}/${rq[r]}`).join(' · ')}</p>
+    <p class="muted">${flDiag(room, rq, R.used || R.learn, R.learn)}</p>
+    ${wrong.length ? `<p><b>Das war falsch:</b></p>${wrong.map(({ q, i }) => { const p = R.P[q.who]; return `<div class="flw"><div>${esc(q.q)}</div><div>Deine Antwort: <s>${esc(q.o[R.ans[i]])}</s> · richtig: <b>${esc(q.o[q.a])}</b></div><div class="muted">${esc(p.name)}, ca. ${p.age}, ${esc(p.job)}, ${esc(p.eig)} – ${esc(p.diag)}</div></div>`; }).join('')}` : '<p>Alles richtig. Stark!</p>'}
+    <details class="th"><summary>Alle Personen dieser Runde</summary><div><table class="tbl fltbl">${R.P.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>ca. ${p.age}</td><td>${esc(p.job)}, ${esc(p.eig)} – ${esc(p.diag)}</td></tr>`).join('')}</table></div></details>
+    <button class="btn a" type="button" id="flagain">Neue Runde</button></div>`;
+  $('#flagain').onclick = () => { flMain(); };
+  flHist();
+}
+function flHist() {
+  const el = $('#flhist'); if (!el) return;
+  const H = FLS.hist.filter(h => !h.early);
+  if (!H.length) { el.innerHTML = '<p class="muted">Noch keine Runde. Hier siehst du danach deine Trefferquote pro Tag und welche Merkmale du am häufigsten vergisst.</p>'; return; }
+  const last = H.slice(-14), err = {}; H.slice(-10).forEach(h => Object.entries(h.err || {}).forEach(([k, v]) => err[k] = (err[k] || 0) + v));
+  const mx = Math.max(1, ...Object.values(err));
+  el.innerHTML = `<div class="stnums"><div><span>Stufe</span><b>${FLS.lvl}</b></div><div><span>Letzte Runde</span><b>${last[last.length - 1].pct}<small> %</small></b></div><div><span>Tage ≥ 80 %</span><b>${flDaysOk(FLS.lvl)}<small> / 3</small></b></div></div>
+    <div class="spark flspark" aria-label="Trefferquote der letzten Runden">${last.map(h => `<i style="height:${Math.max(4, h.pct)}%" title="${h.pct} %"></i>`).join('')}</div>
+    <p><b>Fehler nach Merkmal</b> (letzte 10 Runden):</p><div class="dtbars">${Object.keys(FL_ATTR).map(k => `<div><span>${FL_ATTR[k]}</span><i style="width:${(err[k] || 0) / mx * 100}%"></i><b>${err[k] || 0}</b></div>`).join('')}</div>
+    <table class="tbl"><tr><th>Datum</th><th>Stufe</th><th>Ergebnis</th></tr>${H.slice(-8).reverse().map(h => `<tr><td>${new Date(h.ts).toLocaleDateString('de-DE')}</td><td>${h.lvl}</td><td>${h.ok}/${h.n} (${h.pct} %)</td></tr>`).join('')}</table>`;
+}
+function flImgView() {
+  const el = $('#flimg'); if (!el) return;
+  const words = [...new Set(Object.keys(FL_IMG).concat(Object.keys(FLS.img || {})))].sort((a, b) => a.localeCompare(b, 'de'));
+  el.innerHTML = `<p class="muted">Ein festes Bild pro Wort, immer dasselbe. Vorschläge kannst du überschreiben, eigene Wörter hinzufügen.</p>
+    <div class="flimgl">${words.map(w => `<label><span>${esc(w)}</span><input type="text" data-w="${esc(w)}" value="${esc(flImg(w))}" placeholder="dein Bild"></label>`).join('')}</div>
+    <div class="row"><input type="text" id="flnw" placeholder="Neues Wort, z. B. sauer"><input type="text" id="flni" placeholder="Bild, z. B. Zitrone"><button class="btn sm" type="button" id="fladd">Hinzufügen</button></div>`;
+  el.addEventListener('change', e => { const t = e.target.closest('[data-w]'); if (!t) return; FLS.img[t.dataset.w] = t.value.trim(); flSave(); });
+  $('#fladd').onclick = () => { const w = $('#flnw').value.trim(), i = $('#flni').value.trim(); if (!w) return; FLS.img[w] = i; flSave(); flImgView(); };
+}
+
 const TOOLS = {
   atombau: [['Periodensystem (Hauptgruppen)', b => toolPSE(b, false)]],
   bindung: [['Bindungs-Check: zwei Elemente wählen', b => toolPSE(b, true)]],
@@ -3496,7 +3738,8 @@ const TOOLS = {
   bio: [['Merkkarten: Zucker, Aminosäuren, Fette', toolCards('bio')], ['Peptid-Baukasten', toolPeptide], ['Fett-Baukasten (Triglycerid)', toolFat], ['Zucker & Aminosäuren als Moleküle', b => { b.innerHTML = '<p>Glucose, Fructose, Glycin, Alanin, Serin, Milchsäure, Pyruvat und Fettsäuren kannst du im Baukasten unter „Beispiel laden“ öffnen und verändern.</p><a class="btn a" href="#baukasten" style="display:inline-flex;align-items:center;text-decoration:none">Baukasten öffnen</a>'; }]]
 };
 function chapter(id) {
-  const c = chInfo(id) || (['rechentrainer', 'statistik', 'tagesmix', 'karten'].includes(id) ? {} : null); if (!c) return home();
+  const c = chInfo(id) || (['rechentrainer', 'statistik', 'tagesmix', 'karten', 'fakten'].includes(id) ? {} : null); if (!c) return home();
+  if (id === 'fakten') { flView(); return; }
   $('#crumb').textContent = c.name;
   const headerHTML = `<div class="chap-h"><div class="mini" style="--t:${c.color};${c.color === 'var(--c3)' ? 'color:#15181d' : ''}">${c.sym}</div><div><h1>${c.name}</h1><p>${c.short}</p></div></div>`;
   if (id === 'statistik') { statsView(); return; }

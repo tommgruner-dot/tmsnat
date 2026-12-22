@@ -287,3 +287,10 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .rxbox .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rxlog{margin-top:10px;padding:10px;background:var(--card);border-radius:8px;line-height:1.5}
 .rxlog p{margin:6px 0 0}
+.fltbl{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:15px}.fltbl td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}.fltbl tr:first-child td{border-top:0}.fltbl{background:var(--bg);border-radius:8px}
+.tbl{border-collapse:collapse;font-size:14px;margin:8px 0}.tbl th,.tbl td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+.flh{font-size:12px;color:var(--mut);margin-top:2px}
+.flw{border-left:3px solid var(--bad);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 6px 6px 0;font-size:14px}
+.flimgl{display:grid;gap:6px;margin:8px 0}.flimgl label{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:8px;align-items:center;font-size:14px}.flimgl input,#flnw,#flni{min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:var(--bg);color:inherit;min-width:0}
+.flspark{height:60px;margin:10px 0}.flspark i{background:#7a3e9d}
+.cdown.over{color:var(--bad);border-color:var(--bad)}
