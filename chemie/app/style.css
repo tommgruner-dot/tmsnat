@@ -294,3 +294,5 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 .flimgl{display:grid;gap:6px;margin:8px 0}.flimgl label{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:8px;align-items:center;font-size:14px}.flimgl input,#flnw,#flni{min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:var(--bg);color:inherit;min-width:0}
 .flspark{height:60px;margin:10px 0}.flspark i{background:#7a3e9d}
 .cdown.over{color:var(--bad);border-color:var(--bad)}
+#flbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:40;background:#7a3e9d;color:#fff;padding:8px 14px;border-radius:20px;font-weight:600;font-size:14px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#flbar.ready{background:var(--ok,#1a7f37)}

@@ -3449,7 +3449,7 @@ function planToday() {
   items.push({ id: 'nat', t: 'Naturwissenschaften: Tagesmix', min: 30, href: '#tagesmix', note: `${Math.min(tm.q, TM_GOAL)} / ${TM_GOAL} Aufgaben, Schwächen kommen öfter`, auto: tm.q >= TM_GOAL });
   if (due) items.push({ id: 'karten', t: 'Merkkarten', min: Math.min(15, Math.ceil(due / 4)), href: '#karten', note: `${due} Karten fällig`, auto: false });
   items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
-  { const L = FL_LV[FLS.lvl]; items.push({ id: 'fakten', t: 'Fakten lernen', min: L[1] + 5, href: '#fakten', note: FLR ? 'Runde läuft: ' + ({ learn: 'Einprägen', wait: 'Ablenkung', quiz: 'Abfrage' })[FLR.phase] : `${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Ablenkung (z. B. Tagesmix), dann Abfrage`, auto: FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === d) }); }
+  { const L = FL_LV[FLS.lvl]; items.push({ id: 'fakten', t: 'Fakten lernen', min: L[1] + 5, href: '#fakten', note: FLR ? 'Runde läuft: ' + ({ learn: 'Einprägen', wait: 'Ablenkung', quiz: 'Abfrage' })[FLR.phase] : `${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Pause mit Rechentrainer, dann Abfrage`, auto: FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === d) }); }
   if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Statistik anschauen: Welche Kapitel sind noch schwach?' });
   const man = DPLAN.days[d] || {};
   items.forEach(it => { it.done = !!(it.auto || man[it.id]); });
@@ -3507,7 +3507,7 @@ const FL_EIG = ['nervös', 'ehrgeizig', 'gelassen', 'hilfsbereit', 'zerstreut', 
 const FL_DIAG = ['Asthma', 'Migräne', 'Gastritis', 'Tinnitus', 'Diabetes', 'Rheuma', 'Bronchitis', 'Gicht', 'Nierensteine', 'Gürtelrose', 'Bluthochdruck', 'Arthrose', 'Schuppenflechte', 'Anämie', 'Sinusitis', 'Borreliose', 'Glaukom', 'Mandelentzündung'];
 const FL_IMG = { 'privat versichert': 'trägt eine Krone', 'wütend': 'explodiert', 'nervös': 'zappelt und kaut Nägel', 'ehrgeizig': 'hält einen Pokal hoch', 'gelassen': 'liegt in der Hängematte', 'hilfsbereit': 'trägt jemandem die Tasche', 'zerstreut': 'sucht die Brille auf dem Kopf', 'mürrisch': 'Gewitterwolke über dem Kopf', 'fröhlich': 'hüpft und pfeift', 'schüchtern': 'versteckt sich hinter einem Vorhang', 'geizig': 'umklammert ein Sparschwein', 'launisch': 'Wetterhahn auf dem Kopf', 'neugierig': 'schaut durchs Schlüsselloch', 'pünktlich': 'riesige Uhr um den Hals', 'stur': 'Esel, der nicht weitergeht', 'ängstlich': 'zittert unter der Decke', 'redselig': 'Mund wie ein Megafon', 'verträumt': 'Gedankenblase mit Wolken', 'misstrauisch': 'Lupe vor dem Auge', 'großzügig': 'wirft Geldscheine', 'Asthma': 'Inhalator-Spray im Mund', 'Migräne': 'Schraubstock am Kopf', 'Gastritis': 'Feuer im Bauch', 'Tinnitus': 'Trillerpfeife im Ohr', 'Diabetes': 'Zuckerwürfel und Spritze', 'Rheuma': 'Rostige Gelenke, quietscht', 'Bronchitis': 'Hustet Nebel', 'Gicht': 'Glühender großer Zeh', 'Nierensteine': 'Kieselsteine im Rücken', 'Gürtelrose': 'Gürtel aus Rosen', 'Bluthochdruck': 'Kopf als roter Dampfkessel', 'Arthrose': 'Knie aus Sandpapier', 'Schuppenflechte': 'Fischschuppen auf der Haut', 'Anämie': 'Ganz blass, leerer Blutbeutel', 'Sinusitis': 'Nase als verstopfter Wasserhahn', 'Borreliose': 'Zecke am Arm', 'Glaukom': 'Druckkessel im Auge', 'Mandelentzündung': 'Mandeln im Hals, glühend', 'sauer': 'beißt in eine Zitrone' };
 // Stufen: Personen, Lernzeit (min), Ablenkung (min)
-const FL_LV = [[6, 9, 15], [9, 9, 15], [9, 7, 30], [9, 5, 30], [12, 8, 50], [12, 6, 50], [15, 8, 50], [15, 6, 50]];
+const FL_LV = [[6, 9, 30], [9, 9, 30], [9, 7, 30], [9, 5, 30], [12, 8, 50], [12, 6, 50], [15, 8, 50], [15, 6, 50]];
 const FL_ATTR = { name: 'Name', age: 'Alter', job: 'Beruf', eig: 'Eigenschaft', diag: 'Diagnose' };
 let FLS = store.get('fl', { lvl: 1, hist: [], img: {} });
 if (!Array.isArray(FLS.hist)) FLS.hist = []; if (!FLS.img) FLS.img = {}; if (FLS.lvl == null) FLS.lvl = 1;
@@ -3618,7 +3618,7 @@ function flView() {
       <p class="muted">Nach jeder Runde zeigt dir die Auswertung die Fehler pro Raum. Fehlen vor allem die letzten Räume, ist es ein Zeitproblem. Verteilen sich die Fehler, ist es ein Erinnerungsproblem.</p></div></details>
     <details class="th"><summary>Meine Bilderliste</summary><div id="flimg"></div></details>
     <details class="th"><summary>Stufen</summary><div><table class="tbl"><tr><th>Stufe</th><th>Personen</th><th>Lernzeit</th><th>Ablenkung</th></tr>${FL_LV.map((l, i) => `<tr${i === FLS.lvl ? ' style="font-weight:700"' : ''}><td>${i}</td><td>${l[0]}</td><td>${l[1]} min</td><td>${l[2]} min</td></tr>`).join('')}</table>
-      <p>Aufstieg: an <b>3 verschiedenen Tagen ≥ 80 %</b> auf deiner Stufe. Unter <b>60 %</b> geht es eine Stufe zurück. Im Test: 15 Personen, 6 min Lernzeit, dazwischen andere Untertests.</p></div></details>`;
+      <p>Aufstieg: an <b>3 verschiedenen Tagen ≥ 80 %</b> auf deiner Stufe. Unter <b>60 %</b> geht es eine Stufe zurück. Im Test: 15 Personen, 6 min Lernzeit, dazwischen 50 min Textverständnis. Die Pause ist darum nie kürzer als 30 min.</p></div></details>`;
   flMain(); flHist(); flImgView();
 }
 let flTimer = null;
@@ -3628,7 +3628,7 @@ function flMain() {
   const L = FL_LV[FLS.lvl];
   if (!FLR) {
     el.innerHTML = `<div class="box"><p><b>Stufe ${FLS.lvl}:</b> ${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Ablenkung, dann ${Math.round(20 * L[0] / 15)} Fragen.</p>
-      <p class="muted">Tipp: Während der Ablenkung den Rechentrainer oder den Tagesmix machen. Der Timer läuft weiter, auch wenn du die Seite wechselst oder neu lädst.</p>
+      <p class="muted">Nach dem Einprägen werden die Personen verdeckt und du landest im Rechentrainer. Die Abfrage öffnet sich erst nach der Pause. Der Timer läuft weiter, auch wenn du die Seite wechselst, neu lädst oder schließt.</p>
       <button class="btn a" type="button" id="flgo">Runde starten</button></div>`;
     $('#flgo').onclick = () => { flStart(); flMain(); };
     return;
@@ -3636,7 +3636,7 @@ function flMain() {
   const now = Date.now(), el0 = (now - FLR.t0) / 1000;
   if (FLR.phase === 'learn') {
     const rest = FLR.learn - el0;
-    if (rest <= 0) { FLR.phase = 'wait'; FLR.t1 = FLR.t0 + FLR.learn * 1000; flRunSave(); return flMain(); }
+    if (rest <= 0) { FLR.phase = 'wait'; FLR.t1 = FLR.t0 + FLR.learn * 1000; flRunSave(); return flToDistract(); }
     const groups = [...new Set(FLR.P.map(p => p.g))];
     const hints = FLR.lvl <= 2 && store.get('flhint', false);
     el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><b>Einprägen</b><span class="cdown" id="flcd">${mmss(rest)}</span></div>
@@ -3644,7 +3644,7 @@ function flMain() {
       ${FLR.lvl <= 2 ? `<label class="row muted" style="flex-wrap:nowrap"><input type="checkbox" id="flhint" ${hints ? 'checked' : ''}> Bild-Vorschläge aus meiner Bilderliste einblenden (nur auf den ersten Stufen; besser: eigener erster Einfall)</label>` : ''}
       <button class="btn" type="button" id="flend">Fertig eingeprägt</button></div>`;
     const hb = $('#flhint'); if (hb) hb.onchange = () => { store.set('flhint', hb.checked); flMain(); };
-    $('#flend').onclick = () => { FLR.phase = 'wait'; FLR.t1 = Date.now(); FLR.used = Math.round((FLR.t1 - FLR.t0) / 1000); flRunSave(); flMain(); };
+    $('#flend').onclick = () => { FLR.phase = 'wait'; FLR.t1 = Date.now(); FLR.used = Math.round((FLR.t1 - FLR.t0) / 1000); flRunSave(); flToDistract(); };
     flTimer = setInterval(() => { const r = FLR.learn - (Date.now() - FLR.t0) / 1000; const c = $('#flcd'); if (!c || r <= 0) { clearInterval(flTimer); if (r <= 0) flMain(); return; } c.textContent = mmss(r); }, 500);
     return;
   }
@@ -3652,10 +3652,10 @@ function flMain() {
     const rest = FLR.wait - (now - FLR.t1) / 1000;
     if (rest <= 0) { FLR.phase = 'quiz'; FLR.t2 = Date.now(); flRunSave(); return flMain(); }
     el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><b>Ablenkung</b><span class="cdown" id="flcd">${mmss(rest)}</span></div>
-      <p><b>Zuerst 1–2 Minuten:</b> Geh alle Räume noch einmal im Kopf durch, Person für Person. Das machst du im Test auch, während die Hefte eingesammelt werden. Es bringt mehrere Punkte.</p><p>Danach etwas ganz anderes machen, so wie im Test (dort kommt Textverständnis). Du kannst die Seite verlassen, der Timer läuft weiter.</p>
+      <p><b>Zuerst 1–2 Minuten:</b> Geh alle Räume noch einmal im Kopf durch, Person für Person. Das machst du im Test auch, während die Hefte eingesammelt werden. Es bringt mehrere Punkte.</p><p>Danach mindestens bis zum Ende der Pause etwas ganz anderes machen, am besten Rechentrainer, so wie im Test (dort kommt Textverständnis, 50 min). Die Personen bleiben verdeckt.</p>
       <div class="row"><a class="btn a" href="#rechentrainer">Rechentrainer</a><a class="btn" href="#tagesmix">Tagesmix</a></div>
-      <p class="muted" style="margin-top:12px"><button class="btn sm" type="button" id="flnow">Jetzt schon abfragen</button> zählt dann nur als Übung, nicht für die Stufe.</p></div>`;
-    $('#flnow').onclick = () => { FLR.phase = 'quiz'; FLR.early = 1; FLR.t2 = Date.now(); flRunSave(); flMain(); };
+      <p class="muted" style="margin-top:12px">Die Abfrage öffnet sich erst, wenn die Pause um ist, auch wenn du die Seite zwischendurch schließt. Oben in der Leiste siehst du die Restzeit. <button class="btn sm" type="button" id="flstop">Runde abbrechen</button></p></div>`;
+    $('#flstop').onclick = () => { if (!confirm('Runde wirklich abbrechen? Sie zählt dann nicht.')) return; FLR = null; flRunSave(); flMain(); flBar(); };
     flTimer = setInterval(() => { const r = FLR.wait - (Date.now() - FLR.t1) / 1000; const c = $('#flcd'); if (!c || r <= 0) { clearInterval(flTimer); if (r <= 0 && c) flMain(); return; } c.textContent = mmss(r); }, 1000);
     return;
   }
@@ -3679,6 +3679,21 @@ function flDiag(room, rq, used, learn) {
 }
 window.__fl = { FL_LV, flMakeSim, flQuestions };
 const flNavSub = () => FLR ? 'Runde läuft' : FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === dayStr()) ? 'heute erledigt' : 'Stufe ' + FLS.lvl;
+function flToDistract() {
+  clearInterval(flTimer); toast(`Personen verdeckt. Jetzt ${Math.round(FLR.wait / 60)} min Ablenkung: Rechentrainer.`); go('rechentrainer'); flBar();
+}
+// Leiste auf allen Seiten: Restzeit der Ablenkung, dann Link zur Abfrage
+function flBar() {
+  let b = document.getElementById('flbar');
+  const show = FLR && (FLR.phase === 'wait' || FLR.phase === 'quiz') && location.hash !== '#fakten';
+  if (!show) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('a'); b.id = 'flbar'; b.href = '#fakten'; document.body.appendChild(b); }
+  const rest = FLR.phase === 'wait' ? FLR.wait - (Date.now() - FLR.t1) / 1000 : 0;
+  b.classList.toggle('ready', rest <= 0);
+  b.textContent = rest > 0 ? `Fakten lernen: Ablenkung noch ${mmss(rest)}` : 'Fakten lernen: Abfrage ist bereit →';
+  if (rest <= 0 && FLR.phase === 'wait' && !flBar.told) { flBar.told = 1; toast('Pause vorbei: Fakten-Abfrage ist bereit.'); }
+}
+setInterval(flBar, 1000); addEventListener('hashchange', flBar); setTimeout(flBar, 300);
 function flDaysOk(lvl) { return new Set(FLS.hist.filter(h => h.lvl === lvl && !h.early && h.pct >= 80).map(h => dayStr(new Date(h.ts)))).size; }
 function flFinish() {
   const R = FLR, n = R.Q.length, ok = R.Q.filter((q, i) => R.ans[i] === q.a).length, pct = Math.round(ok / n * 100);
@@ -3687,7 +3702,7 @@ function flFinish() {
   const ages = [...new Set(R.P.map(p => p.age))].sort((a, b) => a - b), room = Array(ages.length).fill(0), rq = Array(ages.length).fill(0);
   R.Q.forEach((q, i) => { const r = ages.indexOf(R.P[q.who].age); rq[r]++; if (R.ans[i] !== q.a) room[r]++; });
   const trapErr = R.Q.filter((q, i) => q.trap && R.ans[i] !== q.a).length, trapN = R.Q.filter(q => q.trap).length;
-  FLS.hist.push({ ts: Date.now(), lvl: R.lvl, n, ok, pct, err, room, early: R.early ? 1 : 0, qsec, used: R.used || R.learn });
+  FLS.hist.push({ ts: Date.now(), lvl: R.lvl, n, ok, pct, err, room, early: R.early ? 1 : 0, qsec, used: R.used || R.learn, pause: Math.round(((R.t2 || Date.now()) - R.t1) / 60000) });
   let msg = '';
   if (!R.early && R.lvl === FLS.lvl) {
     if (pct < 60 && FLS.lvl > 0) { FLS.lvl--; msg = `Unter 60 %: Weiter mit Stufe ${FLS.lvl}, dort festigen.`; }
