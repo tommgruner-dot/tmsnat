@@ -3130,6 +3130,103 @@ RT.quanti = () => {
   return { type: 'num', q: `Es gilt X = Y² / Z. Y wird ver${a === 2 ? 'doppelt' : 'dreifacht'}, Z wird ver${b === 2 ? 'doppelt' : 'vierfacht'}. Um welchen Faktor ändert sich X?`, ans: r, tol: 0.001, wrong: [a / b, a * a * b, a * b, r * 2], sol: `Faktoren einzeln einsetzen: ${a}² / ${b} = ${fmt(r)}.` };
 };
 // ===== Bereich „Quanti & AP“: Aufgaben aus den Rechentrainer-Generatoren je Untertyp + eigene Quanti-Generatoren =====
+// ===== Natwiss-Mathe im Kursstil (Themenkatalog Mathematik: Potenzen/Log, Prozent, Flächen/Volumen, Wahrscheinlichkeit/Statistik) =====
+RT.nat = () => {
+  const t = rtT(17), P = x => fmt(x) + ' %', pi = Math.PI;
+  if (t === 0) { // Massen mit Präfixen vergleichen
+    const PF = [['kg', 3], ['g', 0], ['mg', -3], ['µg', -6], ['ng', -9], ['pg', -12], ['fg', -15], ['Mg', 6]], base = rnd(-1, 2), opts = shuffle(PF).slice(0, 5).map(([u, e], i) => { const v = base - e + (i === 0 ? 1 : rnd(-2, 0)); return [`8 · 10${sup(v)} ${u}`, v + e]; });
+    const best = opts.reduce((a, b) => b[1] > a[1] ? b : a); if (opts.filter(o => o[1] === best[1]).length > 1) return RT.nat();
+    return mc4('Was ist am schwersten?', best[0], opts.filter(o => o !== best).map(o => o[0]), `Alles in Gramm umrechnen (Exponent + Präfix): ${opts.map(o => `${o[0]} = 8 · 10${sup(o[1])} g`).join('; ')}.`);
+  }
+  if (t === 1) { // Median = Mittelwert
+    const good = pick([[-4, 2, 8], [3, 7, 11, 15], [0, 5, 10], [-6, 0, 6], [2, 4, 9, 11]]), bad = [[5, 10, 20, 40], [0, 6, 9], [1, 2, 9], [-5, 1, 7, 30], [3, 4, 14]];
+    return mc4('Bei welcher Zahlenreihe ist der Median gleich dem Mittelwert?', good.join(', '), shuffle(bad).slice(0, 4).map(x => x.join(', ')), 'Median = mittlerer Wert (bei gerader Anzahl Mittel der beiden mittleren). Gleich dem Mittelwert, wenn die Werte symmetrisch um die Mitte liegen.', { alt: 1 });
+  }
+  if (t === 2) { // Kegel/Zylinder rückwärts
+    const h = pick([10, 12, 30]), r = pick([5, 8, 10]), V = pi * r * r * h / 3;
+    return mc4(`Etwa welchen Radius hat die Grundfläche eines Kegels mit der Höhe ${h} cm und dem Volumen von ${fmt(Math.round(V / 10) / 100)} Liter?`, `${r} cm`, [`${fmt(r * 1.5)} cm`, `${r * 2} cm`, `${r - 2} cm`, `${r + 5} cm`], `V = π r² h / 3 → r² = 3V / (π h) = 3 · ${fmt(Math.round(V / 10) * 10)} / (3,14 · ${h}) ≈ ${r * r} → r ≈ ${r} cm. 1 l = 1000 cm³.`);
+  }
+  if (t === 3) { // log-Gleichungen
+    const k = rnd(0, 3);
+    if (k === 0) { const Y = rnd(2, 3), e = rnd(2, 6), X = 4 * Y - e; return mc4(`X = 4Y − lg(Z). Was ist Z, wenn X = ${X} und Y = ${Y}?`, fmt(10 ** e), [fmt(10 ** (e + 1)), fmt(10 ** (e - 1)), fmt(2 * 10 ** e), fmt(10 ** (-e))], `lg Z = 4Y − X = ${4 * Y} − ${X} = ${e} → Z = 10${sup(e)}.`); }
+    if (k === 1) { const a = pick([16, 32, 64]), d = rnd(1, 3), x = a / 2 ** d; return mc4(`log₂(${a}) − log₂(X) = ${d}. Was ist X?`, String(x), [String(x * 2), String(x / 2), String(d), String(a - d)].filter(v => v !== String(x)), `log₂(${a}/X) = ${d} → ${a}/X = ${2 ** d} → X = ${x}.`); }
+    if (k === 2) { const [b, e] = pick([[4, 3], [2, 6], [8, 2], [3, 4], [5, 3]]), v = b ** e; return mc4(`Der Logarithmus von 1/${v} zur Basis x ist −${e}. Was ist x?`, String(b), [String(-b), String(e), String(1 / b === 0 ? 0 : '1/' + b), String(b * 2)], `x⁻${e} = 1/${v} → x${sup(e)} = ${v} → x = ${b}.`); }
+    const [n, e] = pick([[0.125, -3], [0.25, -2], [0.5, -1], [0.0625, -4]]); return mc4(`X = log₂(${fmt(n)}). Was ist X?`, String(e), [String(-e), String(e - 1), String(1 / n), '0,5'], `${fmt(n)} = 1/${1 / n} = 2${sup(e)}.`);
+  }
+  if (t === 4) { const f = pick([-5, -2, 3, 4]), e = pick([2, 3, 4]); return mc4(`${f} · lg(${fmt(10 ** -e)}) = ?`, String(-f * e), [String(f * e), String(f - e), fmt(f * 10 ** -e), String(-f * e + 1)], `lg(10${sup(-e)}) = −${e}; ${f} · (−${e}) = ${-f * e}.`); }
+  if (t === 5) { // a^b = c^x, ungefähr
+    const [a, b, c] = pick([[3, 2, 8], [2, 5, 8], [10, 2, 4], [5, 2, 3]]), x = b * Math.log(a) / Math.log(c); return mc4(`${a}${sup(b)} = ${c}<sup>x</sup>. Was ist x ungefähr?`, fmt(x, 2), [fmt(x + 0.5, 2), fmt(x * 1.4, 2), fmt(b, 2), fmt(c / a, 2)], `x = ${b} · lg ${a} / lg ${c} ≈ ${b} · ${fmt(Math.log10(a), 2)} / ${fmt(Math.log10(c), 2)} ≈ ${fmt(x, 2)}. Grenzen prüfen: ${c}¹ = ${c}, ${c}² = ${c * c}.`);
+  }
+  if (t === 6) { // Skalierung: Volumen → Umfang, Fläche → Radius
+    const k = rnd(0, 2);
+    if (k === 0) { const f = pick([8, 27, 64, 125]), l = Math.round(Math.cbrt(f)); return mc4(`Das Volumen einer Kugel steigt auf das ${f}-fache. Wie verändert sich ihr Umfang?`, `Er steigt auf das ${l}-fache`, [`Er steigt auf das ${l * l}-fache`, `Er steigt auf das ${f}-fache`, `Er steigt auf das ${f / 2}-fache`, `Er steigt auf das ${l + 1}-fache`], `Volumen ~ r³: r wächst um ∛${f} = ${l}. Umfang ~ r → ×${l}.`); }
+    if (k === 1) { const [a, r] = pick([[91, 70], [75, 50], [64, 40], [36, 20], [19, 10]]); return mc4(`Die Fläche eines Kreises soll um ${a} % kleiner werden. Um wie viel Prozent muss der Radius kleiner werden?`, P(r), [P(a), P(a / 2), P(100 - r), P(Math.round(a / 1.5))], `Neue Fläche ${100 - a} % = Faktor ${fmt((100 - a) / 100)} → Radius-Faktor √${fmt((100 - a) / 100)} = ${fmt((100 - r) / 100)} → ${r} % kleiner.`); }
+    const r1 = pick([20, 30, 40]), r2 = r1 + pick([10, 20]), U1 = r1 / 16; return mc4(`Wird der Radius eines Kreises von ${r1 / 2} cm auf ${r1} cm vergrößert, verdoppelt sich der Umfang von ${fmt(U1 / 2)} m auf ${fmt(U1)} m. Wie ändert sich der Umfang, wenn der Radius von ${r1} cm auf ${r2} cm wächst?`, `Von ${fmt(U1)} auf ${fmt(U1 * r2 / r1)} m`, [`Von ${fmt(U1)} auf ${fmt(U1 * 2)} m`, `Von ${fmt(U1)} auf ${fmt(U1 * (r2 / r1) ** 2)} m`, `Von ${fmt(U1)} auf ${fmt(U1 + 0.5)} m`, `Von ${fmt(U1)} auf ${fmt(U1 * 3)} m`], `Umfang ~ Radius: Faktor ${r2}/${r1} = ${fmt(r2 / r1)}.`, { alt: 1 });
+  }
+  if (t === 7) { // Seil um die Erde / Umfang +x
+    const h = pick([1, 1.5, 2, 0.5]); if (Math.random() < .5) return mc4(`Ein Seil liegt straff um den Äquator (ca. 40 000 km). Wie viel länger müsste es sein, um die Erde überall in ${fmt(h)} m Höhe zu umspannen?`, `${fmt(2 * pi * h, 2)} m`, [`${fmt(h, 2)} m`, `${fmt(pi * h, 2)} m`, `${fmt(4 * pi * h, 2)} m`, `${fmt(2 * pi * h, 2)} km`], `ΔU = 2π · Δr = 2 · 3,14 · ${fmt(h)} m ≈ ${fmt(2 * pi * h, 2)} m. Der Erdradius spielt keine Rolle!`, { alt: 1 });
+    const dU = pick([1, 2, 3]); return mc4(`Der Umfang eines Kreises wird um ${dU} m verlängert. Um wie viel wird der Durchmesser ungefähr größer?`, `${Math.round(dU / pi * 100)} cm`, [`${Math.round(dU / pi * 50)} cm`, `${dU} m`, `${fmt(dU / 2)} m`, `${Math.round(dU / (2 * pi) * 100) - 5} cm`], `U = π · d → Δd = ΔU / π = ${dU} / 3,14 ≈ ${fmt(dU / pi, 2)} m.`);
+  }
+  if (t === 8) { // Maßstab in Prozent
+    const [mdl, real, su, txt] = pick([[2.5, 50, 'cm', 'Reifenradius 2,5 cm, das echte Auto Reifendurchmesser 0,5 m'], [22.5, 0.000375, 'cm', 'Ein Frisbee (Ø 45 cm) stellt einen Erythrozyten (r = 3,75 µm) dar'], [5, 0.001, '', 'Ein Modell (5 cm) zeigt eine Zelle von 10 µm']]);
+    if (mdl === 2.5) return mc4('Ein Modellauto hat Reifen mit 2,5 cm Radius, das echte Auto hat einen Reifendurchmesser von 0,5 m. Auf wie viel Prozent der Modellgröße kommt das echte Auto?', '1000 %', ['10 %', '10 000 %', '2000 %', '200 %'], 'Durchmesser Modell 5 cm, echt 50 cm → Faktor 10 → 1000 %. Falle: Radius mit Durchmesser vergleichen (2000 %).');
+    if (mdl === 22.5) return mc4('Ein Frisbee (Durchmesser 45 cm) dient als Modell für einen Erythrozyten (Radius 3,75 µm). Auf wie viel Prozent wird der Erythrozyt vergrößert?', '6 000 000 %', ['60 000 %', '600 000 %', '12 000 000 %', '6000 %'], '45 cm = 450 000 µm; Ery-Durchmesser 7,5 µm → Faktor 60 000 → 6 000 000 %.');
+    return mc4('Eine Zelle mit 10 µm Durchmesser wird als Modell mit 5 cm Durchmesser gebaut. Auf wie viel Prozent ist sie vergrößert?', '500 000 %', ['5000 %', '50 000 %', '5 000 000 %', '500 %'], '5 cm = 50 000 µm → Faktor 5000 → 500 000 %.');
+  }
+  if (t === 9) { // Volumen-Einheiten
+    const k = rnd(0, 3);
+    if (k === 0) { const d = pick([40, 60, 20]), h = pick([75, 50, 100]), V = pi * (d / 200) ** 2 * h / 100; return mc4(`Ein zylindrischer Behälter hat einen Durchmesser von ${d} cm und eine Höhe von ${h} cm. Welches Volumen in m³ hat er?`, fmt(V, 3), [fmt(V * 10, 3), fmt(V * 4, 3), fmt(V / 10, 3), fmt(V * 100, 2)], `r = ${d / 200} m, h = ${h / 100} m → V = 3,14 · ${fmt((d / 200) ** 2)} · ${h / 100} ≈ ${fmt(V, 3)} m³. Falle: Durchmesser statt Radius (×4).`); }
+    if (k === 1) { const a = pick([3, 2, 5]), b = pick([15, 20, 12]), c = pick([400, 300, 250]), V = a * 10 * (b / 10) * (c / 100); return mc4(`Ein Quader ist ${a} m lang, ${b} cm breit und ${c} mm hoch. Welchem Volumen in dm³ entspricht das?`, fmt(V), [fmt(V * 10), fmt(V / 10), fmt(V + 30), fmt(V * 1.2)], `In dm: ${a * 10} · ${fmt(b / 10)} · ${fmt(c / 100)} = ${fmt(V)} dm³ (= Liter).`); }
+    if (k === 2) { const A = pick([8000, 4000, 2000]), V = pick([0.4, 0.2, 0.8]), d = V * 1000 / A * 1e4; return mc4(`In ein Planschbecken mit ${A} cm² Fläche wird ${fmt(V)} l Öl gekippt. Wie dick ist die Ölschicht?`, `${fmt(d)} µm`, [`${fmt(d)} nm`, `${fmt(d / 10)} mm`, `${fmt(d / 40)} µm`, `${fmt(d * 10)} µm`], `${fmt(V)} l = ${V * 1000} cm³; Dicke = ${V * 1000} / ${A} = ${fmt(V * 1000 / A)} cm = ${fmt(d)} µm.`); }
+    const dc = pick([10, 20]), ml = pick([6, 8, 1]), n = ml * 1e12 / dc ** 3; return mc4(`Zellen mit einem Durchmesser von ${dc} µm verformen sich würfelförmig. Wie viele passen ungefähr in ${ml} ml?`, fmt(n), [fmt(n / 1000), fmt(n * 2), fmt(n / 2), fmt(n * 1000)], `1 ml = 1 cm³ = 10¹² µm³. Ein Würfel: ${dc}³ = ${dc ** 3} µm³ → ${ml} · 10¹² / ${dc ** 3} = ${fmt(n)}.`, { alt: 1 });
+  }
+  if (t === 10) { // Dichte, Masse
+    const k = rnd(0, 2);
+    if (k === 0) { const a = pick([20, 10, 40]), m = 1.25 * (a / 100) ** 3 * 1000; return mc4(`Luft hat eine Dichte von ca. 1,25 kg/m³. Wie schwer ist die Luft in einem Würfel mit ${a} cm Kantenlänge?`, `${fmt(m)} g`, [`${fmt(m * 10)} g`, `${fmt(m / 10)} g`, `${fmt(1.25 * a)} g`, `${fmt(m * 1.6)} g`], `V = (${a / 100} m)³ = ${fmt((a / 100) ** 3)} m³ → m = 1,25 · ${fmt((a / 100) ** 3)} kg = ${fmt(m)} g.`); }
+    if (k === 1) { const A = 30, h = 16, m = pick([430, 400, 480]), rho = m / (A * h) * 1000; return mc4(`Ein Zylinder mit ${A} cm² Grundfläche und ${h} cm Höhe ist mit Öl gefüllt. Das Öl wiegt ${m} g. Wie groß ist etwa die Dichte?`, `${Math.round(rho / 50) * 50} g/l`, [`${Math.round(rho / 50) * 50 + 200} g/l`, `${Math.round(rho / 50) * 50 - 150} g/l`, `${fmt(rho / 1000, 2)} g/l`, `${Math.round(rho / 50) * 50 + 350} g/l`], `V = ${A} · ${h} = ${A * h} cm³ = ${fmt(A * h / 1000)} l → ρ = ${m} / ${fmt(A * h / 1000)} ≈ ${fmt(rho, 3)} g/l. Der Radius ist nur Ablenkung.`); }
+    const [m, s] = pick([[6, 0.5], [3, 0.5], [12, 0.5], [1.5, 0.5]]), f = m / s ** 3; return mc4(`Zwei Stoffe liegen als Würfel vor. Würfel A ist ${fmt(m)}-mal so schwer wie B, seine Kantenlänge ist ${s === 1 ? 'gleich' : 'halb so groß'}. Wie viel mal so groß ist die Dichte von A?`, fmt(f), [fmt(m * 2), fmt(m / s), fmt(m), fmt(f * 2)], `Dichte = m/V, V ~ Kante³: ${fmt(m)} / ${fmt(s)}³ = ${fmt(f)}.`);
+  }
+  if (t === 11) { // Mittelwert ergänzen
+    const k = rnd(0, 2);
+    if (k === 0) { const n = pick([19, 9, 24]), m = pick([40, 30, 50]), x = pick([5, 10, 0]), M = (n * m + x) / (n + 1); return mc4(`Der Mittelwert von ${n} Messwerten ist ${m} ng/ml. Ein weiterer Wert ist ${x} ng/ml. Wie groß ist der Mittelwert aller ${n + 1} Werte?`, `${fmt(M, 3)} ng/ml`, [`${fmt((m + x) / 2)} ng/ml`, `${fmt(M - 1, 3)} ng/ml`, `${fmt(m - 0.5)} ng/ml`, `${fmt(M + 2, 3)} ng/ml`], `Summe: ${n} · ${m} + ${x} = ${n * m + x}; geteilt durch ${n + 1} = ${fmt(M, 3)}. Falle: einfach (${m} + ${x}) / 2.`); }
+    if (k === 1) { const n = 27, m = 41, M = (n * m + 2 * 48 + 30) / 30; return mc4('27 Probanden haben im Mittel 41 cm Femurlänge. Zwei weitere haben je 48 cm, einer 30 cm. Wie groß ist der Mittelwert aller 30?', `${fmt(M, 3)} cm`, [`${fmt((41 + 48 + 30) / 3, 3)} cm`, '41 cm', `${fmt(M + 0.6, 3)} cm`, '40 cm'], `Summe 27 · 41 + 96 + 30 = ${n * m + 126} → / 30 = ${fmt(M, 3)} cm.`, { lvl: 2 }); }
+    const n = 20, m1 = pick([17.6, 17.5]), Z = 18, x = n * Z - (n - 1) * m1; return mc4(`19 von 20 Probanden haben im Mittel ${fmt(m1)} µg/l Vitamin D. Welchen Wert pro ml bräuchte die 20. Person, damit der Mittelwert genau ${Z} µg/l ist?`, `${fmt(x)} ng`, [`${fmt(x)} µg`, `${fmt(Z + (Z - m1))} ng`, `${fmt(x / 10)} ng`, `${fmt(x * 10)} ng`], `Summe nötig: 20 · ${Z} = ${n * Z}; vorhanden 19 · ${fmt(m1)} = ${fmt((n - 1) * m1)} → ${fmt(x)} µg/l = ${fmt(x)} ng/ml (Einheit beachten: µg/l = ng/ml).`, { lvl: 2 });
+  }
+  if (t === 12) { // Wahrscheinlichkeit
+    const k = rnd(0, 3);
+    if (k === 0) { const n = pick([3, 4]); return mc4(`Wie groß ist die Wahrscheinlichkeit, mit ${n} Würfen eines Würfels ${n}-mal die gleiche Augenzahl zu werfen?`, `1/${6 ** (n - 1)}`, [`1/${6 ** n}`, `1/${6 * n}`, `1/${6 ** (n - 1) * 2}`, `${n}/6`], `Der erste Wurf ist egal, jeder weitere muss passen: (1/6)${sup(n - 1)} = 1/${6 ** (n - 1)}.`); }
+    if (k === 1) { const a = pick([30, 20, 40]), b = pick([70, 50, 60]), p = 100 - (100 - a) * (100 - b) / 100; return mc4(`An ${a} % der Tage ist Person A in der Bibliothek, unabhängig davon an ${b} % der Tage Person B. Wie wahrscheinlich triffst du heute mindestens eine von beiden?`, P(p), [P(a * b / 100), P(a + b > 100 ? 100 : a + b), P((a + b) / 2), P(100 - a * b / 100)], `Gegenereignis: keine da = ${fmt((100 - a) / 100)} · ${fmt((100 - b) / 100)} = ${fmt((100 - a) * (100 - b) / 10000)} → 1 − das = ${P(p)}.`, { lvl: 2 }); }
+    if (k === 2) { const s = pick(['GATTACA', 'TAGCAT', 'CCGATAG']), n = s.length; return mc4(`Wie wahrscheinlich ist ab einer bestimmten Position die Basenfolge „${s}“, wenn die Folge zufällig ist (4 Basen)?`, `1/${fmt(4 ** n)}`, [`1/${fmt(4 ** n / 2)}`, `1/${fmt(4 * n)}`, `1/${fmt(2 ** n)}`, `1/${fmt(4 ** (n - 1))}`], `${n} Stellen, je 1/4: (1/4)${sup(n)} = 1/${fmt(4 ** n)}.`); }
+    return mc4('Du misst 6000 Kirschen (Median 4 cm, Standardabweichung 0,8 cm) und nimmst dann 6000 weitere derselben Sorte dazu. Wie ändert sich die Standardabweichung?', 'Sie bleibt ungefähr gleich (0,8 cm)', ['Sie halbiert sich (0,4 cm)', 'Sie verdoppelt sich (1,6 cm)', 'Sie sinkt um den Faktor √2', 'Sie wird 0'], 'Die Streuung beschreibt die Verteilung selbst. Mehr Werte derselben Verteilung ändern sie nicht (nur der Standardfehler des Mittelwerts würde kleiner).', { alt: 1 });
+  }
+  if (t === 13) { // Mischungen: Infusion, Temperatur, Isotope
+    const k = rnd(0, 2);
+    if (k === 0) { const [lo, hi, ziel] = pick([[10, 40, 16], [5, 20, 8], [10, 50, 20], [5, 40, 12]]), r = (hi - ziel) / (ziel - lo); return mc4(`Aus einer ${lo} %igen und einer ${hi} %igen Glucose-Lösung soll eine ${ziel} %ige Mischinfusion entstehen. Wie viel mal so schnell muss die ${lo} %ige laufen wie die ${hi} %ige?`, `${fmt(r)}x so schnell`, [`${fmt(1 / r, 2)}x so schnell`, `${fmt(r + 1)}x so schnell`, `${fmt(hi / lo)}x so schnell`, `${fmt(r * 2)}x so schnell`], `Mischungskreuz: (${hi} − ${ziel}) : (${ziel} − ${lo}) = ${hi - ziel} : ${ziel - lo} = ${fmt(r)} : 1.`); }
+    if (k === 1) { const [v1, T1, v2, T2] = pick([[2, 12, 6, 60], [1, 20, 3, 80], [4, 10, 1, 60], [3, 30, 1, 90]]), T = (v1 * T1 + v2 * T2) / (v1 + v2); return mc4(`Welche Temperatur ergibt sich, wenn du ${v1 * 1000} cm³ Wasser mit ${T1} °C und ${v2} dm³ Wasser mit ${T2} °C mischst?`, `${fmt(T)} °C`, [`${fmt((T1 + T2) / 2)} °C`, `${fmt(T + 12)} °C`, `${fmt((v1 * T2 + v2 * T1) / (v1 + v2))} °C`, `${fmt(T - 6)} °C`], `Einheiten angleichen: ${v1} l und ${v2} l. Gewichtetes Mittel: (${v1} · ${T1} + ${v2} · ${T2}) / ${v1 + v2} = ${fmt(T)} °C. Kelvin ist nicht nötig.`); }
+    const [m, r] = pick([[12.4, '1 : 4'], [12.5, '1 : 3'], [13, '1 : 1'], [12.2, '1 : 9']]); return mc4(`Eine Probe aus C-12 (12 u) und C-14 (14 u) hat die mittlere Atommasse ${fmt(m)} u. Wie ist das Verhältnis C-14 : C-12?`, r, ['1 : 4', '1 : 3', '1 : 1', '1 : 9', '2 : 3', '1 : 5'].filter(x => x !== r), `Anteil C-14 = (${fmt(m)} − 12) / 2 = ${fmt((m - 12) / 2)} → C-14 : C-12 = ${fmt((m - 12) / 2)} : ${fmt(1 - (m - 12) / 2)} = ${r}.`, { alt: 1 });
+  }
+  if (t === 14) { // exponentiell: Verdopplung, ln
+    if (Math.random() < .5) { const d = pick([2, 3, 4]), A0 = 0.25, A = pick([1000, 250, 4000]), n = Math.round(Math.log2(A / A0)); return mc4(`Eine Seerosenfläche verdoppelt sich alle ${d} Tage. Ausgesetzt werden 100 cm × 25 cm. Nach etwa wie vielen Tagen sind ${A} m² bedeckt?`, String(n * d), [String((n - 2) * d), String((n + 3) * d), String(Math.round(A / A0 / 1000) * d), String(n)], `Start 0,25 m². Faktor ${fmt(A / A0)} ≈ 2${sup(n)} (2¹⁰ ≈ 1000) → ${n} Verdopplungen · ${d} Tage = ${n * d} Tage.`); }
+    const [X, a, b] = pick([[20, 4, 5], [10, 2, 5], [8, 2, 4], [12, 3, 4]]), L = { 2: 0.7, 3: 1.1, 4: 1.4, 5: 1.6 }, v = L[a] + L[b]; return mc4(`Die Zeit, bis eine Menge um den Faktor X abgenommen hat, ist t = ln(X) · τ. Nach etwa welcher Zeit hat sie um den Faktor ${X} abgenommen? (ln 2 ≈ 0,7, ln 3 ≈ 1,1, ln 4 ≈ 1,4, ln 5 ≈ 1,6)`, `${fmt(v)} τ`, [`${fmt(L[a] * L[b], 2)} τ`, `${X} τ`, `${fmt(v / 2)} τ`, `${fmt(v + 1)} τ`], `ln(${X}) = ln(${a} · ${b}) = ln ${a} + ln ${b} ≈ ${fmt(L[a])} + ${fmt(L[b])} = ${fmt(v)}.`, { alt: 1 });
+  }
+  if (t === 15) { // Quadrat und Umkreis
+    if (Math.random() < .5) return mc4('Wie berechnet sich die Fläche des Umkreises eines Quadrats aus der Fläche des Quadrats?', 'π · Fläche Quadrat / 2', ['π · Fläche Quadrat · 2', 'π² · Fläche Quadrat · 2', 'π · Fläche Quadrat²', 'Fläche Quadrat / π'], 'Umkreisradius = halbe Diagonale = a/√2 → r² = a²/2 → A = π · a²/2.');
+    return mc4('Wie ist das Verhältnis der Fläche eines Quadrats zur Fläche seines Umkreises?', '2/π', ['π/2', '0,5', '1/π', '4/π'], 'a² : (π a²/2) = 2/π ≈ 0,64.');
+  }
+  if (t === 16) { // Wurzel, Periode, Potenzen
+    const k = rnd(0, 2);
+    if (k === 0) { const [a, b, z] = pick([[4, 5, 41], [2, 3, 7], [1, 6, 5]]); return mc4(`Was ergibt ${a},${b}${b}${b}… (${b} periodisch) als Bruch?`, `${a * 9 + b}/9`, [`${a * 10 + b}/10`, `${a * 9 + b}/99`, `${a * 10 + b}/9`, `${a}/${b}`], `0,${b}${b}… = ${b}/9 → ${a} + ${b}/9 = ${a * 9 + b}/9.`); }
+    if (k === 1) { const [e, d] = pick([[3, 32], [2, 32], [2, 16]]), v = 64 ** e / d; return mc4(`Was ergibt 64${sup(e)} / ${d}?`, fmt(v), [fmt(v * 2), fmt(v / 4), fmt(64 * e / d * 10), fmt(2 ** (6 * e))], `64${sup(e)} = 2${sup(6 * e)}, ${d} = 2${sup(Math.log2(d))} → 2${sup(6 * e - Math.log2(d))} = ${fmt(v)}.`); }
+    const D = pick([2, 4, 5]), e = rnd(-6, -3); return mc4(`Wie groß ist D⁻¹, wenn D = ${D} · 10${sup(e)}?`, `${fmt(1 / D)} · 10${sup(-e)}`, [`${D} · 10${sup(-e)}`, `${fmt(1 / D)} · 10${sup(e)}`, `10${sup(-e)}`, `${fmt(1 / D)} · 10${sup(-e - 1)}`], `1/(${D} · 10${sup(e)}) = (1/${D}) · 10${sup(-e)}.`);
+  }
+  // t === 17: Fliesen, Grundstück, Kegel-Kanten, Wärmeausdehnung, Gerade
+  const k = rnd(0, 3);
+  if (k === 0) { const A = pick([180, 90, 45]), [a, b] = pick([[30, 15], [20, 20], [25, 20]]), n = A * 1e4 / (a * b); return mc4(`Wie viele Fliesen (${a} cm × ${b} cm) brauchst du mindestens für ${A} m²?`, fmt(n), [fmt(n / 10), fmt(n * 10), fmt(A * 100 / (a + b)), fmt(n / 100)], `1 m² = 10 000 cm²: ${A} · 10 000 / ${a * b} = ${fmt(n)}.`); }
+  if (k === 1) return mc4('Wie viele Kanten hat ein Kegel?', '1', ['0', '2', '3', 'unendlich viele'], 'Nur der Kreis, wo Mantel und Grundfläche zusammenstoßen, ist eine Kante. Die Spitze ist eine Ecke, keine Kante.');
+  if (k === 2) { const f = pick([1.25, 1.2]), [a, b, c] = pick([[8, 16, 22], [10, 10, 20], [5, 12, 20]]), V = a * b * c * f ** 3 / 1000; return mc4(`Ein Eisenblock 20 cm × 40 cm × 18 cm wird durch Erwärmen zu ${20 * f} × ${40 * f} × ${fmt(18 * f)} cm. Welches Volumen hätte ein Block ${a} × ${b} × ${c} cm nach gleicher Erwärmung?`, `${fmt(V, 3)} Liter`, [`${fmt(a * b * c / 1000, 3)} Liter`, `${fmt(a * b * c * f / 1000, 3)} Liter`, `${fmt(V * 1.2, 3)} Liter`, `${fmt(a * b * c * f * f / 1000, 3)} Liter`], `Jede Kante ×${fmt(f)} → Volumen ×${fmt(f)}³ ≈ ${fmt(f ** 3, 3)}: ${a * b * c} cm³ · ${fmt(f ** 3, 3)} = ${fmt(V * 1000)} cm³.`); }
+  const m = pick([0.25, 0.5]), b0 = pick([2, 1, 3]), xs = [-4, 0, 4, 8, 12], odd = rnd(0, 4), pts = xs.map((x, i) => [x, m * x + b0 + (i === odd ? 1 : 0)]);
+  return mc4(`Welche der Punkte liegen auf einer Geraden? ${pts.map(p => `(${fmt(p[0])} | ${fmt(p[1])})`).join(', ')}`, `Alle außer (${fmt(pts[odd][0])} | ${fmt(pts[odd][1])})`, pts.filter((_, i) => i !== odd).slice(0, 3).map(p => `Alle außer (${fmt(p[0])} | ${fmt(p[1])})`).concat(['Alle']), `Steigung zwischen Nachbarn prüfen: überall ${fmt(m)}, nur am Punkt (${fmt(pts[odd][0])} | ${fmt(pts[odd][1])}) nicht.`, { lvl: 2 });
+};
 const RTW = (mod, k) => () => { RT_FORCE = k; try { return RT[mod](); } finally { RT_FORCE = null; } };
 const MG = {};
 MG.rearrange = () => {
@@ -3228,7 +3325,7 @@ const RTMODS = [
   ['log', 'Logarithmus', 'Lg', 35, 'lg, pH, Dezibel, log₂, ln, Halbwertszeiten'], ['einheit', 'Einheiten & Präfixe', 'Ei', 25, 'Femto bis Tera, Liter ↔ m³, km/h'],
   ['prozent', 'Prozent', 'Pz', 40, 'Prozentwert, Zu-/Abnahme, Mischungen, Promille'], ['geo', 'Flächen & Volumen', 'Fv', 45, 'Kreis, Quader, Zylinder, Kegel, Kugel'],
   ['dreieck', 'Dreiecke & Winkel', 'Dr', 35, 'Pythagoras, sin/cos/tan, Radiant'], ['stat', 'Statistik & Wahrscheinlichkeit', 'St', 50, 'Mittelwert, Median, Kombinatorik, Hardy-Weinberg'],
-  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['ap', 'Arithmetisches Problemlösen', 'Ap', 60, 'Prozent rückwärts, Anteile, Proportional, Kombinatorik'], ['quanti', 'Formeln verändern (Quanti)', 'Qf', 45, 'Wie ändert sich eine Größe, wenn …'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
+  ['dreisatz', 'Dreisatz & Sachaufgaben', 'Ds', 50, 'Dosis, Infusion, Pumpen, Geschwindigkeit'], ['nat', 'Mathe im Natwiss-Teil', 'Nm', 60, 'Kurs-Aufgabentypen: Log, Skalierung, Volumen, Mittelwert, Wahrscheinlichkeit'], ['ap', 'Arithmetisches Problemlösen', 'Ap', 60, 'Prozent rückwärts, Anteile, Proportional, Kombinatorik'], ['quanti', 'Formeln verändern (Quanti)', 'Qf', 45, 'Wie ändert sich eine Größe, wenn …'], ['formeln', 'Formel-Karten', 'Fk', 15, 'Formeln aus der TMSnat-Formelsammlung']
 ].map(([id, name, sym, target, desc]) => ({ id, name, sym, target, desc, gen: RT[id] }));
 const dayStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
@@ -3874,5 +3971,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { RTW, fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
 }
