@@ -725,6 +725,13 @@ G.addWater = () => {
     const o = shuffle([...new Set([V0 * (F - 1), V0 * F, V0 * (b - a), V0 * 10, V0 * (F + 1), V0 * 100].map(x => fmt(x) + ' ' + u))].slice(0, 4)).concat([NONE]);
     return { type: 'mc', q: `Wie viel Wasser musst du ${Vtxt} Salzsäure mit pH ${a} hinzufügen, um pH ${b} zu erhalten?`, o, a: 4, sol: `Falle: Durch Verdünnen einer Säure kommt der pH-Wert der 7 nur beliebig nahe, wird aber nie basisch (das Wasser selbst liefert 10⁻⁷ mol/l H⁺). Also: keine der Zahlen.` };
   }
+  if (Math.random() < .35) {
+    // krumme pH-Schritte wie im Kurs: lg 2 ≈ 0,3, lg 4 ≈ 0,6, lg 5 ≈ 0,7
+    const [dd, F] = pick([[0.3, 2], [0.6, 4], [0.7, 5], [1.3, 20], [0.9, 8]]), stoff = pick(acid ? ['Salpetersäure-Lösung', 'Salzsäure', 'Bromwasserstoffsäure-Lösung'] : ['Natronlauge', 'Kalilauge']);
+    const a = acid ? pick([1, 1.4, 2, 2.3]) : pick([12, 12.6, 11.7]), b = +(acid ? a + dd : a - dd).toFixed(1);
+    return LV({ type: 'num', q: `Der pH-Wert von ${Vtxt} ${stoff} beträgt ${fmt(a)}. Wie viel Wasser muss in etwa hinzugegeben werden, um eine Lösung mit dem pH-Wert ${fmt(b)} zu erhalten?`, ans: V0 * (F - 1), unit: u, wrong: [V0 * F, V0, V0 * (F + 1), V0 * dd * 10, V0 * 10],
+      sol: `pH-Änderung ${fmt(dd)} → Verdünnungsfaktor 10${sup(fmt(dd))} ≈ ${F} (Merke: lg 2 ≈ 0,3, lg 4 ≈ 0,6, lg 5 ≈ 0,7, lg 8 ≈ 0,9). Endvolumen ${fmt(V0)} · ${F} = ${fmt(V0 * F)} ${u}, hinzufügen: ${fmt(V0 * (F - 1))} ${u}.` }, { lvl: 3 });
+  }
   const d = rnd(1, 3), a = acid ? rnd(1, 4 - (d > 2 ? 1 : 0)) : rnd(11, 13), b = acid ? a + d : a - d;
   if ((acid && b >= 7) || (!acid && b <= 7)) return G.addWater();
   const F = 10 ** d, ans = V0 * (F - 1);
@@ -1759,12 +1766,14 @@ G.colaBlood = () => {
 };
 G.aaPOH = () => {
   const A = pick([['Phenylalanin', 1.9, 9.1], ['Glycin', 2.3, 9.6], ['Alanin', 2.3, 9.7], ['Valin', 2.3, 9.6]]);
-  const hi = Math.random() < .6, k = pick([0, 0, 1, -1]), c1 = pick([2, 5, 10]), c2 = c1 * 10 ** k;
+  const hi = Math.random() < .6, k = (k0 => !hi && k0 === -2 ? 2 : k0)(pick([0, 0, 1, -1, 2, -2])), c1 = pick([2, 5, 10]), c2 = c1 * 10 ** k;
+  // Kurs-Falle: verschiedene Einheiten (dmol/l = 100 mmol/l)
+  const u2 = Math.abs(k) === 2 ? (k > 0 ? [`${fmt(c1)} mmol/l`, `${fmt(c1)} dmol/l`] : [`${fmt(c1)} dmol/l`, `${fmt(c1)} mmol/l`]) : null;
   const F = hi ? ['das Zwitterion (–NH₃⁺ und –COO⁻)', 'das Anion (–NH₂ und –COO⁻)', A[2]] : ['das Kation (–NH₃⁺ und –COOH)', 'das Zwitterion (–NH₃⁺ und –COO⁻)', A[1]];
   const pH = +(F[2] + k).toFixed(1), pOH = +(14 - pH).toFixed(1), ask = Math.random() < .6 ? 'pOH' : 'pH', r = ask === 'pOH' ? pOH : pH;
   const o = [r, ask === 'pOH' ? pH : pOH, hi ? A[1] : A[2], +(14 - (hi ? A[1] : A[2])).toFixed(1), +((A[1] + A[2]) / 2).toFixed(1), +(r + 1).toFixed(1), +(r - 1).toFixed(1)].map(x => fmt(x));
-  return LV(mc4(`In einer Lösung liegt ${A[0]} als ${F[0]} mit ${fmt(c1)} mmol/l und als ${F[1]} mit ${fmt(c2)} mmol/l vor. pKs₁ = ${fmt(A[1])} (Carboxygruppe), pKs₂ = ${fmt(A[2])} (Aminogruppe). Welchen ${ask}-Wert hat die Lösung?`, fmt(r), o,
-    `Beide Formen unterscheiden sich um ein H⁺, an der ${hi ? 'Aminogruppe → pKs₂' : 'Carboxygruppe → pKs₁'} = ${fmt(F[2])}. Das ist ein Puffer: pH = ${fmt(F[2])} + lg(${fmt(c2)}/${fmt(c1)}) = ${fmt(pH)}.${ask === 'pOH' ? ` pOH = 14 − ${fmt(pH)} = ${fmt(pOH)}.` : ''} Falle: den isoelektrischen Punkt (${fmt((A[1] + A[2]) / 2)}) nehmen, der gilt nur, wenn fast alles als Zwitterion vorliegt.`), { lvl: 3 });
+  return LV(mc4(`In einer Lösung liegt ${A[0]} als ${F[0]} mit ${u2 ? u2[0] : fmt(c1) + ' mmol/l'} und als ${F[1]} mit ${u2 ? u2[1] : fmt(c2) + ' mmol/l'} vor. pKs₁ = ${fmt(A[1])} (Carboxygruppe), pKs₂ = ${fmt(A[2])} (Aminogruppe). Welchen ${ask}-Wert hat die Lösung?`, fmt(r), o,
+    `Beide Formen unterscheiden sich um ein H⁺, an der ${hi ? 'Aminogruppe → pKs₂' : 'Carboxygruppe → pKs₁'} = ${fmt(F[2])}. Das ist ein Puffer: pH = ${fmt(F[2])} + lg(${u2 ? (k > 0 ? '100' : '1/100') + ' (1 dmol/l = 100 mmol/l!)' : fmt(c2) + '/' + fmt(c1)}) = ${fmt(pH)}.${ask === 'pOH' ? ` pOH = 14 − ${fmt(pH)} = ${fmt(pOH)}.` : ''} Falle: den isoelektrischen Punkt (${fmt((A[1] + A[2]) / 2)}) nehmen, der gilt nur, wenn fast alles als Zwitterion vorliegt.`), { lvl: 3 });
 };
 G.saponBack = () => {
   let cK, VK, cH, VH, nK, nH, nT;
