@@ -3813,7 +3813,18 @@ function route() {
   if (h === 'start') home(); else chapter(h);
   const back = $('#backbtn'); if (back) back.hidden = h === 'start';
   if (h !== 'start') { const b = document.createElement('div'); b.className = 'backrow'; b.innerHTML = '<button class="btn p" type="button" data-nav="start">← Zurück zum Hauptmenü</button>'; view.appendChild(b); }
+  chNext(h);
   window.scrollTo(0, 0);
+}
+// Vor/Weiter zwischen den Themen eines Fachs (ohne Umweg übers Hauptmenü)
+function chNext(h) {
+  document.getElementById('chnext')?.remove();
+  const list = [CHAPTERS, PCHAPTERS, BCHAPTERS, MCHAPTERS].map(L => L.filter(c => !c.soon && c.id !== 'baukasten')).find(L => L.some(c => c.id === h));
+  if (!list || list.length < 2) return;
+  const i = list.findIndex(c => c.id === h), nx = list[(i + 1) % list.length], pv = list[(i - 1 + list.length) % list.length];
+  const f = document.createElement('div'); f.id = 'chnext';
+  f.innerHTML = `<button type="button" class="chp" data-nav="${pv.id}" aria-label="Vorheriges Thema: ${pv.name}">←</button><button type="button" class="chn" data-nav="${nx.id}"><small>Nächstes Thema</small><b>${nx.name} →</b></button>`;
+  document.body.appendChild(f);
 }
 // Navigation bleibt komplett in der Seite (kein Seitenwechsel, kein Zurück-Wischen nötig)
 function go(h) { curPage = h || 'start'; try { history.replaceState(null, '', '#' + curPage); } catch (e) { } route(); }
