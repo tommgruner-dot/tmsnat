@@ -563,3 +563,64 @@ window.BQUIZ['b-sinne'].push(
   { q: 'Ein Zug fährt 20 Minuten mit konstant 200 km/h geradeaus und ohne Erschütterungen. Was registriert das Gleichgewichtsorgan in dieser Zeit?', o: ['Keine Bewegung', 'Eine Linearbewegung über die Maculaorgane', 'Eine Drehung über die Bogengänge', 'Eine dauerhafte Reizung aller Haarzellen', 'Nur die Geschwindigkeit, nicht die Richtung'], a: 0, e: 'Nur Beschleunigungen werden wahrgenommen, also Anfahren und Bremsen.' },
   { q: 'Warum schwingt das Mittelohr den Schall nicht nur weiter, sondern verstärkt ihn?', o: ['Die Cochlea ist mit Flüssigkeit gefüllt, die mehr Kraft zum Schwingen braucht', 'Der Hörnerv braucht ein stärkeres Signal', 'Das Trommelfell dämpft den Schall', 'Die Paukenhöhle ist mit Flüssigkeit gefüllt', 'Die Ohrmuschel schwächt den Schall ab'], a: 0, e: 'Luft → Flüssigkeit: Dafür braucht es mehr Kraft, die Gehörknöchelchen übertragen auf das kleine ovale Fenster.' }
 );
+
+// ===== Tag 6 (23.12.): Klassische Genetik, Teil 1 (Mendel, intermediär, kodominant) =====
+window.BCHAPTERS.find(c => c.id === 'b-genetik').soon = 0;
+window.THEORY['b-genetik'] = [
+  ['Grundbegriffe', `<p>Mendels Regeln gelten für <b>diploide</b> Lebewesen mit geschlechtlicher Fortpflanzung über haploide Keimzellen und nur für <b>monogene</b> Merkmale (ein Gen bestimmt das Merkmal). Größe oder Hautfarbe sind <b>polygen</b>: Da gelten die Regeln nicht.</p>
+    <ul><li><b>Allele</b> = Varianten desselben Gens. Von jedem Gen hat man 2 Allele, eins vom Vater, eins von der Mutter.</li>
+    <li><b>homozygot</b> (reinerbig): beide Allele gleich (AA oder aa). <b>heterozygot</b> (mischerbig): verschieden (Aa).</li>
+    <li><b>Genotyp</b> = Allelkombination (AA, Aa, aa). <b>Phänotyp</b> = was man sieht (rot, weiß).</li>
+    <li><b>dominant</b> setzt sich durch (großer Buchstabe), <b>rezessiv</b> zeigt sich nur homozygot (kleiner Buchstabe).</li>
+    <li>P-Generation = Eltern (Parental), F1, F2 = 1. und 2. Tochtergeneration (Filial).</li>
+    <li>Jede Keimzelle bekommt pro Gen <b>nur ein</b> Allel.</li></ul>`],
+  ['1. Regel: Uniformität', `<p>Kreuzt man zwei <b>reinerbige</b> Eltern, die sich in einem Merkmal unterscheiden (AA × aa), sind <b>alle F1-Nachkommen gleich</b>: genotypisch alle Aa, phänotypisch alle dominant (beim intermediären Erbgang alle die Mischform).</p>
+    <p class="muted">Wichtig: Uniform heißt „alle gleich“, nicht „wie ein Elternteil“.</p>`],
+  ['2. Regel: Spaltung', `<p>Kreuzt man zwei <b>Heterozygote</b> (Aa × Aa, also F1 × F1), spaltet die F2 auf:</p>
+    <table class="tbl"><tr><th></th><th>A</th><th>a</th></tr><tr><th>A</th><td>AA</td><td>Aa</td></tr><tr><th>a</th><td>Aa</td><td>aa</td></tr></table>
+    <ul><li><b>Genotypen immer 1 : 2 : 1</b> (AA : Aa : aa).</li>
+    <li><b>Phänotypen</b> hängen vom Erbgang ab: dominant-rezessiv <b>3 : 1</b>, intermediär oder kodominant <b>1 : 2 : 1</b>.</li>
+    <li>Das rezessive Merkmal der P-Generation taucht in der F2 wieder auf (bei aa).</li>
+    <li>Die Zahlen sind Durchschnittswerte bei vielen Nachkommen. Jedes Kind ist ein neuer Münzwurf.</li></ul>
+    <p><b>Rückkreuzung (Testkreuzung):</b> Aa × aa → 1 : 1. So findet man heraus, ob ein dominant aussehendes Tier AA oder Aa ist.</p>`],
+  ['3. Regel: Unabhängigkeit (dihybrid)', `<p>Zwei Merkmale auf <b>verschiedenen Chromosomen</b> werden unabhängig vererbt (zufällige Verteilung in der Meiose). Dadurch entstehen in der F2 auch <b>neue Kombinationen</b>, die es bei den Eltern nicht gab.</p>
+    <ul><li>P: AABB × aabb (oder AAbb × aaBB, egal) → F1 alle AaBb, uniform.</li>
+    <li>F1 bildet 4 Keimzelltypen: AB, Ab, aB, ab → 4 × 4 = 16 Kästchen.</li>
+    <li>F2 Phänotypen <b>9 : 3 : 3 : 1</b> = dominant/dominant : dominant/rezessiv : rezessiv/dominant : rezessiv/rezessiv.</li></ul>
+    <p><b>Rechentrick:</b> Merkmale einzeln rechnen und <b>multiplizieren</b>. Aa × Aa → dominant 3/4, rezessiv 1/4. „Dominant und rezessiv“ = 3/4 · 1/4 = 3/16 = 18,75 %. Beide rezessiv = 1/16 = 6,25 %. Beide dominant = 9/16 = 56,25 %.</p>`],
+  ['Intermediär und kodominant', `<ul><li><b>Intermediär</b> (unvollständig dominant): Heterozygote zeigen eine <b>Mischform</b> (rot × weiß → rosa). F1 uniform rosa, F2 rot : rosa : weiß = <b>1 : 2 : 1</b>.</li>
+    <li><b>Kodominant</b>: Beide Allele zeigen sich <b>nebeneinander in Reinform</b> (runde UND eckige Stacheln, keine Mischform). F2 ebenfalls <b>1 : 2 : 1</b>.</li>
+    <li>Wichtigstes Beispiel: <b>Blutgruppen</b>. A und B sind kodominant (AB), A und B sind dominant über 0.</li></ul>
+    <p><b>Erkennen:</b> F2 im Verhältnis 1 : 2 : 1 bei den Phänotypen → nicht dominant-rezessiv, sondern intermediär oder kodominant. Zeigen Nachkommen beide Elternvarianten gleichzeitig → kodominant.</p>`],
+  ['Penetranz', `<p><b>Penetranz</b> = Anteil der Träger eines Genotyps, die das Merkmal auch wirklich zeigen. Rechnung: Wahrscheinlichkeit für den Genotyp × Penetranz.</p>
+    <p>Beispiel: dominant, Penetranz 80 %, beide Eltern Aa → Genotyp mit A: 3/4 → zeigen es: 3/4 · 0,8 = 60 %.</p>`],
+  ['Kommt noch', `<p>Erbgänge beim Menschen und Stammbäume, X-chromosomal und mitochondrial, Blutgruppen-Vererbung, Hardy-Weinberg und genetische Beratung: Das baue ich ein, sobald du diese Textbook-Teile gelernt hast. Die passenden Kursaufgaben habe ich schon gelesen.</p>`]
+];
+window.BCARDS['b-genetik'] = [
+  ['Für welche Merkmale gelten die Mendelschen Regeln?', 'Monogene Merkmale bei diploiden, sich geschlechtlich fortpflanzenden Lebewesen'],
+  ['Allel?', 'Variante eines Gens; man hat je Gen 2 (eins von jedem Elternteil)'],
+  ['homozygot / heterozygot?', 'reinerbig (AA, aa) / mischerbig (Aa)'],
+  ['Genotyp vs. Phänotyp?', 'Allelkombination vs. sichtbares Merkmal'],
+  ['1. Mendelsche Regel?', 'Uniformität: reinerbig × reinerbig (verschieden) → F1 alle gleich (Aa)'],
+  ['2. Mendelsche Regel?', 'Spaltung: Aa × Aa → Genotypen 1:2:1; Phänotypen 3:1 (dominant-rezessiv) bzw. 1:2:1 (intermediär/kodominant)'],
+  ['3. Mendelsche Regel?', 'Unabhängigkeit: Gene auf verschiedenen Chromosomen werden unabhängig vererbt → F2 9:3:3:1, neue Kombinationen'],
+  ['Keimzelltypen von AaBb?', '4: AB, Ab, aB, ab'],
+  ['AaBb × AaBb: Anteil dominant/rezessiv (z. B. A_bb)?', '3/4 · 1/4 = 3/16 = 18,75 %'],
+  ['Rückkreuzung Aa × aa?', '1 : 1 (Testkreuzung: verrät, ob AA oder Aa)'],
+  ['Intermediär?', 'Heterozygote zeigen Mischform (rot × weiß → rosa); F2 1:2:1'],
+  ['Kodominant?', 'Beide Allele zeigen sich in Reinform nebeneinander (Blutgruppe AB); F2 1:2:1'],
+  ['Phänotypen F2 1:2:1 bedeutet …', 'nicht dominant-rezessiv, sondern intermediär oder kodominant'],
+  ['Penetranz?', 'Anteil der Genotyp-Träger, die das Merkmal zeigen; Wahrscheinlichkeit = Genotyp-W. × Penetranz']
+];
+window.BQUIZ['b-genetik'] = [
+  { q: 'Zwei reinerbige Pflanzen werden gekreuzt. In der F2 zeigen sich die Phänotypen im Verhältnis 1 : 2 : 1. Welcher Erbgang kommt am ehesten in Frage?', o: ['Kodominant oder intermediär', 'Dominant-rezessiv', 'Nur rezessiv', 'Mitochondrial', 'Keine der genannten Antworten'], a: 0, e: 'Dominant-rezessiv gäbe 3 : 1. Nur wenn Heterozygote anders aussehen als beide Homozygoten (Mischform oder beide Varianten), sieht man 1 : 2 : 1.' },
+  { q: 'Zwei reinerbige Hunde, einer mit langem, einer mit kurzem Fell, werden gekreuzt. Kurz ist rezessiv. Wie verteilen sich die Phänotypen in der F2?', o: ['lang : kurz = 3 : 1', 'lang : kurz = 1 : 3', 'lang : mittel : kurz = 1 : 2 : 1', 'alle lang', 'lang : kurz = 1 : 1'], a: 0, e: 'F1 alle Ll (lang). F1 × F1 → LL, Ll, Ll, ll → 3 lang : 1 kurz.' },
+  { q: 'Bei einer Pflanze ist die Blütenfarbe gelb rezessiv gegenüber violett. Zwei reinerbige Pflanzen (gelb × violett) werden gekreuzt, dann die F1 untereinander. Wie lautet das Verhältnis gelb : violett in der F2?', o: ['1 : 3', '3 : 1', '1 : 2 : 1', '0 : 4', '1 : 1'], a: 0, e: 'Achtung auf die Reihenfolge in der Frage: gelb (rezessiv) ist 1 Teil, violett 3 Teile.' },
+  { q: 'Zwei reinerbige Individuen werden gekreuzt. Alle Nachkommen zeigen beide Varianten der Eltern nebeneinander, ohne Mischform. Welcher Erbgang liegt vor?', o: ['Kodominant', 'Intermediär', 'Dominant-rezessiv', 'Polygen', 'Mitochondrial'], a: 0, e: 'Beide Allele in Reinform nebeneinander = kodominant (wie Blutgruppe AB). Mischform wäre intermediär.' },
+  { q: 'Bei einer Blume vererbt sich die Farbe intermediär (rot × weiß → rosa). Zwei rosa Pflanzen werden gekreuzt. Welcher Anteil der Nachkommen blüht rosa?', o: ['50 %', '25 %', '75 %', '100 %', '0 %'], a: 0, e: 'Rr × Rr → RR : Rr : rr = 1 : 2 : 1; rosa = Rr = 2/4.' },
+  { q: 'Glattes Haar (h) ist rezessiv gegenüber lockigem (H). Zwei Tiere haben Nachkommen mit glattem und mit lockigem Haar. Was kann auf die Eltern zutreffen?', o: ['Beide sind lockig', 'Beide sind reinerbig lockig', 'Einer ist reinerbig glatt, einer reinerbig lockig', 'Die Eltern vererben intermediär', 'Keine der Antwortmöglichkeiten ist richtig'], a: 0, e: 'Hh × Hh gibt lockige und glatte Nachkommen. Reinerbig × reinerbig wäre uniform. (Auch Hh × hh wäre möglich, steht aber nicht zur Wahl.)' },
+  { q: 'Reinerbige gelbe, runde Erbsen werden mit reinerbigen grünen, kantigen gekreuzt (gelb und rund dominant, unabhängig vererbt). Wie sieht die F1 aus?', o: ['Alle gelb und rund', '9 : 3 : 3 : 1', 'Gelb-rund : grün-kantig = 1 : 1', '3 : 1', 'Alle grün und kantig'], a: 0, e: 'Uniformitätsregel: F1 alle GgRr → alle zeigen die dominanten Merkmale. 9 : 3 : 3 : 1 erst in der F2.', alt: 1 },
+  { q: 'Zwei Mäuse, beide heterozygot für Fellfarbe (grau dominant über weiß) und Schwanzlänge (lang dominant über kurz), Gene auf verschiedenen Chromosomen. Welcher Anteil der Nachkommen ist grau mit kurzem Schwanz?', o: ['18,75 %', '56,25 %', '6,25 %', '25 %', '37,5 %'], a: 0, e: 'grau 3/4 · kurz 1/4 = 3/16 = 18,75 %.', alt: 1 },
+  { q: 'Ein dominantes Allel hat eine Penetranz von 80 %. Beide Eltern sind heterozygot. Wie groß ist die Wahrscheinlichkeit, dass ein Kind das Merkmal zeigt?', o: ['60 %', '75 %', '80 %', '40 %', '20 %'], a: 0, e: 'Mindestens ein A: 3/4. Davon zeigen es 80 %: 0,75 · 0,8 = 0,6.' },
+  { q: 'Welche Aussage zur F2-Generation nach Mendel ist falsch?', o: ['Die Genotypen spalten bei dominant-rezessivem Erbgang 3 : 1 auf', 'Das rezessive Merkmal der P-Generation taucht wieder auf', 'Die Genotypen spalten 1 : 2 : 1 auf', 'Die Verhältnisse gelten nur im Durchschnitt vieler Nachkommen', 'Die F2 entsteht aus F1 × F1'], a: 0, e: 'Genotypen sind immer 1 : 2 : 1. 3 : 1 gilt für die Phänotypen.' }
+];
