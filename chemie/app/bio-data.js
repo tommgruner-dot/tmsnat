@@ -624,3 +624,121 @@ window.BQUIZ['b-genetik'] = [
   { q: 'Ein dominantes Allel hat eine Penetranz von 80 %. Beide Eltern sind heterozygot. Wie groß ist die Wahrscheinlichkeit, dass ein Kind das Merkmal zeigt?', o: ['60 %', '75 %', '80 %', '40 %', '20 %'], a: 0, e: 'Mindestens ein A: 3/4. Davon zeigen es 80 %: 0,75 · 0,8 = 0,6.' },
   { q: 'Welche Aussage zur F2-Generation nach Mendel ist falsch?', o: ['Die Genotypen spalten bei dominant-rezessivem Erbgang 3 : 1 auf', 'Das rezessive Merkmal der P-Generation taucht wieder auf', 'Die Genotypen spalten 1 : 2 : 1 auf', 'Die Verhältnisse gelten nur im Durchschnitt vieler Nachkommen', 'Die F2 entsteht aus F1 × F1'], a: 0, e: 'Genotypen sind immer 1 : 2 : 1. 3 : 1 gilt für die Phänotypen.' }
 ];
+
+// ===== Tag 7 (24.12.): Klassische Genetik, Teil 2 (Erbgänge, Stammbäume, Blutgruppen, Rhesus, Hardy-Weinberg) =====
+(() => {
+  const T = window.THEORY['b-genetik'], i = T.findIndex(s => s[0] === 'Kommt noch');
+  const NEW = [
+    ['Erbgänge beim Menschen: Überblick', `<p>44 <b>Autosomen</b> (22 Paare) + 2 <b>Gonosomen</b> (XX oder XY). Autosomale Erbgänge folgen Mendel, das Geschlecht spielt keine Rolle. Daneben gibt es <b>gonosomale</b> (in Aufgaben fast immer X) und <b>mitochondriale</b> Erbgänge.</p>
+      <table class="tbl"><tr><th>Erbgang</th><th>Im Stammbaum</th></tr>
+      <tr><td>autosomal-dominant</td><td>in jeder Generation, jede kranke Person hat einen kranken Elternteil, beide Geschlechter, Vater → Sohn möglich</td></tr>
+      <tr><td>autosomal-rezessiv</td><td>überspringt Generationen: krankes Kind mit gesunden Eltern, beide Geschlechter, eher wenige Kranke</td></tr>
+      <tr><td>X-chromosomal-rezessiv</td><td>fast nur Männer, gesunde Eltern (Mutter Konduktorin), nie Vater → Sohn</td></tr>
+      <tr><td>mitochondrial</td><td>kranke Mutter → (fast) alle Kinder, unterschiedlich stark; kranker Vater → kein Kind</td></tr></table>
+      <p class="muted">Genotypen stehen im Stammbaum nie. Man sieht nur gesund oder krank und nimmt den <b>wahrscheinlichsten</b> Erbgang („am ehesten“).</p>`],
+    ['Autosomal-dominant', `<ul><li>Schon <b>heterozygot krank</b> (Aa). Meist ein defektes Protein, bei dem ein Allel für den Funktionsverlust reicht.</li>
+      <li>Aa × aa → <b>50 %</b> krank. Aa × Aa → <b>75 %</b>. AA × aa → <b>100 %</b> (Uniformität).</li>
+      <li>Ob Vater oder Mutter krank ist, ist egal.</li>
+      <li>Erkennen: Jede kranke Person hat einen kranken Elternteil; zwei gesunde Eltern haben nie ein krankes Kind; Krankheit in jeder Generation; keine auffällige Häufung bei einem Geschlecht.</li></ul>`],
+    ['Autosomal-rezessiv', `<ul><li>Nur <b>aa</b> ist krank. Aa ist gesund, aber <b>Anlageträger</b> (Konduktor).</li>
+      <li>Aa × Aa → Genotypen 1 : 2 : 1, <b>25 %</b> krank. Ein <b>gesundes</b> Kind davon ist zu <b>2/3</b> Anlageträger.</li>
+      <li>aa × AA → alle Aa: keiner krank, alle Anlageträger. aa × Aa → 50 % krank.</li>
+      <li>Erkennen: Krankes Kind bei gesunden Eltern (Generation übersprungen). Beide Eltern müssen dann Anlageträger sein.</li>
+      <li><b>Blutsverwandtschaft</b> (z. B. Cousin und Cousine) erhöht das Risiko: Ein gemeinsamer Vorfahre reicht als Quelle des Allels.</li></ul>`],
+    ['X-chromosomal', `<p><b>Rezessiv:</b> Frauen nur bei XᵃXᵃ krank, XᴬXᵃ = Konduktorin. Männer haben nur ein X: Xᵃ Y ist immer krank, das Y gleicht nichts aus.</p>
+      <ul><li>Konduktorin × gesunder Mann → Söhne <b>50 %</b> krank, Töchter 50 % Konduktorin, keine Tochter krank.</li>
+      <li>Kranker Mann × gesunde Frau → <b>alle Töchter Konduktorinnen</b>, kein Sohn krank (Söhne bekommen sein Y).</li>
+      <li>Kein Vater-Sohn-Weg! Erkennen: fast nur Männer, Brüder Kranker oft gesund, viele Personen nötig.</li>
+      <li>Beispiele: Hämophilie, <b>Rot-Grün-Sehschwäche</b> (ca. 9 % der Männer, 0,8 % der Frauen: Männer q, Frauen q²).</li></ul>
+      <p><b>Dominant:</b> kranker Vater → alle Töchter krank, alle Söhne gesund. Kranke (heterozygote) Mutter → je 50 % Söhne und Töchter. Spielt in Stammbaum-Aufgaben kaum eine Rolle.</p>`],
+    ['Mitochondrial', `<ul><li>Mitochondrien kommen fast nur aus der <b>Eizelle</b> → <b>maternale</b> Vererbung, nicht nach Mendel.</li>
+      <li>Kranke Mutter → meist alle Kinder betroffen, kranker Vater → kein Kind.</li>
+      <li>Nie sind alle Mitochondrien defekt. Wie viele defekte in welche Eizelle und welches Gewebe kommen, ist Zufall → <b>unvollständige Penetranz</b>, <b>variable Expressivität</b>.</li>
+      <li>Betroffen sind energiehungrige Zellen: Muskeln und Nerven (z. B. hängendes Augenlid als kleines Zeichen).</li></ul>`],
+    ['Penetranz und Expressivität', `<ul><li><b>Penetranz</b> = wie wahrscheinlich ein krankmachender Genotyp auch krank macht. Penetranz 0,8 → 80 % der Träger sind krank. Steht nichts dabei: vollständige Penetranz annehmen. Rechnung: Wahrscheinlichkeit für den Genotyp × Penetranz (dominant, 80 %, Aa × Aa: 3/4 · 0,8 = 60 %).</li>
+      <li><b>Expressivität</b> = wie stark die Krankheit ausgeprägt ist. Unterschiedlich stark = <b>variable Expressivität</b>.</li></ul>`],
+    ['Blutgruppen AB0', `<ul><li>Erythrozyten tragen Antigene (Zuckerreste): A, B, beide (AB) oder keine (0).</li>
+      <li>Man bildet <b>Antikörper gegen die Antigene, die man nicht hat</b>: A → Anti-B, B → Anti-A, 0 → Anti-A und Anti-B, AB → keine. Gegen 0 gibt es keine Antikörper.</li>
+      <li>Genetik: 3 Allele (<b>multiple Allelie</b>). A und B dominant über 0, zueinander <b>kodominant</b>. A = AA oder A0, B = BB oder B0, AB sicher heterozygot, 0 sicher 00.</li>
+      <li>Hat ein Elternteil AB, kann das Kind nie 0 haben. Hat ein Kind 0, haben beide Eltern ein 0-Allel.</li></ul>`],
+    ['Blutspende', `<p><b>Erythrozyten</b> (der Normalfall): Auf den Spender-Erys darf kein Antigen sein, gegen das der Empfänger Antikörper hat.</p>
+      <ul><li>0 = <b>Universalspender</b>, kann aber nur 0 empfangen. AB = <b>Universalempfänger</b>, spendet nur an AB.</li>
+      <li>A bekommt A und 0. B bekommt B und 0.</li></ul>
+      <p><b>Plasma</b> (enthält die Antikörper): genau umgekehrt. AB-Plasma passt für alle, 0-Plasma nur für 0. A bekommt Plasma von A und AB.</p>
+      <p class="muted">Nicht auswendig lernen, sondern fragen: Wessen Antikörper treffen auf wessen Antigene?</p>`],
+    ['Rhesusfaktor', `<ul><li>Unabhängig vom AB0-System vererbt. <b>D</b> (Rhesus-positiv) ist dominant: Rh+ = DD oder Dd, Rh− = dd.</li>
+      <li>Antikörper gegen D bildet man erst nach Kontakt (z. B. bei der ersten Geburt). Sie sind, anders als AB0-Antikörper, <b>plazentagängig</b>.</li>
+      <li>Gefahr: <b>Mutter Rh−, Kind Rh+</b>, meist erst beim zweiten Rh+-Kind. Das geht nur, wenn der <b>Vater Rh+</b> ist.</li>
+      <li><b>Anti-D-Prophylaxe</b>: künstliche Antikörper Ende der Schwangerschaft und nach der Geburt fangen kindliche Rh+-Erys weg, bevor die Mutter selbst Antikörper bildet.</li></ul>`],
+    ['Wahrscheinlichkeiten und Beratung', `<ul><li>Jedes Kind ist ein neuer Münzwurf. Frühere Kinder ändern das Risiko nicht.</li>
+      <li>Mehrere Kinder: multiplizieren (beide krank bei Aa × Aa: 1/4 · 1/4 = 1/16).</li>
+      <li>Gesund mit krankem <b>Geschwister</b> (Eltern gesund): Anlageträger zu <b>2/3</b>. Gesund mit krankem <b>Elternteil</b> (aa): sicher Anlageträger.</li>
+      <li>Ein Anlageträger gibt das Allel zu 1/2 weiter, ein Kranker (aa) sicher.</li>
+      <li>Rezept: P(Partner 1 Träger) · P(Partner 2 Träger) · 1/4.</li>
+      <li>Spät ausbrechend dominant (Chorea Huntington): Elternteil krank → Person 1/2 → deren Kind 1/4.</li></ul>`],
+    ['Häufigkeiten in der Bevölkerung', `<ul><li>Jeder 50. ist Anlageträger → Krankheit: 1/50 · 1/50 · 1/4 = <b>1 : 10.000</b>.</li>
+      <li>Umgekehrt: Krankheit 1 : 40.000 → Wurzel ziehen: 1/200 = q → Anlageträger ≈ 2q = <b>1 : 100</b>.</li>
+      <li>Schnellregel: Häufigkeit 1 : k² → Anlageträger ≈ 1 : k/2.</li>
+      <li>Kranker × gesunde Person aus der Bevölkerung: Kind ≈ 2q · 1/2 = q = 1 : k.</li></ul>`],
+    ['Hardy-Weinberg', `<p>Allelhäufigkeiten p (meist gesund/dominant) und q (krank/rezessiv): <b>p + q = 1</b> und <b>p² + 2pq + q² = 1</b> (AA, Aa, aa).</p>
+      <ul><li>Allele zählen: 9 AA, 12 Aa, 4 aa → 50 Allele, A = 18 + 12 = 30 → p = 0,6.</li>
+      <li>Vom Phänotyp aus: Sicher kennt man nur die Rezessiven (q²). 200 Schafe, 18 schwarz (rezessiv): q² = 0,09 → q = 0,3, p = 0,7 → 98 AA, 84 Aa.</li>
+      <li>Falle: Der Anteil der Dominanten ist nicht p, sondern p² + 2pq = 1 − q².</li>
+      <li>Zwei Merkmale auf verschiedenen Chromosomen: Phänotyp-Anteile einzeln berechnen und multiplizieren.</li></ul>
+      <p><b>Voraussetzungen</b> (sonst kein Gleichgewicht): zufällige Paarung, große Population, keine (bzw. kaum) Mutationen, keine Selektion (alle gleich fruchtbar), keine starke Zu- oder Abwanderung, diploid mit 2 Allelen.</p>`]
+  ];
+  T.splice(i, 1, ...NEW);
+  const op = T.findIndex(s => s[0] === 'Penetranz'); if (op >= 0) T.splice(op, 1);
+  window.BCARDS['b-genetik'].push(
+    ['Autosomen / Gonosomen beim Menschen?', '44 Autosomen (22 Paare) + 2 Gonosomen (XX/XY)'],
+    ['Autosomal-dominant im Stammbaum?', 'Jede Generation; jede kranke Person hat kranken Elternteil; beide Geschlechter; Vater → Sohn möglich'],
+    ['Autosomal-rezessiv im Stammbaum?', 'Überspringt Generationen: krankes Kind gesunder Eltern; beide Geschlechter'],
+    ['X-chromosomal-rezessiv im Stammbaum?', 'Fast nur Männer, gesunde Eltern (Mutter Konduktorin), nie Vater → Sohn'],
+    ['Mitochondrial im Stammbaum?', 'Kranke Mutter → (fast) alle Kinder, verschieden stark; kranker Vater → kein Kind'],
+    ['Aa × Aa (autosomal-dominant)?', '75 % krank'],
+    ['Gesundes Kind zweier Anlageträger: Anlageträger?', '2/3'],
+    ['Konduktorin × gesunder Mann?', 'Söhne 50 % krank, Töchter 50 % Konduktorin, keine Tochter krank'],
+    ['Kranker Mann (X-rez.) × gesunde Frau?', 'Alle Töchter Konduktorinnen, alle Söhne gesund'],
+    ['Warum Rot-Grün-Schwäche 9 % Männer, 0,8 % Frauen?', 'X-chromosomal-rezessiv: Männer q, Frauen q² (0,09² ≈ 0,008)'],
+    ['Penetranz vs. Expressivität?', 'Ob die Krankheit auftritt (Anteil) vs. wie stark sie ausgeprägt ist'],
+    ['Antikörper bei Blutgruppe A, B, AB, 0?', 'A: Anti-B; B: Anti-A; AB: keine; 0: Anti-A + Anti-B'],
+    ['Universalspender / Universalempfänger (Erythrozyten)?', '0 / AB (beim Plasma umgekehrt)'],
+    ['Blutgruppe sicher heterozygot / sicher homozygot?', 'AB / 0'],
+    ['Wann wird der Rhesusfaktor gefährlich?', 'Mutter Rh−, Kind Rh+ (Vater Rh+), meist ab dem 2. Kind; Anti-D-Prophylaxe'],
+    ['Häufigkeit 1 : k² (rezessiv) → Anlageträger?', '≈ 1 : k/2 (2q); z. B. 1 : 40.000 → 1 : 100'],
+    ['Jeder 50. Anlageträger → Krankheit?', '1/50 · 1/50 · 1/4 = 1 : 10.000'],
+    ['Hardy-Weinberg-Formel?', 'p² + 2pq + q² = 1 (AA, Aa, aa), p + q = 1'],
+    ['HW vom Phänotyp aus rechnen?', 'Nur die Rezessiven sind sicher: Anteil = q² → q = Wurzel'],
+    ['Voraussetzungen Hardy-Weinberg?', 'Zufällige Paarung, große Population, keine Mutation/Selektion/Migration, diploid, 2 Allele'],
+    ['Risiko-Rezept genetische Beratung?', 'P(Träger 1) · P(Träger 2) · 1/4; Geschwister krank → 2/3, Elternteil krank → 1']
+  );
+  const Q = window.BQUIZ['b-genetik']; window.BQ_GEN2 = Q.length;
+  Q.push(
+    { q: 'Welche Gene erbt ein Mensch fast ausschließlich von der Mutter?', o: ['Mitochondriale Gene', 'Gene des X-Chromosoms', 'Autosomale Gene', 'Gene für die Geschlechtsmerkmale', 'Gene auf Chromosom 1 bis 22'], a: 0, e: 'Mitochondrien kommen aus der Eizelle. X-Chromosomen kann auch der Vater weitergeben (an Töchter).' },
+    { q: 'Welche Gene kann ein Vater in der Regel nicht an seine Kinder weitergeben?', o: ['Mitochondriale Gene', 'X-chromosomale Gene', 'Y-chromosomale Gene', 'Autosomale Gene', 'Gene für die Haarfarbe'], a: 0, e: 'Das Spermium bringt praktisch keine Mitochondrien in die Eizelle. X geht an Töchter, Y an Söhne.' },
+    { q: 'Ein Elternteil ist heterozygot an einer autosomal-dominanten Krankheit erkrankt, der andere gesund. Von 4 Kindern sind 3 erkrankt (Söhne und Töchter). Wie groß ist das Risiko für ein 5. Kind?', o: ['50 %', '75 %', '25 %', '100 %', '50 % bei Jungen, 100 % bei Mädchen'], a: 0, e: 'Jedes Kind ist unabhängig: Aa × aa → 1/2. Die bisherigen Kinder ändern nichts.' },
+    { q: 'Ein Partner hat eine autosomal-rezessive Krankheit, der andere trägt das Allel nicht. Wie wahrscheinlich erkranken zwei geplante Kinder beide?', o: ['0 %', '25 %', '12,5 %', '50 %', '100 %'], a: 0, e: 'aa × AA → alle Aa: gesund, aber Anlageträger.' },
+    { q: 'Beide Partner haben dieselbe seltene autosomal-dominante Krankheit. Wie wahrscheinlich ist ein Kind krank?', o: ['75 %', '50 %', '100 %', '25 %', '95 %'], a: 0, e: 'Bei seltenen dominanten Krankheiten sind Kranke fast immer heterozygot: Aa × Aa → 3/4.' },
+    { q: 'Welche Zuordnung von Erbgang, Eltern und Risiko für ein Kind ist falsch?', o: ['X-chromosomal-rezessiv, Mutter krank, Vater gesund: 50 % der Söhne krank', 'Autosomal-rezessiv, beide Eltern heterozygot: 25 %', 'Autosomal-dominant, beide Eltern heterozygot: 75 %', 'Autosomal-dominant, ein Elternteil heterozygot krank: 50 %', 'X-chromosomal-rezessiv, Mutter Konduktorin, Vater gesund: 50 % der Söhne krank'], a: 0, e: 'Kranke Mutter (XᵃXᵃ) gibt jedem Sohn ein krankes X → 100 % der Söhne krank.' },
+    { q: 'Bei welcher Blutgruppe liegen die Allele sicher heterozygot vor?', o: ['AB', 'A', 'B', '0', 'Keine der genannten Antworten'], a: 0, e: 'AB nur als AB. A = AA oder A0, B = BB oder B0, 0 = 00.' },
+    { q: 'Das Blutplasma eines Spenders mit Blutgruppe 0 verklumpt bei Empfängern mit welcher Blutgruppe?', o: ['A, B und AB', 'Bei keiner', 'Nur AB', 'A und B', 'A, B, AB und 0'], a: 0, e: '0-Plasma enthält Anti-A und Anti-B. Es greift alle Erys mit A- oder B-Antigen an.' },
+    { q: 'Von welchen Blutgruppen darf ein Patient mit Blutgruppe A Blutplasma bekommen?', o: ['Von A und AB', 'Von A und 0', 'Nur von A', 'Nur von 0', 'Von allen'], a: 0, e: 'Plasma bringt Antikörper mit. A-Plasma (Anti-B) und AB-Plasma (keine) schaden A-Erys nicht. 0-Plasma hat Anti-A.' },
+    { q: 'Eine Frau hat Blutgruppe A und ist Rhesus-negativ, ihr Kind hat AB und ist Rhesus-positiv. Rhesus-positiv ist dominant und unabhängig von AB0. Wer kann der Vater sein?', o: ['Ein Mann mit B, Rhesus-positiv', 'Ein Mann mit AB, Rhesus-negativ', 'Ein Mann mit A, Rhesus-positiv', 'Ein Mann mit B, Rhesus-negativ', 'Ein Mann mit 0, Rhesus-positiv'], a: 0, e: 'Das B muss vom Vater kommen (B oder AB), das D auch (Mutter dd). Nur „B, positiv“ erfüllt beides.', lvl: 2 },
+    { q: 'Warum ist Rot-Grün-Sehschwäche bei Männern (ca. 9 %) viel häufiger als bei Frauen (ca. 0,8 %)?', o: ['Sie wird X-chromosomal-rezessiv vererbt', 'Sie wird Y-chromosomal vererbt', 'Durch Zufall', 'Testosteron schädigt die Zapfen', 'Sie wird mitochondrial vererbt'], a: 0, e: 'Männer haben nur ein X (krank, wenn es betroffen ist: q). Frauen brauchen zwei kranke X: q² ≈ 0,09² ≈ 0,8 %.' },
+    { q: 'Wann ist eine Population am ehesten nicht mehr im Hardy-Weinberg-Gleichgewicht?', o: ['Wenn Träger eines Allels mehr Nachkommen bekommen (Selektion)', 'Wenn die Paarung zufällig ist', 'Wenn die Population sehr groß ist', 'Wenn einzelne Individuen sterben', 'Wenn es zwei Allele pro Gen gibt'], a: 0, e: 'Selektion, viele Mutationen, Zu-/Abwanderung, kleine Population oder nicht zufällige Paarung stören das Gleichgewicht.', alt: 1 },
+    { q: 'Eine autosomal-rezessive Krankheit tritt mit 1 : 3.600 auf. Etwa wie viele Menschen sind heterozygote Anlageträger?', o: ['1 : 30', '1 : 60', '1 : 1.800', '1 : 120', '1 : 15'], a: 0, e: 'q = √(1/3600) = 1/60. 2pq ≈ 2/60 = 1/30.', lvl: 2, alt: 1 },
+    { q: 'Bei Kaninchen ist braun dominant über weiß. Von 500 Tieren sind 320 braun. Wie groß ist die Häufigkeit des braunen Allels (Hardy-Weinberg)?', o: ['0,4', '0,64', '0,6', '0,8', '0,36'], a: 0, e: 'Weiß (rezessiv): 180/500 = 0,36 = q² → q = 0,6 → p = 0,4. Falle: 320/500 = 0,64 ist nicht p.', lvl: 2, alt: 1 },
+    { q: 'Bei Rindern ist gefleckt dominant über ungefleckt. 30 % aller Allele im Genpool sind die für gefleckt. Wie viele Rinder sind heterozygot?', o: ['42 %', '9 %', '49 %', '21 %', '51 %'], a: 0, e: 'p = 0,3, q = 0,7 → 2pq = 0,42.', lvl: 2, alt: 1 },
+    { q: 'Bei Hunden ist schwarz dominant über braun, glatt dominant über lockig (verschiedene Chromosomen). Allelhäufigkeit braun 60 %, lockig 40 %. Etwa welcher Anteil der Hunde ist schwarz und lockig?', o: ['10 %', '16 %', '24 %', '64 %', '36 %'], a: 0, e: 'Schwarz = 1 − 0,6² = 0,64. Lockig = 0,4² = 0,16. 0,64 · 0,16 ≈ 0,10.', lvl: 3, alt: 1 },
+    { q: 'Eine autosomal-rezessive Krankheit hat die Häufigkeit 1 : 250.000. Ein kranker Mann und seine gesunde Frau fragen, wie wahrscheinlich ein Kind erkrankt.', o: ['1 : 500', '1 : 250', '1 : 1.000', '0 %', '1 : 250.000'], a: 0, e: 'q = 1/500. Frau Trägerin: 2/500, gibt a zu 1/2 weiter → 1/500. Der Mann gibt sicher a.', lvl: 2, alt: 1 },
+    { q: 'Eine autosomal-rezessive Krankheit hat die Häufigkeit 1 : 640.000. Ein kranker Mann und seine gesunde Frau fragen, wie wahrscheinlich die Frau heterozygot ist.', o: ['1 : 400', '1 : 800', '1 : 1.600', '1 : 200', '1 : 320.000'], a: 0, e: 'q = 1/800, 2pq ≈ 2/800 = 1/400.', lvl: 2, alt: 1 },
+    { q: 'Mukoviszidose (autosomal-rezessiv) tritt mit 1 : 2.500 auf. Ein gesundes Paar: Der Vater der Frau ist erkrankt, beim Mann ist nichts bekannt. Wie wahrscheinlich erkrankt ihr Kind?', o: ['1 %', '0,1 %', '4 %', '0,04 %', '25 %'], a: 0, e: 'Frau sicher Aa (Vater aa). Mann 2/50 = 1/25. Kind: 1 · 1/25 · 1/4 = 1/100 = 1 %.', lvl: 3, alt: 1 },
+    { q: 'Eine autosomal-rezessive Krankheit tritt mit 1 : 10.000 auf. Die Schwester der Frau ist erkrankt, die Eltern der Frau sind gesund. Beim Mann ist nichts bekannt. Wie wahrscheinlich erkrankt ihr Kind?', o: ['1 : 300', '1 : 200', '1 : 400', '1 : 600', '1 : 100'], a: 0, e: 'Frau Trägerin zu 2/3. Mann 2/100 = 1/50. Kind: 2/3 · 1/50 · 1/4 = 1/300.', lvl: 3, alt: 1 },
+    { q: 'Chorea Huntington (autosomal-dominant, Beginn meist ab 40). Der Vater eines gesunden 28-Jährigen ist erkrankt. Wie wahrscheinlich trägt die Tochter des 28-Jährigen den Defekt, solange er nicht getestet ist?', o: ['25 %', '50 %', '0 %', '12,5 %', '75 %'], a: 0, e: 'Er: 1/2. Er gibt es weiter: 1/2. Zusammen 1/4.', lvl: 2, alt: 1 },
+    { q: 'Hämophilie wird X-chromosomal-rezessiv vererbt. Ein gesunder Mann, dessen Vater Bluter und dessen Mutter Konduktorin ist, hat eine gesunde Partnerin ohne Vorbelastung. Wie hoch ist das Risiko für ein krankes Kind?', o: ['Wie in der Allgemeinbevölkerung', '50 % für Töchter', '25 % für Söhne', '100 % für Töchter', '50 % für Söhne'], a: 0, e: 'Er ist gesund, also ist sein X gesund. Seine Familie erhöht das Risiko nicht.', lvl: 2, alt: 1 },
+    { q: 'Wer braucht eine Anti-D-Prophylaxe am ehesten?', o: ['Eine Rhesus-negative Schwangere mit Rhesus-positivem Partner', 'Eine Rhesus-positive Schwangere mit Rhesus-negativem Partner', 'Jede Schwangere mit Blutgruppe 0', 'Eine Schwangere mit A und Partner mit B', 'Rhesus-positive Neugeborene'], a: 0, e: 'Gefahr nur bei Mutter Rh− und Kind Rh+. Dazu muss der Vater Rh+ sein.' },
+    { q: 'Warum schaden AB0-Antikörper der Mutter dem Kind in der Regel nicht, Rhesus-Antikörper aber schon?', o: ['AB0-Antikörper passieren die Plazenta kaum, Rhesus-Antikörper schon', 'Das Kind hat noch keine Blutgruppe', 'Rhesus-Antikörper sind größer', 'AB0-Antikörper bildet nur der Vater', 'Die Plazenta filtert alle Erythrozyten'], a: 0, e: 'AB0-Antikörper sind zu groß, Anti-D ist plazentagängig.' },
+    { q: 'Was beschreibt variable Expressivität?', o: ['Die Krankheit ist bei Betroffenen unterschiedlich stark ausgeprägt', 'Nicht jeder Träger erkrankt', 'Das Allel wird nur von der Mutter vererbt', 'Beide Allele zeigen sich nebeneinander', 'Die Krankheit überspringt eine Generation'], a: 0, e: '„Nicht jeder erkrankt“ wäre unvollständige Penetranz.' },
+    { q: 'Was erhöht das Risiko für autosomal-rezessive Krankheiten bei Kindern am meisten?', o: ['Blutsverwandtschaft der Eltern', 'Hohes Alter des Vaters', 'Ein Rhesus-negativer Vater', 'Mehrere Geschwister', 'Blutgruppe AB der Mutter'], a: 0, e: 'Ein gemeinsamer Vorfahre reicht, damit beide Eltern dasselbe kranke Allel tragen.' }
+  );
+})();

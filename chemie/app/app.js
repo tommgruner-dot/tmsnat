@@ -2541,8 +2541,263 @@ BG.pene = () => {
   if (Math.random() < .6) { const v = 0.75 * pen; return mc4(`Ein autosomal dominantes Allel hat eine Penetranz von ${pen} % (homo- wie heterozygot). Beide Eltern sind heterozygot. Wie wahrscheinlich zeigt ein Kind das Merkmal?`, `${fmt(v)} %`, [`${pen} %`, '75 %', `${fmt(pen / 2)} %`, `${fmt(pen / 4)} %`, `${fmt(100 - v)} %`], `Mindestens ein dominantes Allel: 3/4. Mal Penetranz: 0,75 · ${fmt(pen / 100)} = ${fmt(v / 100)}.`, { lvl: 2 }); }
   const v = pen / 2; return mc4(`Ein dominantes Allel hat eine Penetranz von ${pen} %. Ein Elternteil ist heterozygot, der andere trägt das Allel nicht. Wie wahrscheinlich zeigt ein Kind das Merkmal?`, `${fmt(v)} %`, [`${pen} %`, '50 %', `${fmt(v / 2)} %`, `${fmt(0.75 * pen)} %`, '25 %'], `Aa × aa → Aa mit 1/2, davon zeigen es ${pen} %: ${fmt(v)} %.`, { lvl: 2 });
 };
+// ===== Klassische Genetik Teil 2 (24.12.): Erbgänge, Stammbäume, Blutgruppen, Hardy-Weinberg, Beratung =====
+// Stammbaum zeichnen: P = [{sex:'m'|'f', gen, x, fa, mo, aff, q (Fragezeichen)}]
+function pedSVG(P) {
+  const S = 46, R = 13, RH = 78, pad = 22, xs = P.map(p => p.x), mn = Math.min(...xs), mx = Math.max(...xs), gmax = Math.max(...P.map(p => p.gen));
+  const X = p => pad + (p.x - mn) * S + S / 2, Y = g => pad + g * RH + R;
+  const W = (mx - mn + 1) * S + 2 * pad, H = (gmax + 1) * RH + pad;
+  let ln = '', sy = '';
+  const L = (x1, y1, x2, y2) => { ln += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
+  const fams = {};
+  P.forEach((p, i) => { if (p.fa != null) (fams[p.fa + '-' + p.mo] = fams[p.fa + '-' + p.mo] || []).push(p); });
+  const done = {};
+  P.forEach((p, i) => { if (p.sp == null || done[i]) return; const s = P[p.sp]; done[i] = done[p.sp] = 1; const [l, r] = X(p) < X(s) ? [p, s] : [s, p]; L(X(l) + R, Y(p.gen), X(r) - R, Y(p.gen)); });
+  Object.entries(fams).forEach(([k, kids]) => {
+    const [f, m] = k.split('-').map(Number), cx = (X(P[f]) + X(P[m])) / 2, y0 = Y(P[f].gen), yb = Y(P[f].gen + 1) - R - 14;
+    L(cx, y0, cx, yb); const kx = kids.map(X); L(Math.min(cx, ...kx), yb, Math.max(cx, ...kx), yb); kids.forEach(c => L(X(c), yb, X(c), Y(c.gen) - R));
+  });
+  P.forEach(p => {
+    const x = X(p), y = Y(p.gen), fill = p.aff ? 'currentColor' : 'none', d = p.q ? ' stroke-dasharray="3 3"' : '';
+    sy += p.sex === 'm' ? `<rect x="${x - R}" y="${y - R}" width="${2 * R}" height="${2 * R}" fill="${fill}"${d}/>` : `<circle cx="${x}" cy="${y}" r="${R}" fill="${fill}"${d}/>`;
+    if (p.q) sy += `<text x="${x}" y="${y + 5}" font-size="15" font-weight="700" text-anchor="middle" stroke="none" fill="currentColor">?</text>`;
+    if (p.lab) sy += `<text x="${x}" y="${y + R + 14}" font-size="12" text-anchor="middle" stroke="none" fill="currentColor">${p.lab}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;height:auto;color:var(--ink)" role="img" aria-label="Stammbaum"><g stroke="currentColor" stroke-width="2">${ln}${sy}</g></svg>`;
+}
+const PED_LEG = '<span class="muted" style="font-size:.85em">○ Frau, □ Mann, ausgefüllt = phänotypisch krank</span>';
+// Familie aufbauen: Generation I Paar, II 3–4 Kinder (die äußeren beiden verheiratet), III deren Kinder
+function pedFamily(sexHint) {
+  const P = [], add = (sex, gen, fa, mo) => { const p = { sex, gen, fa, mo, sp: null, i: P.length }; P.push(p); return p; };
+  const a = add('m', 0, null, null), b = add('f', 0, null, null); a.sp = 1; b.sp = 0;
+  const n2 = rnd(3, 4), G2 = [];
+  for (let k = 0; k < n2; k++) G2.push(add(pick(['m', 'f']), 1, 0, 1));
+  if (sexHint) { G2[0].sex = sexHint[0]; G2[n2 - 1].sex = sexHint[1]; }
+  let s = 0; const K = [];
+  G2.forEach((c, j) => {
+    const mar = j === 0 || j === n2 - 1;
+    if (!mar) { c.x = s; s += 1.2; return; }
+    const sp = add(c.sex === 'm' ? 'f' : 'm', 1, null, null); sp.inlaw = 1; c.sp = sp.i; sp.sp = c.i;
+    const nk = rnd(2, 3), w = Math.max(2, nk), cx = s + (w - 1) / 2;
+    if (j === 0) { sp.x = cx - .5; c.x = cx + .5; } else { c.x = cx - .5; sp.x = cx + .5; }
+    const fa = c.sex === 'm' ? c : sp, mo = c.sex === 'm' ? sp : c;
+    for (let k = 0; k < nk; k++) { const kid = add(pick(['m', 'f']), 2, fa.i, mo.i); kid.x = cx - (nk - 1) / 2 + k; }
+    s += w + .4;
+  });
+  const g2x = G2.map(c => c.x), m = (Math.min(...g2x) + Math.max(...g2x)) / 2; a.x = m - .5; b.x = m + .5;
+  return P;
+}
+function pedNumber(P) { P.slice().sort((p, q) => p.gen - q.gen || p.x - q.x).forEach((p, k) => { p.lab = k + 1; }); }
+// Vererbung simulieren. g = Zahl kranker Allele (autosomal), X: Mann 0/1, Frau 0/1/2, mito: 0/1
+function pedSim(P, mode) {
+  const inh = (g, max) => Math.random() < g / max ? 1 : 0;
+  P.forEach(p => {
+    if (p.fa == null) {
+      if (p.inlaw) p.g = mode === 'AR' ? (Math.random() < .5 ? 1 : 0) : 0;
+      else if (p.gen === 0) {
+        if (mode === 'AD') p.g = 0; else if (mode === 'AR') p.g = 1; else if (mode === 'XR') p.g = p.sex === 'f' ? 1 : 0; else p.g = p.sex === 'f' ? 1 : 0;
+      }
+      return;
+    }
+    const f = P[p.fa], m = P[p.mo];
+    if (mode === 'AD' || mode === 'AR') p.g = inh(f.g, 2) + inh(m.g, 2);
+    else if (mode === 'XR') p.g = p.sex === 'm' ? inh(m.g, 2) : f.g + inh(m.g, 2);
+    else p.g = m.g;
+  });
+  if (mode === 'AD') { const r = pick([0, 1]); P[r].g = 1; P.forEach(p => { if (p.fa != null) { const f = P[p.fa], m = P[p.mo]; p.g = inh(f.g, 2) + inh(m.g, 2); } }); }
+  P.forEach(p => { p.aff = mode === 'AD' ? p.g >= 1 : mode === 'AR' ? p.g === 2 : mode === 'XR' ? (p.sex === 'm' ? p.g === 1 : p.g === 2) : p.g === 1; });
+}
+function pedOk(P, mode) {
+  const aff = P.filter(p => p.aff), kidsOf = p => P.filter(c => c.fa === p.i || c.mo === p.i), par = p => p.fa == null ? null : [P[p.fa], P[p.mo]];
+  if (aff.length < 2 || aff.length > P.length - 3) return false;
+  if (mode === 'AD') {
+    const fs = P.some(p => p.sex === 'm' && p.aff && kidsOf(p).some(c => c.sex === 'm' && c.aff));
+    const fd = P.some(p => p.sex === 'm' && p.aff && kidsOf(p).some(c => c.sex === 'f' && !c.aff));
+    return fs && fd && [0, 1, 2].every(g => aff.some(p => p.gen === g)) && aff.some(p => p.sex === 'f');
+  }
+  if (mode === 'AR') return aff.some(p => p.sex === 'f' && par(p) && !par(p)[0].aff && !par(p)[1].aff) && P.slice(0, 2).every(p => !p.aff);
+  if (mode === 'XR') return aff.length >= 3 && aff.every(p => p.sex === 'm') && aff.some(p => p.gen === 2 && par(p) && !par(p)[1].aff && !par(p)[1].inlaw);
+  // mito: kranker Sohn mit Kindern (alle gesund) und kranke Tochter mit Kindern (alle krank)
+  return P.some(p => p.sex === 'm' && p.aff && kidsOf(p).length) && P.some(p => p.sex === 'f' && p.aff && p.gen === 1 && kidsOf(p).length);
+}
+function pedMake(mode) {
+  for (let t = 0; t < 400; t++) { const P = pedFamily(mode === 'MI' ? shuffle(['m', 'f']) : null); pedSim(P, mode); if (pedOk(P, mode)) { pedNumber(P); return P; } }
+  return null;
+}
+const PED_NAME = { AD: 'Autosomal-dominant', AR: 'Autosomal-rezessiv', XR: 'X-chromosomal-rezessiv', MI: 'Mitochondrial', XD: 'X-chromosomal-dominant', Y: 'Y-chromosomal' };
+const PED_WHY = {
+  AD: 'Jede kranke Person hat einen kranken Elternteil, die Krankheit ist in jeder Generation da, beide Geschlechter sind betroffen, und ein kranker Vater gibt sie an einen Sohn weiter (geht weder X-chromosomal noch mitochondrial).',
+  AR: 'Ein krankes Kind hat zwei gesunde Eltern (die Krankheit überspringt eine Generation) → rezessiv. Eine kranke Tochter mit gesundem Vater schließt X-chromosomal-rezessiv aus → autosomal-rezessiv.',
+  XR: 'Nur Männer sind krank, und sie haben gesunde Eltern: Die Mutter ist Konduktorin. Kein Vater gibt es an einen Sohn weiter → X-chromosomal-rezessiv.',
+  MI: 'Kranke Mütter geben es an alle Kinder weiter, kranke Väter an kein Kind → mitochondrial (Mitochondrien stammen von der Eizelle).'
+};
+BG.pedi = () => {
+  const mode = pick(['AD', 'AR', 'XR', 'MI', 'AD', 'AR', 'XR']), P = pedMake(mode);
+  const svg = pedSVG(P), t = Math.random();
+  if (t < .3 && (mode === 'AR' || mode === 'XR')) {
+    const ar = mode === 'AR', kidsOf = p => P.filter(c => c.fa === p.i || c.mo === p.i);
+    const sure = P.filter(p => !p.aff && (ar || p.sex === 'f') && (kidsOf(p).some(c => c.aff) || (p.fa != null && (ar ? (P[p.fa].aff || P[p.mo].aff) : P[p.fa].aff))));
+    const maybe = P.filter(p => !p.aff && (ar || p.sex === 'f') && !sure.includes(p) && !p.inlaw);
+    if (sure.length >= 2 && maybe.length) {
+      const L = a => { const n = a.map(p => p.lab).sort((x, y) => x - y); return 'Nur ' + n.slice(0, -1).join(', ') + ' und ' + n[n.length - 1]; };
+      const right = L(sure), W = new Set();
+      maybe.forEach(m => W.add(L(sure.concat([m]))));
+      sure.forEach(s => { const r = sure.filter(x => x !== s); if (r.length >= 2) W.add(L(r)); });
+      const af = P.filter(p => p.aff); W.add(L(sure.slice(1).concat([pick(af)])));
+      if (W.size >= 3) return mc4(`${ar ? 'Die Krankheit wird autosomal-rezessiv vererbt. Welche Personen sind <b>sicher</b> heterozygot (Anlageträger)?' : 'Die Krankheit wird X-chromosomal-rezessiv vererbt. Welche Frauen sind <b>sicher</b> Konduktorinnen?'}<br>${PED_LEG}`, right, [...W], ar ? 'Sicher heterozygot sind gesunde Personen mit einem kranken Kind (sie müssen ein krankes Allel weitergegeben haben) und gesunde Kinder eines kranken Elternteils (sie haben ein krankes Allel bekommen). Bei gesunden Geschwistern Kranker ist es nur wahrscheinlich (2/3), nicht sicher.' : 'Sicher Konduktorin: gesunde Mutter eines kranken Sohnes (er hat sein X von ihr) und jede Tochter eines kranken Vaters (sie bekommt sein X). Schwestern kranker Männer sind nur zu 50 % Konduktorin.', { svg, lvl: 2 });
+    }
+  }
+  const opts = ['AD', 'AR', 'XR', 'MI', pick(['XD', 'Y'])].map(k => PED_NAME[k]);
+  return mc4(`Welcher Erbgang liegt am ehesten vor?<br>${PED_LEG}`, PED_NAME[mode], opts, PED_WHY[mode] + ' Merke: Genotypen stehen nie im Stammbaum, man schließt nur aus den Phänotypen.', { svg });
+};
+// Paar mit Vorbelastung in beiden Familien (Fragezeichen-Kind)
+BG.pedRisk = () => {
+  const T = { sib: [2, 3, 'eine kranke Schwester bzw. einen kranken Bruder bei gesunden Eltern'], par: [1, 1, 'einen kranken Elternteil'], aff: [1, 1, 'ist selbst krank'] };
+  const [A, B] = pick([['sib', 'sib'], ['sib', 'sib'], ['sib', 'par'], ['par', 'par'], ['aff', 'sib'], ['aff', 'par']]);
+  const P = [], add = o => { const p = Object.assign({ sp: null, fa: null, mo: null, i: P.length }, o); P.push(p); return p; };
+  const side = (type, x0, left) => {
+    const f = add({ sex: 'm', gen: 0, x: x0 }), m = add({ sex: 'f', gen: 0, x: x0 + 1 }); f.sp = m.i; m.sp = f.i;
+    if (type === 'par') pick([f, m]).aff = 1;
+    const me = add({ sex: left ? 'm' : 'f', gen: 1, x: left ? x0 + 1 : x0, fa: f.i, mo: m.i, aff: type === 'aff' ? 1 : 0 });
+    const sib = add({ sex: pick(['m', 'f']), gen: 1, x: left ? x0 : x0 + 1, fa: f.i, mo: m.i, aff: type === 'sib' ? 1 : 0 });
+    return me;
+  };
+  const a = side(A, 0, true), b = side(B, 3, false); a.sp = b.i; b.sp = a.i;
+  add({ sex: pick(['m', 'f']), gen: 2, x: 2, fa: a.i, mo: b.i, q: 1 });
+  const pr = t => t === 'sib' ? [2, 3] : t === 'par' ? [1, 1] : [1, 1];
+  const ca = A === 'aff' ? 1 : pr(A)[0] / pr(A)[1], cb = pr(B)[0] / pr(B)[1], tA = A === 'aff' ? 1 : 1 / 2, tB = 1 / 2;
+  const v = ca * cb * tA * tB, FR = [[1, 9], [1, 6], [1, 4], [1, 3], [1, 16], [4, 9], [2, 3], [1, 2], [1, 12], [1, 18], [1, 8]];
+  const fs = ([n, d]) => `${n}/${d} (≈ ${fmt(100 * n / d, 2)} %)`;
+  const right = FR.find(([n, d]) => Math.abs(n / d - v) < 1e-9);
+  const why = x => x === 'sib' ? 'gesund mit krankem Geschwister und gesunden Eltern (beide Aa): Anlageträger zu 2/3' : x === 'par' ? 'gesund mit krankem Elternteil (aa): sicher Anlageträger (1), gibt das Allel zu 1/2 weiter' : 'selbst krank (aa): gibt sicher ein krankes Allel weiter';
+  return mc4(`Bei beiden Partnern ist in der Familie dieselbe autosomal-rezessive Krankheit aufgetreten (siehe Stammbaum). Wie groß ist die Wahrscheinlichkeit, dass das Kind mit „?“ erkrankt?<br>${PED_LEG}`, fs(right), FR.filter(f => f !== right).map(fs), `Linker Partner: ${why(A)}. Rechter Partner: ${why(B)}. Rechnung: ${[A === 'sib' ? '2/3' : '1', B === 'sib' ? '2/3' : '1', A === 'aff' ? '1' : '1/2', '1/2'].join(' · ')} = ${right[0]}/${right[1]}. Typische Falle: das 2/3 vergessen und mit 1/2 rechnen.`, { svg: pedSVG(P), lvl: 2, alt: 1 });
+};
+// Blutgruppen
+const ABO_G = { A: ['AA', 'A0'], B: ['BB', 'B0'], AB: ['AB'], '0': ['00'] }, ABO = ['A', 'B', 'AB', '0'];
+const aboPh = g => { const s = g.split('').sort().join(''); return s === '00' ? '0' : s.includes('A') && s.includes('B') ? 'AB' : s.includes('A') ? 'A' : 'B'; };
+const aboKids = (p1, p2) => { const r = new Set(); ABO_G[p1].forEach(g1 => ABO_G[p2].forEach(g2 => g1.split('').forEach(x => g2.split('').forEach(y => r.add(aboPh(x + y)))))); return r; };
+const BGNAME = x => x === '0' ? '0' : x;
+BG.blood = () => {
+  const t = rnd(0, 6);
+  if (t === 0) {
+    for (let k = 0; k < 40; k++) {
+      const mo = pick(ABO), ch = pick(ABO), ok = ABO.filter(f => aboKids(mo, f).has(ch)); if (!ok.length) continue;
+      const no = ABO.filter(f => !ok.includes(f)); if (no.length > 1) continue;
+      return mc4(`Ein Kind hat Blutgruppe ${ch}, die Mutter hat Blutgruppe ${mo}. Welche Blutgruppe kann der Vater <b>nicht</b> haben?`, no.length ? no[0] : 'Der Vater kann alle Blutgruppen haben', [...ABO, 'Der Vater kann alle Blutgruppen haben'], `Mögliche Genotypen der Mutter: ${ABO_G[mo].join(' oder ')}. ${no.length ? `Mit Vater ${no[0]} (${ABO_G[no[0]].join('/')}) kann kein Kind mit ${ch} entstehen.` : 'Mit jedem Vater gibt es eine passende Kombination.'} A und B sind dominant über 0, zueinander kodominant.`);
+    }
+  }
+  if (t === 1) {
+    const p1 = pick(ABO), p2 = pick(ABO), k = aboKids(p1, p2), no = ABO.filter(x => !k.has(x));
+    if (!no.length) return mc4(`Die Eltern haben Blutgruppe ${p1} und ${p2}. Welche Blutgruppe kann ein Kind haben?`, 'Alle vier Blutgruppen sind möglich', ['Nur A und B', 'Nur A, B und AB', 'Nur A und 0', 'Nur ' + p1], `${ABO_G[p1].join('/')} × ${ABO_G[p2].join('/')}: Sind beide heterozygot (A0 × B0), entstehen AB, A0, B0 und 00.`);
+    const w = pick(no); const right = w;
+    return mc4(`Die Eltern haben Blutgruppe ${p1} und ${p2}. Welche Blutgruppe kann ein gemeinsames Kind <b>nicht</b> haben?`, right, ABO.filter(x => !no.includes(x) || x === right).concat(['Alle sind möglich']), `Genotypen: ${ABO_G[p1].join(' oder ')} × ${ABO_G[p2].join(' oder ')}. Möglich sind nur: ${[...k].join(', ')}.${p1 === 'AB' || p2 === 'AB' ? ' Hat ein Elternteil AB, ist 0 beim Kind unmöglich.' : ''}`);
+  }
+  if (t === 2) {
+    const PAIRS = []; ABO.forEach((a, i) => ABO.slice(i).forEach(b => PAIRS.push([a, b])));
+    for (let k = 0; k < 60; k++) {
+      const g1 = pick(['AA', 'A0', 'BB', 'B0', 'AB', '00']), g2 = pick(['AA', 'A0', 'BB', 'B0', 'AB', '00']);
+      const kids = new Set(); g1.split('').forEach(x => g2.split('').forEach(y => kids.add(aboPh(x + y))));
+      if (kids.size < 3) continue;
+      const fit = PAIRS.filter(([a, b]) => [...kids].every(c => aboKids(a, b).has(c)));
+      if (fit.length !== 1) continue;
+      const lab = ([a, b]) => a === b ? `Beide ${a}` : `${a} und ${b}`;
+      return mc4(`Ein Paar hat mehrere Kinder mit den Blutgruppen ${[...kids].join(', ')}. Welche Blutgruppen haben die Eltern?`, lab(fit[0]), PAIRS.map(lab), `Nur ${lab(fit[0])} kann alle diese Kinder hervorbringen${kids.has('0') ? '. Ein Kind mit 0 braucht von jedem Elternteil ein 0-Allel' : ''}${kids.has('AB') ? '. Ein Kind mit AB braucht ein A von einem und ein B vom anderen Elternteil' : ''}.`, { lvl: 2 });
+    }
+  }
+  if (t === 3) {
+    const ery = Math.random() < .6, r = pick(ABO);
+    const can = d => ery ? (d === '0' || d === r || r === 'AB') : (d === 'AB' || d === r || r === '0');
+    const ok = ABO.filter(can), lab = a => a.length === 1 ? `Nur ${a[0]}` : a.length === 4 ? 'Von allen' : 'Von ' + a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
+    const W = [['A'], ['A', '0'], ['A', 'AB'], ['0'], ['AB'], ['B', '0'], ['B', 'AB'], ['A', 'B', 'AB', '0'], ['A', 'B', '0'], ['A', 'B', 'AB']].map(lab);
+    return mc4(`Von welchen Blutgruppen darf ein Patient mit Blutgruppe ${r} <b>${ery ? 'Erythrozyten' : 'Blutplasma'}</b> bekommen?`, lab(ok), W, ery ? `Auf den Spender-Erythrozyten darf kein Antigen sein, gegen das der Empfänger Antikörper hat. 0 hat keine Antigene → Universalspender. AB hat keine Antikörper → Universalempfänger.` : `Im Plasma sind die Antikörper des Spenders. Sie dürfen nicht gegen die Erythrozyten des Empfängers gehen. AB-Plasma hat keine Antikörper → passt für alle. 0-Plasma hat Anti-A und Anti-B → nur für 0.`);
+  }
+  if (t === 4) {
+    const d = pick(ABO), ery = Math.random() < .5;
+    const hit = ABO.filter(r => ery ? !(d === '0' || d === r || r === 'AB') : !(d === 'AB' || d === r || r === '0'));
+    const lab = a => a.length ? a.join(', ').replace(/, ([^,]*)$/, ' und $1') : 'Bei keiner';
+    return mc4(`${ery ? 'Erythrozyten' : 'Das Blutplasma'} eines Spenders mit Blutgruppe ${d} ${ery ? 'führen' : 'führt'} zu einer Verklumpung bei Empfängern mit welcher Blutgruppe?`, lab(hit), [[], ['A', 'B'], ['AB'], ['A', 'B', 'AB'], ['A', 'B', 'AB', '0'], ['0'], ['B'], ['A']].map(lab), ery ? 'Verklumpung, wenn der Empfänger Antikörper gegen die Antigene auf den Spender-Erythrozyten hat.' : `Plasma enthält Antikörper: ${d === '0' ? 'Anti-A und Anti-B' : d === 'A' ? 'Anti-B' : d === 'B' ? 'Anti-A' : 'keine'}. Sie greifen die passenden Erythrozyten des Empfängers an.`);
+  }
+  if (t === 5) {
+    for (let k = 0; k < 60; k++) {
+      const mo = pick(ABO), ch = pick(ABO); const ok = ABO.filter(f => aboKids(mo, f).has(ch)); if (!ok.length || ok.length === 4) continue;
+      const cand = shuffle([[pick(ok), '+'], [pick(ABO.filter(f => !ok.includes(f))), '+'], [pick(ok), '−'], [pick(ABO.filter(f => !ok.includes(f))), '−']]);
+      const right = cand.find(c => c[1] === '+' && ok.includes(c[0]));
+      const lab = c => `Blutgruppe ${c[0]}, Rhesus-${c[1] === '+' ? 'positiv' : 'negativ'}`;
+      return mc4(`Die Mutter hat Blutgruppe ${mo} und ist Rhesus-negativ. Ihr Kind hat Blutgruppe ${ch} und ist Rhesus-positiv. Rhesus-positiv ist dominant und wird unabhängig von AB0 vererbt. Wer kann der Vater sein?`, lab(right), cand.map(lab), `Die Mutter ist dd, also muss das D (Rhesus-positiv) vom Vater kommen. Bei AB0 passt nur ein Vater mit ${ok.join(' oder ')}.`, { lvl: 2 });
+    }
+  }
+  const K = [['Bei welcher Blutgruppe liegen die Gene mit Sicherheit heterozygot vor?', 'AB', ['A', 'B', '0', NONE], 'AB ist immer AB. A kann AA oder A0 sein, B kann BB oder B0 sein, 0 ist immer 00 (homozygot).'], ['Bei welcher Blutgruppe ist der Genotyp sicher homozygot?', '0', ['A', 'B', 'AB', NONE], '0 zeigt sich nur bei 00.'], ['Wer braucht eine Anti-D-Prophylaxe?', 'Rhesus-negative Schwangere mit Rhesus-positivem Partner', ['Rhesus-positive Schwangere mit Rhesus-negativem Partner', 'Jede Schwangere mit Blutgruppe 0', 'Schwangere mit Blutgruppe A und Partner mit B', 'Nur das Neugeborene'], 'Problem nur bei Mutter Rh− (dd) und Kind Rh+. Das D kann nur vom Vater kommen. Die künstlichen Antikörper fangen kindliche Rhesus-Erythrozyten weg, bevor die Mutter selbst Antikörper bildet.']];
+  const [q, r, w, s] = pick(K); return mc4(q, r, w, s);
+};
+// X-chromosomal und mitochondrial: Wahrscheinlichkeiten
+BG.xmito = () => {
+  const t = rnd(0, 5), nm = pick(['Rot-Grün-Sehschwäche', 'Hämophilie', 'Muskeldystrophie Duchenne']);
+  if (t <= 2) {
+    const S = [['Konduktorin', 'gesunder Mann', [1, 0]], ['gesunde Frau (kein Allel)', 'kranker Mann', [0, 1]], ['Konduktorin', 'kranker Mann', [1, 1]], ['kranke Frau', 'gesunder Mann', [2, 0]]];
+    const [mo, fa, [m, f]] = pick(S), pM = m / 2;
+    const Q = [['ein Sohn krank ist', pM, 'Söhne bekommen das X der Mutter'], ['eine Tochter krank ist', f ? pM : 0, 'Töchter bekommen das X des Vaters und eins der Mutter'], ['ein Kind ein kranker Sohn ist', pM / 2, 'erst Sohn (1/2), dann krank'], ['eine Tochter Konduktorin ist', f ? 1 - pM : pM, 'Konduktorin = ein krankes, ein gesundes X']];
+    const [txt, v, h] = pick(Q), P = x => fmt(100 * x, 3) + ' %';
+    return mc4(`${nm[0].toUpperCase() + nm.slice(1)} wird X-chromosomal-rezessiv vererbt. Mutter: ${mo}, Vater: ${fa}. Wie wahrscheinlich ist es, dass ${txt}?`, P(v), ['0 %', '25 %', '50 %', '75 %', '100 %', '12,5 %'].filter(x => x !== P(v)), `${h}. Mutter gibt ein krankes X mit ${P(pM)} weiter, der Vater ${f ? 'gibt sein krankes X an alle Töchter, an keinen Sohn' : 'gibt ein gesundes X an Töchter und das Y an Söhne'}. Falle: „ein Sohn ist krank“ (nur Söhne zählen) ≠ „ein Kind ist ein kranker Sohn“ (alle Kinder zählen).`, { lvl: 2 });
+  }
+  if (t === 3) return mc4(`${nm[0].toUpperCase() + nm.slice(1)} wird X-chromosomal-rezessiv vererbt. Ein gesunder Mann (Vater krank, Mutter Konduktorin) hat eine gesunde Partnerin ohne Vorbelastung. Wie hoch ist sein Risiko für ein krankes Kind?`, 'Wie in der Allgemeinbevölkerung', ['50 % für Töchter, 0 % für Söhne', '25 %', '50 % für Söhne', '100 % für Töchter'], 'Ein gesunder Mann hat ein gesundes X, sonst wäre er krank. Er gibt also nichts Krankes weiter. Bleibt nur das normale Risiko über die Partnerin. Die Familie von ihm spielt keine Rolle.', { lvl: 2, alt: 1 });
+  if (t === 4) { const m = pick([4, 5, 6, 8, 9, 10]), f = m * m / 100; return mc4(`Eine X-chromosomal-rezessive Krankheit betrifft ${m} % der Männer. Etwa wie viel Prozent der Frauen sind betroffen?`, fmt(f, 2) + ' %', [m + ' %', fmt(m / 2, 2) + ' %', fmt(2 * m, 2) + ' %', fmt(f * 10, 2) + ' %', '0 %'], `Männer zeigen direkt die Allelhäufigkeit: q = ${fmt(m / 100, 2)}. Frauen brauchen zwei kranke X: q² = ${fmt(m / 100, 2)}² ≈ ${fmt(f / 100, 3)} = ${fmt(f, 2)} %. Deshalb sind Männer viel häufiger betroffen.`, { lvl: 2 }); }
+  const M = [['Ein Mann hat eine mitochondriale Erkrankung, seine Frau ist gesund. Wie wahrscheinlich bekommt ein Kind die Erkrankung von ihm?', '0 %', ['50 %', '25 %', '100 %', '50 % nur bei Söhnen'], 'Mitochondrien stammen fast nur aus der Eizelle. Väter geben mitochondriale Gene nicht weiter.'], ['Eine Frau hat eine mitochondriale Erkrankung. Was gilt für ihre Kinder am ehesten?', 'Alle können betroffen sein, aber unterschiedlich stark', ['Nur Söhne sind betroffen', 'Genau 50 % sind betroffen', 'Kein Kind ist betroffen', 'Nur Töchter sind betroffen'], 'Alle Kinder bekommen ihre Mitochondrien. Wie viele defekte Mitochondrien in welchem Gewebe landen, ist Zufall → unvollständige Penetranz und variable Expressivität.'], ['X-chromosomal-dominant: Ein kranker Vater, gesunde Mutter. Was gilt für die Kinder?', 'Alle Töchter krank, alle Söhne gesund', ['Alle Söhne krank, alle Töchter gesund', 'Je 50 % Söhne und Töchter krank', 'Alle Kinder krank', 'Alle Kinder gesund'], 'Töchter bekommen sein X (krank), Söhne sein Y.'], ['X-chromosomal-dominant: Eine heterozygot kranke Mutter, gesunder Vater. Was gilt für die Kinder?', 'Je 50 % der Töchter und Söhne krank', ['Alle Töchter krank, alle Söhne gesund', 'Alle Söhne krank', 'Nur Söhne zu 50 % krank', '25 % aller Kinder krank'], 'Jedes Kind bekommt mit 50 % ihr krankes X, egal ob Sohn oder Tochter.']];
+  const [q, r, w, s] = pick(M); return mc4(q, r, w, s);
+};
+// Hardy-Weinberg
+BG.hw = () => {
+  const t = rnd(0, 6);
+  if (t === 0) {
+    const q = pick([.2, .3, .4, .5, .6, .7]), N = pick([100, 200, 400, 500, 1000]), rec = Math.round(q * q * N), [org, D, r] = pick([['Schafen', 'weiß', 'schwarz'], ['Rindern', 'gefleckt', 'ungefleckt'], ['Mäusen', 'grau', 'weiß'], ['Kaninchen', 'braun', 'weiß']]);
+    const ask = pick(['p', 'q', 'het']), p = 1 - q;
+    const val = ask === 'p' ? fmt(p, 2) : ask === 'q' ? fmt(q, 2) : String(Math.round(2 * p * q * N));
+    const W = ask === 'het' ? [Math.round(p * p * N), N - rec, Math.round(q * N), Math.round(p * N), Math.round(2 * q * q * N)].map(String) : [fmt(1 - q * q, 2), fmt(q * q, 2), fmt(ask === 'p' ? q : p, 2), fmt((N - rec) / N, 2), fmt(Math.sqrt(1 - q * q), 2)];
+    return mc4(`Bei ${org} ist ${D} dominant über ${r}. Von ${N} Tieren sind ${N - rec} ${D}. Die Population ist im Hardy-Weinberg-Gleichgewicht. ${ask === 'p' ? `Wie groß ist die Häufigkeit des ${D}en Allels?` : ask === 'q' ? `Wie groß ist die Häufigkeit des ${r}en Allels?` : `Wie viele Tiere sind heterozygot?`}`, val, W, `Sicher kennt man nur die Rezessiven: ${rec}/${N} = ${fmt(q * q, 2)} = q² → q = ${fmt(q, 2)}, p = 1 − q = ${fmt(p, 2)}. ${ask === 'het' ? `Heterozygot: 2pq = ${fmt(2 * p * q, 2)} → ${Math.round(2 * p * q * N)} Tiere.` : ''} Falle: ${N - rec}/${N} ist nicht p, denn unter den ${D}en sind auch Heterozygote.`, { lvl: 2, alt: 1 });
+  }
+  if (t === 1) {
+    const x = pick([.1, .2, .3, .4, .6, .7, .8]), dom = Math.random() < .5, [D, r] = pick([['gefleckt', 'ungefleckt'], ['schwarz', 'braun'], ['rau', 'glatt']]);
+    const p = dom ? x : 1 - x, q = 1 - p, ask = pick(['het', 'rec', 'domPh']), P = v => fmt(100 * v, 3) + ' %';
+    const v = ask === 'het' ? 2 * p * q : ask === 'rec' ? q * q : 1 - q * q;
+    return mc4(`${D[0].toUpperCase() + D.slice(1)} ist dominant über ${r}. ${fmt(100 * x, 2)} % aller Allele im Genpool sind die für ${dom ? D : r}. Hardy-Weinberg-Gleichgewicht. Welcher Anteil der Tiere ist ${ask === 'het' ? 'heterozygot' : ask === 'rec' ? r : D}?`, P(v), [P(p * p), P(q * q), P(2 * p * q), P(1 - q * q), P(x), P(1 - p * p)].filter(z => z !== P(v)), `p (${D}) = ${fmt(p, 2)}, q (${r}) = ${fmt(q, 2)}. p² = ${fmt(p * p, 3)}, 2pq = ${fmt(2 * p * q, 3)}, q² = ${fmt(q * q, 3)}. ${ask === 'domPh' ? `${D} = p² + 2pq = 1 − q².` : ''}`, { lvl: 2, alt: 1 });
+  }
+  if (t === 2) {
+    const k = pick([20, 30, 40, 50, 70, 100, 150, 200, 300]), inc = k * k, c = k / 2;
+    const one = n => '1 : ' + n.toLocaleString('de-DE');
+    return mc4(`Eine autosomal-rezessive Krankheit tritt mit einer Häufigkeit von ${one(inc)} auf. Etwa wie groß ist die Wahrscheinlichkeit, heterozygoter Anlageträger zu sein?`, one(c), [one(k), one(2 * k), one(inc / 2), one(4 * k), one(Math.round(c / 2))].filter(x => x !== one(c)), `q² = 1/${inc} → q = 1/${k}. p ≈ 1. Heterozygot: 2pq ≈ 2 · 1/${k} = ${one(c)}. Probe: 1/${c} · 1/${c} · 1/4 = 1/${inc}.`, { lvl: 2, alt: 1 });
+  }
+  if (t === 3) {
+    const c = pick([20, 25, 30, 50, 100]), inc = 4 * c * c, one = n => '1 : ' + n.toLocaleString('de-DE');
+    return mc4(`Jeder ${c}. Mensch ist heterozygot für eine autosomal-rezessive Krankheit. Etwa wie häufig ist die Krankheit?`, one(inc), [one(c * c), one(2 * c * c), one(4 * c), one(8 * c * c), one(c * 2)], `Zwei Anlageträger müssen sich treffen: 1/${c} · 1/${c} = 1/${c * c}. Davon wird 1/4 krank → 1/${inc}.`, { lvl: 2 });
+  }
+  if (t === 4) {
+    const k = pick([100, 200, 300, 400, 500, 700, 900, 1000]), inc = k * k, one = n => '1 : ' + n.toLocaleString('de-DE'), ask = Math.random() < .5;
+    return mc4(`Eine autosomal-rezessive Krankheit hat die Häufigkeit ${one(inc)}. Ein kranker Mann und seine phänotypisch gesunde Frau kommen zur Beratung. ${ask ? 'Wie wahrscheinlich ist die Frau heterozygot?' : 'Wie wahrscheinlich erkrankt ein gemeinsames Kind?'}`, ask ? one(k / 2) : one(k), [one(k), one(k / 2), one(2 * k), one(4 * k), one(inc), '0 %'].filter(x => x !== (ask ? one(k / 2) : one(k))), `q = √(1/${inc}) = 1/${k}. Frau heterozygot: 2pq ≈ 2/${k} = ${one(k / 2)}. ${ask ? '' : `Kind: Der Mann gibt sicher a weiter. Die Frau ist zu 2/${k} Trägerin und gibt a zu 1/2 weiter → 2/${k} · 1/2 = ${one(k)}.`}`, { lvl: 2, alt: 1 });
+  }
+  if (t === 5) {
+    const [org, [D1, r1], [D2, r2]] = pick([['Rindern', ['schwarz', 'braun'], ['ungescheckt', 'gescheckt']], ['Katzen', ['dunkel', 'hell'], ['kurzhaarig', 'langhaarig']], ['Hunden', ['schwarz', 'braun'], ['glatthaarig', 'lockig']]]);
+    const q1 = pick([.3, .4, .5, .6, .7]), q2 = pick([.3, .4, .5, .6, .7]), a = pick([0, 1]), b = pick([0, 1]);
+    const f1 = a ? q1 * q1 : 1 - q1 * q1, f2 = b ? q2 * q2 : 1 - q2 * q2, v = f1 * f2, P = x => Math.round(100 * x) + ' %';
+    if (P(v) === P(q1 * q2) || P(v) === P((1 - q1) * (1 - q2))) return BG.hw();
+    return mc4(`Bei ${org} ist ${D1} dominant über ${r1} und ${D2} dominant über ${r2}. Die Gene liegen auf verschiedenen Chromosomen. Allelhäufigkeit ${r1}: ${fmt(100 * q1, 2)} %, ${r2}: ${fmt(100 * q2, 2)} %. Etwa welcher Anteil ist ${a ? r1 : D1} und ${b ? r2 : D2}?`, P(v), [P(q1 * q2), P((a ? q1 : 1 - q1) * (b ? q2 : 1 - q2)), P(f1), P(f2), P((1 - q1 * q1) * (1 - q2 * q2)), P(q1 * q1 * q2 * q2)].filter(x => x !== P(v)), `Je Merkmal einzeln: rezessiver Phänotyp = q², dominanter = 1 − q². ${a ? r1 : D1}: ${fmt(f1, 3)}, ${b ? r2 : D2}: ${fmt(f2, 3)}. Multiplizieren: ≈ ${P(v)}. Falle: Allelhäufigkeit (q) mit Phänotyp verwechseln.`, { lvl: 3, alt: 1 });
+  }
+  const n1 = rnd(4, 16), n2 = rnd(4, 20), n3 = rnd(1, 9), N = n1 + n2 + n3, p = (2 * n1 + n2) / (2 * N);
+  if (Math.abs(p * 100 - Math.round(p * 100)) > 1e-9) return BG.hw();
+  return mc4(`In einer Gruppe sind ${n1} Individuen AA, ${n2} Aa und ${n3} aa. Wie groß ist die Häufigkeit des Allels A?`, fmt(p, 2), [fmt((n1 + n2) / N, 2), fmt(n1 / N, 2), fmt(1 - p, 2), fmt(Math.sqrt(n1 / N), 2), fmt((n1 + n2 / 2) / (N + n2), 2)].filter(x => x !== fmt(p, 2)), `Allele zählen: ${N} Individuen = ${2 * N} Allele. A: 2 · ${n1} + ${n2} = ${2 * n1 + n2} → ${2 * n1 + n2}/${2 * N} = ${fmt(p, 2)}.`, { lvl: 2 });
+};
+// Genetische Beratung (autosomal)
+BG.berat = () => {
+  const t = rnd(0, 6), one = n => '1 : ' + Math.round(n).toLocaleString('de-DE');
+  const k = pick([30, 40, 50, 60, 100, 150, 200, 300]), inc = k * k;
+  if (t === 0) { const v = 2 * k; return mc4(`Eine autosomal-rezessive Krankheit tritt mit ${one(inc)} auf. Ein gesundes Paar kommt zur Beratung. Die Mutter der Frau ist erkrankt, beim Mann ist nichts bekannt. Wie wahrscheinlich erkrankt ihr Kind?`, one(v), [one(k), one(4 * k), one(3 * k), one(inc), one(k / 2)], `Frau: gesund, Mutter aa → sie hat sicher ein a (Anlageträgerin = 1). Mann: Bevölkerungsrisiko 2pq ≈ 2/${k}. Kind: 1 · 2/${k} · 1/4 = ${one(v)}${v === 100 ? ' = 1 %' : ''}.`, { lvl: 3, alt: 1 }); }
+  if (t === 1) { const v = 3 * k; return mc4(`Eine autosomal-rezessive Krankheit tritt mit ${one(inc)} auf. Ein gesundes Paar kommt zur Beratung. Ein Bruder des Mannes ist erkrankt, die Eltern des Mannes sind gesund. In der Familie der Frau ist nichts bekannt. Wie wahrscheinlich erkrankt ihr Kind?`, one(v), [one(2 * k), one(4 * k), one(k), one(6 * k), one(inc)], `Mann: Eltern beide Aa, er ist gesund → Anlageträger zu 2/3 (nicht 1/2!). Frau: 2pq ≈ 2/${k}. Kind: 2/3 · 2/${k} · 1/4 = ${one(v)}.`, { lvl: 3, alt: 1 }); }
+  if (t === 2) { const g = Math.random() < .5; return mc4(`Chorea Huntington wird autosomal-dominant vererbt und bricht meist erst nach dem 40. Lebensjahr aus. Bei ${g ? 'dem Vater' : 'der Mutter'} eines gesunden 30-Jährigen wurde die Krankheit festgestellt (heterozygot). Wie wahrscheinlich trägt seine Tochter den Gendefekt, bevor er selbst getestet ist?`, '25 %', ['50 %', '0 %', '12,5 %', '75 %', '100 %'], 'Er selbst: 1/2 (Elternteil Aa). Gibt er A weiter: 1/2. Tochter: 1/2 · 1/2 = 1/4. Er kann trotz Gesundheit Träger sein, weil die Krankheit spät ausbricht.', { lvl: 2, alt: 1 }); }
+  if (t === 3) { const S = [['Ein Partner ist an einer autosomal-rezessiven Krankheit erkrankt, der andere trägt das Allel nicht. Wie wahrscheinlich erkranken zwei geplante Kinder beide?', '0 %', 'aa × AA → alle Kinder Aa, gesund (aber Anlageträger).'], ['Ein Partner ist an einer autosomal-rezessiven Krankheit erkrankt, der andere ist Anlageträger. Wie wahrscheinlich erkranken zwei geplante Kinder beide?', '25 %', 'aa × Aa → jedes Kind 1/2 krank. Beide: 1/2 · 1/2 = 1/4.'], ['Beide Partner sind Anlageträger einer autosomal-rezessiven Krankheit. Wie wahrscheinlich erkranken zwei geplante Kinder beide?', '6,25 %', 'Jedes Kind 1/4. Beide: 1/16 = 6,25 %.'], ['Beide Partner sind Anlageträger einer autosomal-rezessiven Krankheit. Wie wahrscheinlich ist von zwei Kindern genau eins krank?', '37,5 %', 'krank/gesund oder gesund/krank: 2 · 1/4 · 3/4 = 6/16 = 37,5 %.']]; const [q, r, s] = pick(S); return mc4(q, r, ['0 %', '25 %', '6,25 %', '37,5 %', '50 %', '12,5 %', '100 %'].filter(x => x !== r), s, { lvl: 2 }); }
+  if (t === 4) { const S = [['Beide Partner leiden an derselben autosomal-dominanten Krankheit (wie meist heterozygot). Wie wahrscheinlich ist ein Kind krank?', '75 %', 'Aa × Aa → AA, Aa, Aa krank, aa gesund → 3/4.'], ['Ein Partner ist homozygot an einer autosomal-dominanten Krankheit erkrankt, der andere gesund. Wie wahrscheinlich ist ein Kind krank?', '100 %', 'AA × aa → alle Aa → alle krank (Uniformität).'], ['Ein Partner ist heterozygot an einer autosomal-dominanten Krankheit erkrankt, der andere gesund. Die ersten drei Kinder sind alle krank. Wie groß ist das Risiko für das 4. Kind?', '50 %', 'Jedes Kind ist ein neuer Münzwurf. Frühere Kinder ändern nichts: Aa × aa → 1/2.']]; const [q, r, s] = pick(S); return mc4(q, r, ['25 %', '50 %', '75 %', '100 %', '0 %', '12,5 %'].filter(x => x !== r), s); }
+  if (t === 5) return mc4('Beide Eltern sind Anlageträger einer autosomal-rezessiven Krankheit. Wie wahrscheinlich ist ein <b>gesundes</b> Kind ebenfalls Anlageträger?', '2/3 (≈ 67 %)', ['1/2 (50 %)', '1/4 (25 %)', '3/4 (75 %)', '1/3 (≈ 33 %)'], 'Kinder: AA, Aa, Aa, aa. Nur die 3 gesunden zählen: 2 von 3 sind Aa.', { lvl: 2 });
+  return mc4('Zwei gesunde Eltern aus einer kleinen, abgeschieden lebenden Gemeinschaft haben 6 Kinder, davon 5 mit einer autosomal-rezessiven Krankheit. Warum sind so viele Kinder krank?', 'Zufall', ['Ein Elternteil ist homozygot krank', 'Mitochondriale Vererbung', 'Kodominanz', 'Die Eltern sind blutsverwandt, deshalb erkranken mehr Kinder'], 'Beide sind Aa, jedes Kind hat 1/4. Dass 5 von 6 krank sind, ist Zufall. Blutsverwandtschaft erklärt, warum beide Anlageträger sind, aber nicht, warum so viele Kinder krank sind. Ein homozygot kranker Elternteil wäre selbst krank.', { lvl: 2 });
+};
 const BSOURCES = {
-  'b-genetik': [{ label: 'Mendel: eine Eigenschaft', gen: BG.mono }, { label: 'Zwei Merkmale (9 : 3 : 3 : 1)', gen: BG.dihy, alt: 1 }, { label: 'Penetranz', gen: BG.pene }, { label: 'Wissensfragen', gen: BQ('b-genetik') }, { label: 'Altfragen-Wissen', gen: BQA('b-genetik'), alt: 1, hide: 1 }],
+  'b-genetik': [{ label: 'Mendel: eine Eigenschaft', gen: BG.mono }, { label: 'Zwei Merkmale (9 : 3 : 3 : 1)', gen: BG.dihy, alt: 1 }, { label: 'Penetranz', gen: BG.pene }, { label: 'Stammbaum: Erbgang erkennen', gen: BG.pedi }, { label: 'Stammbaum: Risiko für „?“', gen: BG.pedRisk, alt: 1 }, { label: 'X-chromosomal & mitochondrial', gen: BG.xmito }, { label: 'Blutgruppen & Rhesus', gen: BG.blood }, { label: 'Genetische Beratung', gen: BG.berat, alt: 1 }, { label: 'Hardy-Weinberg', gen: BG.hw, alt: 1 }, { label: 'Kurs: Erbgänge, Blut, Beratung', gen: fromQuiz(BQUIZ['b-genetik'].slice(window.BQ_GEN2 || 0)), alt: 1 }, { label: 'Wissensfragen', gen: BQ('b-genetik') }, { label: 'Altfragen-Wissen', gen: BQA('b-genetik'), alt: 1, hide: 1 }],
   'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
   'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
   'b-atmung': [{ label: 'Kurs: Rechnen (Pyruvat, ATP, CO₂)', gen: BG.atmCalc, alt: 1 }, { label: 'Wo läuft was ab?', gen: BG.atmOrt }, { label: 'Wissensfragen', gen: BQ('b-atmung') }, { label: 'Altfragen-Wissen', gen: BQA('b-atmung'), alt: 1, hide: 1 }],
@@ -4002,5 +4257,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { RTW, fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, SOURCES, molSVG, P };
+window.__test = { RTW, fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, BG, BSOURCES, SOURCES, molSVG, P };
 }
