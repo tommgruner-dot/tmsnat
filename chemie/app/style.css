@@ -303,3 +303,9 @@ table.pot{width:auto;margin:8px 0 2px;font-size:15px}table.pot td{padding:3px 14
 #chnext .chn small{font-size:11px;opacity:.75}#chnext .chn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(#chnext) #flbar{bottom:68px}
 body:has(#chnext) #view{padding-bottom:64px}
+.cnotes{margin:10px 0}.cnl{display:grid;gap:8px;margin-bottom:8px}.cnh{font-size:13px;color:var(--mut)}
+.cn{position:relative;background:var(--card);border-left:3px solid #7a3e9d;border-radius:0 8px 8px 0;padding:8px 32px 8px 10px;font-size:14px}
+.cnq{font-weight:600;margin-bottom:4px}.cna{white-space:pre-wrap}
+.cndel{position:absolute;top:4px;right:4px;border:0;background:none;font-size:18px;color:var(--mut);min-width:28px;min-height:28px}
+.cnform{display:flex;gap:6px}.cnform input{flex:1;min-width:0;min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:var(--bg);color:inherit}
+.cnhint{margin:6px 0 0}

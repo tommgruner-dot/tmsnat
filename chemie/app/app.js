@@ -29,7 +29,7 @@ function parseNum(s) {
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
 const store = {
   get(k, d) { try { const v = localStorage.getItem('chemTMS.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'plan', 'fl'].includes(k) && typeof markDirty === 'function') markDirty(); }
+  set(k, v) { try { localStorage.setItem('chemTMS.' + k, JSON.stringify(v)); } catch (e) { } if (['stats', 'rt', 'time', 'srs', 'csr', 'plan', 'fl', 'cnotes'].includes(k) && typeof markDirty === 'function') markDirty(); }
 };
 let stats = store.get('stats', {});
 function addStat(ch, ok, alt) {
@@ -322,6 +322,34 @@ function cNext(id, r) {
 function cRate(id, r) { const c = CSR[id] || { n: 0 }; CSR[id] = Object.assign({}, c, cNext(id, r), { n: (c.n || 0) + 1 }); store.set('csr', CSR); }
 const ivTxt = id => r => { const x = cNext(id, r); return r === 0 ? '1 min' : x.iv < 1.5 ? '1 Tag' : x.iv < 30 ? Math.round(x.iv) + ' Tage' : Math.round(x.iv / 30) + ' Mon.'; };
 const deckCount = cards => { const o = { neu: 0, 'fällig': 0, lernend: 0, sicher: 0 }; cards.forEach(c => o[cState(c.id)]++); return o; };
+// Eigene Fragen an die KI pro Merkkarte: Frage + Antwort werden gespeichert und erscheinen bei jeder Wiederholung
+let CNOTES = store.get('cnotes', {});
+const cnSave = () => store.set('cnotes', CNOTES);
+const cnStrip = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+function cardNotes(box, c) {
+  const list = () => CNOTES[c.id] || [];
+  const render = () => {
+    const L = list();
+    box.innerHTML = `${L.length ? `<div class="cnl"><b class="cnh">Deine Fragen dazu</b>${L.map((n, i) => `<div class="cn"><div class="cnq">${esc(n.q)}</div><div class="cna">${esc(n.a)}</div><button type="button" class="cndel" data-cn="${i}" aria-label="Frage löschen">×</button></div>`).join('')}</div>` : ''}
+      <form class="cnform"><input type="text" placeholder="Frage zu dieser Karte …" aria-label="Frage an die KI zu dieser Karte" autocomplete="off"><button class="btn sm p">✦ Fragen</button></form>`;
+    box.querySelectorAll('[data-cn]').forEach(b => b.onclick = e => { e.stopPropagation(); const L2 = list().slice(); L2.splice(+b.dataset.cn, 1); CNOTES = Object.assign({}, CNOTES, { [c.id]: L2 }); if (!L2.length) delete CNOTES[c.id]; cnSave(); render(); });
+    box.querySelector('.cnform').onsubmit = async e => {
+      e.preventDefault(); const inp = box.querySelector('input'), q = inp.value.trim(); if (!q) return;
+      const s = await getSampler(); if (!s) { toast('Die KI ist hier nicht verfügbar.'); return; }
+      inp.value = ''; inp.disabled = true;
+      const live = document.createElement('div'); live.className = 'cn'; live.innerHTML = `<div class="cnq">${esc(q)}</div><div class="cna">…</div>`; box.prepend(live);
+      const prev = list().map(n => `Frühere Frage: ${n.q}\nAntwort: ${n.a}`).join('\n');
+      const msg = `${ASK_SYS}\n\nTom lernt mit einer Merkkarte.\nVorderseite: ${cnStrip(c.f)}\nRückseite (Lösung): ${cnStrip(c.b)}\n${prev ? prev + '\n' : ''}Frage von Tom: ${q}`;
+      try {
+        const r = await s([{ role: 'user', content: msg }], { cache: false, onText: ({ text: t }) => { live.querySelector('.cna').textContent = t; } });
+        CNOTES = Object.assign({}, CNOTES, { [c.id]: list().concat([{ q, a: r.text.trim(), ts: Date.now() }]) }); cnSave();
+        if (box.isConnected) render();
+      } catch (err) { live.querySelector('.cna').textContent = err && err.code === 'rate_limited' ? 'Gerade zu viele Anfragen, bitte gleich nochmal.' : 'Das hat nicht geklappt. Bitte nochmal versuchen.'; inp.disabled = false; }
+    };
+  };
+  box.addEventListener('click', e => e.stopPropagation());
+  render();
+}
 function cardSession(el, cards, opts = {}) {
   const NEW_MAX = opts.newMax || 20;
   const due = cards.filter(c => cState(c.id) === 'fällig').sort((a, b) => CSR[a.id].due - CSR[b.id].due);
@@ -338,7 +366,9 @@ function cardSession(el, cards, opts = {}) {
     const c = queue[0], st = cState(c.id), iv = ivTxt(c.id), dn = opts.deckName && c.deck ? opts.deckName(c.deck) : '';
     el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="muted">${free ? 'Freies Üben' : 'Noch ' + queue.length + (queue.length === 1 ? ' Karte' : ' Karten')}${dn ? ' · ' + dn : ''}</span><span class="cst s-${st}">${st}</span></div>
       <button class="mcard${back ? ' back' : ''}" data-c="flip">${back ? `<span class="cfront">${c.f}</span><span class="cback">${c.b}</span>` : `<span class="cfront">${c.f}</span><span class="muted">Erst selbst überlegen, dann tippen</span>`}</button>
+      ${back ? '<div class="cnotes"></div>' : (CNOTES[c.id] || []).length ? `<p class="muted cnhint">✦ ${(CNOTES[c.id]).length} eigene Frage${CNOTES[c.id].length > 1 ? 'n' : ''} zu dieser Karte, nach dem Umdrehen sichtbar</p>` : ''}
       ${back ? `<div class="rate">${['Nochmal', 'Schwer', 'Gut', 'Leicht'].map((t, r) => `<button class="btn sm r${r}" data-r="${r}"><b>${t}</b><small>${iv(r)}</small></button>`).join('')}</div>` : '<div class="row"><button class="btn a sm" data-c="flip">Umdrehen</button></div>'}`;
+    const cnb = el.querySelector('.cnotes'); if (cnb) cardNotes(cnb, c);
     el.onclick = e => {
       const b = e.target.closest('[data-c],[data-r]'); if (!b) return;
       if (b.dataset.c === 'flip') { back = !back; draw(); return; }
@@ -374,7 +404,7 @@ function kartenView() {
     if (b.dataset.close) { kartenView(); return; }
     if (b.dataset.mix) { const g = b.dataset.mix; const cards = g === 'all' ? all : groups.find(x => x[0] === g)[1].flatMap(c => deckOf(c.id)); open(cards, g === 'all' ? 'Alle Fächer gemischt' : g + ' gemischt'); }
     else if (b.dataset.learn) open(deckOf(b.dataset.learn), nm(b.dataset.learn));
-    else if (b.dataset.list) { const d = deckOf(b.dataset.list); sess.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Übersicht: ${nm(b.dataset.list)}</h3><button class="btn sm" data-close="1">Schließen</button></div><div class="clist">${d.map(c => `<details><summary><span class="cst s-${cState(c.id)}">${cState(c.id)}</span> ${c.f.replace(/<ol[\s\S]*<\/ol>/, '')}</summary><div>${c.b}</div></details>`).join('')}</div></div>`; sess.scrollIntoView({ block: 'start' }); }
+    else if (b.dataset.list) { const d = deckOf(b.dataset.list); sess.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Übersicht: ${nm(b.dataset.list)}</h3><button class="btn sm" data-close="1">Schließen</button></div><div class="clist">${d.map(c => `<details><summary><span class="cst s-${cState(c.id)}">${cState(c.id)}</span> ${c.f.replace(/<ol[\s\S]*<\/ol>/, '')}</summary><div>${c.b}${(CNOTES[c.id] || []).map(n => `<div class="cn"><div class="cnq">${esc(n.q)}</div><div class="cna">${esc(n.a)}</div></div>`).join('')}</div></details>`).join('')}</div></div>`; sess.scrollIntoView({ block: 'start' }); }
   };
 }
 
@@ -3447,6 +3477,7 @@ function mergeAll(remote) {
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
   if (remote.plan && remote.plan.days) { const pd = Object.assign({}, remote.plan.days); for (const [k, v] of Object.entries(DPLAN.days)) { const o = Object.assign({}, pd[k] || {}); for (const [i, x] of Object.entries(v)) o[i] = Math.max(o[i] || 0, x || 0); pd[k] = o; } DPLAN = { days: pd }; store.set('plan', DPLAN); }
+  if (remote.cnotes) { const o = Object.assign({}, CNOTES); for (const [k, v] of Object.entries(remote.cnotes)) { const seen = new Set((o[k] || []).map(n => n.ts)); o[k] = (o[k] || []).concat((v || []).filter(n => !seen.has(n.ts))).sort((a, b) => a.ts - b.ts); } CNOTES = o; store.set('cnotes', CNOTES); }
   if (remote.fl && Array.isArray(remote.fl.hist)) {
     const seen = new Set(FLS.hist.map(h => h.ts)), hist = FLS.hist.concat(remote.fl.hist.filter(h => !seen.has(h.ts))).sort((a, b) => a.ts - b.ts);
     const lastL = FLS.hist.length ? FLS.hist[FLS.hist.length - 1].ts : 0, lastR = remote.fl.hist.length ? remote.fl.hist[remote.fl.hist.length - 1].ts : 0;
@@ -3460,7 +3491,7 @@ async function flushSync() {
   clearTimeout(SYNC.timer); SYNC.timer = null;
   if (!SYNC.ready || !SYNC.ref || !SYNC.dirty) return;
   SYNC.dirty = false;
-  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, plan: DPLAN, fl: FLS, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
+  try { await SYNC.ref.set({ v: 1, stats, srs: SRS, csr: CSR, rt: RTS, plan: DPLAN, fl: FLS, cnotes: CNOTES, time: { days: TIME.days, goal: TIME.goal, block: TIME.block }, at: Date.now() }); } catch (e) { SYNC.dirty = true; }
 }
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSync(); });
 addEventListener('pagehide', flushSync);
