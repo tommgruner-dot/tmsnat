@@ -3580,6 +3580,14 @@ MG.verd = () => {
 };
 MSOURCES['m-formel'].push({ label: 'Testniveau: drei Größen ändern sich', gen: MG.formel3, lvl: 2 }, { label: 'Testniveau: r⁴ (Gefäße)', gen: MG.poiseuille }, { label: 'Testniveau: Diffusion (Fick)', gen: MG.fick });
 MSOURCES['m-quantitext'].push({ label: 'Testniveau: Clearance', gen: MG.clearance }, { label: 'Testniveau: Blutzellen & Zehnerpotenzen', gen: MG.cells }, { label: 'Testniveau: Wachstum', gen: MG.growth }, { label: 'Testniveau: Verdünnungsreihe', gen: MG.verd });
+// Originalstil HAM-Nat (eigene Aufgaben nach Toms Probetests, ham-data.js): je Kapitel eine Quelle, Wiederholung über srPick
+const HAMQ = {};
+(window.HAM || []).forEach(([ch, q, r, w, e, lvl]) => { const o = [r].concat(w); (HAMQ[ch] = HAMQ[ch] || []).push({ q, o, a: 0, e, alt: 1, lvl: lvl || undefined }); });
+Object.entries(HAMQ).forEach(([ch, list]) => {
+  const tgt = ch === 'm-mix' ? MSOURCES['m-quantitext'] : (SOURCES[ch] || PSOURCES[ch] || BSOURCES[ch]);
+  if (!tgt) return; // Kapitel noch nicht gelernt: erscheint automatisch, sobald es Aufgaben hat
+  tgt.unshift({ label: 'Originalstil HAM-Nat', gen: fromQuiz(list), alt: 1 });
+});
 const FORMULAS = [
   ['Mathe', 'Umfang Kreis', 'U = 2 · π · r', ['U = π · r²', 'U = π · r', 'U = 4 · π · r']], ['Mathe', 'Fläche Kreis', 'A = π · r²', ['A = 2 · π · r', 'A = π · d²', 'A = 4 · π · r²']],
   ['Mathe', 'Fläche Dreieck (rechtwinklig)', 'A = a · b / 2', ['A = a · b', 'A = (a + b) / 2', 'A = a² + b²']], ['Mathe', 'Volumen Zylinder', 'V = π · r² · h', ['V = 1/3 · π · r² · h', 'V = 2 · π · r · h', 'V = π · r · h²']],
@@ -4257,5 +4265,5 @@ document.addEventListener('click', e => {
 addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'start'; if (h !== curPage) { curPage = h; route(); } });
 function start(data) { if (data && data.B && data.B.st) Object.assign(B, data.B, { sel: -1, hist: [] }); route(); }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__test = { RTW, fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, BG, BSOURCES, SOURCES, molSVG, P };
+window.__test = { HAMQ, RTW, fmInfo, rxList, rtx: { get RTS() { return RTS; }, cur: v => { RTCUR = v; }, rtRecord }, PSOURCES, MSOURCES, RT, RTMODS, duePlan, mc4, toMC, C, randomMol, mutate, nameOptions, G, BG, BSOURCES, SOURCES, molSVG, P };
 }
