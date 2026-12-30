@@ -742,3 +742,129 @@ window.BQUIZ['b-genetik'] = [
     { q: 'Was erhöht das Risiko für autosomal-rezessive Krankheiten bei Kindern am meisten?', o: ['Blutsverwandtschaft der Eltern', 'Hohes Alter des Vaters', 'Ein Rhesus-negativer Vater', 'Mehrere Geschwister', 'Blutgruppe AB der Mutter'], a: 0, e: 'Ein gemeinsamer Vorfahre reicht, damit beide Eltern dasselbe kranke Allel tragen.' }
   );
 })();
+
+// ===== Tag 8 (30.12.): Molekulargenetik Teil 1 (Aufbau der DNA, Replikation, Reparatur) =====
+(() => {
+  window.BCHAPTERS.find(c => c.id === 'b-molgen').soon = 0;
+  window.THEORY['b-molgen'] = [
+    ['DNA: Bausteine', `<p><b>DNA</b> = Desoxyribonukleinsäure, Speicher der Erbinformation. Bausteine sind <b>Nukleotide</b> aus drei Teilen:</p>
+      <ul><li><b>Zucker</b> (Desoxyribose)</li><li><b>Base</b> (A, T, G, C)</li><li><b>Phosphat</b></li></ul>
+      <table class="tbl"><tr><th>Name</th><th>Bestandteile</th><th>Beispiel</th></tr>
+      <tr><td>Base</td><td>nur Base</td><td>Adenin</td></tr>
+      <tr><td>Nukleo<b>s</b>id</td><td>Base + Zucker</td><td>Adenosin (mit Desoxyribose streng: Desoxyadenosin)</td></tr>
+      <tr><td>Nukleo<b>t</b>id</td><td>Base + Zucker + Phosphat</td><td>Adenosinmonophosphat (AMP), ATP</td></tr></table>
+      <p>Merke: Nukleo<b>t</b>ide haben Phospha<b>t</b>. Nukleosid und Nukleotid unterscheiden sich nur in der <b>Zahl der Phosphatreste</b> (0 vs. 1–3).</p>
+      <p>Nukleoside: Adenin → <b>Adenosin</b>, Guanin → <b>Guanosin</b>, Cytosin → <b>Cytidin</b>, Thymin → <b>Thymidin</b>. Mit „-mono-/-di-/-triphosphat“ gibt man die Zahl der Phosphate an.</p>`],
+    ['Basen: Purine und Pyrimidine', `<table class="tbl"><tr><th></th><th>Basen</th><th>Aufbau</th></tr>
+      <tr><td><b>Pyrimidine</b></td><td>Cytosin, Thymin, Uracil (nur RNA)</td><td>ein Ring</td></tr>
+      <tr><td><b>Purine</b></td><td>Adenin, Guanin</td><td>zwei Ringe</td></tr></table>
+      <p>Eselsbrücke: <b>C</b> und <b>T</b> = CT-Gerät, ringförmig, ein langes Wort wie „Pyrimidin“ → ein Ring. Den Rest (A, G) weiß man dann automatisch. Strukturformeln muss man nicht auswendig können.</p>
+      <p>In der RNA steht <b>Uracil statt Thymin</b>.</p>`],
+    ['Zucker und Bindungen im Strang', `<ul><li>Zucker der DNA: <b>2-Desoxyribose</b>, eine <b>Pentose</b> (5 C-Atome), als Fünfring (Furanose). Am 2. C-Atom fehlt im Vergleich zur Ribose der Sauerstoff (nur noch H).</li>
+      <li>Base – Zucker: <b>N-glykosidische Bindung</b>.</li>
+      <li>Zucker – Phosphat: <b>Esterbindung</b>. Jedes Phosphat verbindet zwei Zucker (am 3. und am 5. C-Atom) → <b>Phosphodiesterbindung</b> (Altfrage!).</li>
+      <li>Phosphorsäure könnte 3 Esterbindungen eingehen, in der DNA nutzt sie 2 → theoretisch noch <b>1</b> mehr (3 − 2, Altfrage).</li>
+      <li>Daraus folgen die Enden: <b>5′-Ende</b> (Phosphat) und <b>3′-Ende</b> (OH), gesprochen „3-Strich“.</li></ul>`],
+    ['Doppelstrang und Basenpaarung', `<ul><li>Zwei Einzelstränge bilden über <b>Wasserstoffbrücken</b> einen Doppelstrang, schraubenförmig gedreht: <b>Doppelhelix</b>.</li>
+      <li>Komplementär: <b>A–T mit 2</b> H-Brücken, <b>G–C mit 3</b> H-Brücken. In der RNA paart A mit <b>U</b>.</li>
+      <li>H-Brücken entstehen, wenn H an ein stark elektronegatives Atom (N, O, F) gebunden ist: starker <b>Dipol</b>. Sie sind eine besonders starke Dipol-Dipol-Wechselwirkung, <b>keine kovalente Bindung</b>. Darum lassen sich die Stränge leicht trennen (z. B. durch Hitze).</li>
+      <li>Mehr G–C → mehr H-Brücken → höhere <b>Schmelztemperatur</b>.</li>
+      <li>Die Stränge laufen <b>antiparallel</b>: gegenüber dem 5′-Ende des einen liegt das 3′-Ende des anderen.</li></ul>
+      <p><b>Rechenrezept</b> (Kursaufgaben):</p>
+      <ul><li>Basen ÷ 2 = Basenpaare. Nicht verwechseln!</li>
+      <li>H-Brücken = 2 · (A–T-Paare) + 3 · (G–C-Paare)</li>
+      <li>Mit Paaren n und H-Brücken H: G–C = H − 2n, A–T = n − G–C.</li>
+      <li>Im Doppelstrang gilt A = T und G = C (Chargaff). 30 % A → 30 % T, 20 % G, 20 % C.</li></ul>
+      <p class="muted">Beispiel: 250 Basen, 300 H-Brücken → 125 Paare. G–C = 300 − 250 = 50, A–T = 75.</p>`],
+    ['RNA und DNA im Vergleich', `<table class="tbl"><tr><th></th><th>DNA</th><th>RNA</th></tr>
+      <tr><td>Zucker</td><td>Desoxyribose</td><td>Ribose</td></tr>
+      <tr><td>Basen</td><td>A, T, G, C</td><td>A, <b>U</b>, G, C</td></tr>
+      <tr><td>Stränge</td><td>meist doppelsträngig</td><td>meist einzelsträngig</td></tr></table>
+      <p><b>Gleich</b> sind: Phosphodiester-Rückgrat, N-glykosidische Bindung, die Basen A, G, C, die Richtung 5′ → 3′.</p>
+      <p>RNA-Arten: <b>mRNA</b> (Messenger), <b>tRNA</b> (Transfer), <b>rRNA</b> (ribosomal). Die Basenfolge der DNA ist der Bauplan für Proteine (mehr im Kapitel Proteinbiosynthese).</p>`],
+    ['ATP und Nukleosidtriphosphate', `<ul><li>Vor dem Einbau liegen Nukleotide als <b>Triphosphate</b> vor: dATP, dTTP, dGTP, dCTP. In der DNA hat jedes Nukleotid nur noch <b>ein</b> Phosphat.</li>
+      <li>Die Energie aus der Abspaltung von zwei Phosphaten treibt die DNA-Synthese an.</li>
+      <li>Bindungen in ATP: N-glykosidisch (Adenin–Ribose), Ester (Ribose–Phosphat), <b>Phosphorsäureanhydrid</b> (Phosphat–Phosphat). <b>Keine</b> Peptid- oder Wasserstoffbrückenbindung im Molekül.</li></ul>`],
+    ['Replikation: semikonservativ', `<p>Vor jeder Zellteilung wird die DNA verdoppelt (<b>S-Phase</b>).</p>
+      <ul><li>Drei Theorien: konservativ, <b>semikonservativ</b>, dispers.</li>
+      <li><b>Meselson-Stahl-Versuch</b>: Bakterien erst mit schwerem Stickstoff (¹⁵N), dann mit leichtem (¹⁴N). Nach einer Teilung hatte alle DNA eine <b>mittlere</b> Dichte → semikonservativ: jeder neue Doppelstrang = 1 alter + 1 neuer Strang.</li>
+      <li>Nach n Teilungen in ¹⁴N: 2 Doppelstränge „hybrid“, der Rest leicht. Anteil hybrid = 2/2ⁿ (nach 2 Teilungen 50 %, nach 3 25 %).</li>
+      <li>Komplementäre Paarung sorgt dafür, dass die Kopie dieselbe Basenfolge hat.</li></ul>`],
+    ['Enzyme der Replikation', `<table class="tbl"><tr><th>Enzym</th><th>Aufgabe</th></tr>
+      <tr><td><b>Topoisomerase</b> (Prokaryoten: <b>Gyrase</b>)</td><td>entwindet die DNA; schneidet kurz und verbindet wieder: spaltet und bildet <b>Phosphodiesterbindungen</b> (Altfrage)</td></tr>
+      <tr><td><b>Helikase</b></td><td>trennt die <b>Wasserstoffbrücken</b> → Replikationsgabel</td></tr>
+      <tr><td><b>Primase</b></td><td>setzt einen kurzen <b>RNA-Primer</b> (Oligonukleotid) als Startstück</td></tr>
+      <tr><td><b>DNA-Polymerase</b></td><td>baut den neuen Strang nur in Richtung <b>5′ → 3′</b> (liest die Vorlage 3′ → 5′); braucht ein Startstück; liest Korrektur</td></tr>
+      <tr><td><b>DNA-Ligase</b></td><td>verbindet die <b>Okazaki-Fragmente</b> über Phosphodiesterbindungen</td></tr></table>
+      <ul><li><b>Leitstrang</b>: kontinuierlich. <b>Folgestrang</b>: stückweise in <b>Okazaki-Fragmenten</b>, weil die Polymerase immer neu ansetzen muss.</li>
+      <li>Die RNA-Primer werden später entfernt, die Lücke aufgefüllt. Am Ende fehlt aber ein Startstück → jeder neue Strang ist um eine Primerlänge <b>kürzer</b>.</li></ul>`],
+    ['Telomere und Telomerase', `<ul><li><b>Telomere</b>: Chromosomenenden aus kurzen, sich <b>wiederholenden</b> (repetitiven) Basenfolgen ohne Erbinformation. Sie werden bei jeder Teilung kürzer und begrenzen so die Lebenszeit einer Zelle.</li>
+      <li><b>Telomerase</b> verlängert die Telomere mit eigener <b>RNA-Vorlage</b> → eine <b>RNA-abhängige DNA-Polymerase</b> (Altfrage).</li>
+      <li>Aktiv in Keimbahnzellen, Knochenmark (Blutbildung), embryonalen Stammzellen, leider auch in <b>Tumorzellen</b>.</li>
+      <li><b>Prokaryoten</b>: ringförmiges Chromosom → keine Telomere, keine Zellalterung durch kürzere Enden (echte Testfrage).</li></ul>`],
+    ['DNA-Reparatur', `<ul><li>Schäden durch radioaktive Strahlung, UV-Strahlung, chemische Stoffe (<b>Mutagene</b>) oder Fehler bei der Replikation.</li>
+      <li>Reparaturenzyme beheben Fehlpaarungen, Einzel- und Doppelstrangbrüche und schneiden fehlerhafte Stücke heraus (<b>Excisionsreparatur</b>).</li>
+      <li>Die DNA-Polymerase liest schon beim Bauen Korrektur (<b>proofreading</b>) und schneidet ein falsches Nukleotid sofort wieder heraus: <b>Exonuklease-Aktivität</b> (Altfrage).</li>
+      <li>Zu große Schäden → Zellteilung wird angehalten, ggf. <b>Apoptose</b> (programmierter Zelltod) gegen Krebs.</li>
+      <li>Defekte Reparatur: <b>Mondscheinkrankheit</b> (Xeroderma pigmentosum, Hautkrebs schon durch wenig Sonne), erbliche Veranlagung für z. B. Brustkrebs.</li></ul>`],
+    ['Kommt noch', `<p>Fülle ich, sobald du die Textbook-Teile schickst: Gene und Genom (Chromatin, Histone), Konjugation, Proteinbiosynthese (Transkription, Translation, genetischer Code), Mutationen.</p>`]
+  ];
+  window.BCARDS['b-molgen'] = [
+    ['Nukleotid vs. Nukleosid?', 'Nukleotid = Base + Zucker + Phosphat; Nukleosid = Base + Zucker (ohne Phosphat)'],
+    ['Adenin, Guanin, Cytosin, Thymin als Nukleosid?', 'Adenosin, Guanosin, Cytidin, Thymidin'],
+    ['Purine / Pyrimidine?', 'Purine A, G (2 Ringe); Pyrimidine C, T, U (1 Ring) – „CT-Gerät ist ein Ring“'],
+    ['Zucker der DNA / RNA?', '2-Desoxyribose / Ribose (beides Pentosen, Fünfring)'],
+    ['Bindung Base – Zucker?', 'N-glykosidisch'],
+    ['Bindung zwischen Nukleotiden im Strang?', 'Phosphodiesterbindung (Phosphat mit 2 Esterbindungen an C3 und C5)'],
+    ['Wie viele Esterbindungen könnte das Phosphat in der DNA noch zusätzlich eingehen?', '1 (Phosphorsäure: 3 möglich, 2 genutzt)'],
+    ['Was hält die beiden DNA-Stränge zusammen?', 'Wasserstoffbrücken (Dipol-Dipol), nicht kovalent'],
+    ['H-Brücken A–T / G–C?', '2 / 3'],
+    ['H-Brücken-Formel?', '2 · AT-Paare + 3 · GC-Paare; Basen ÷ 2 = Paare'],
+    ['Paare n, H-Brücken H → GC-Paare?', 'GC = H − 2n'],
+    ['Antiparallel?', 'Gegenüber dem 5′-Ende des einen Strangs liegt das 3′-Ende des anderen'],
+    ['Unterschiede RNA – DNA?', 'Ribose statt Desoxyribose, Uracil statt Thymin, meist einzelsträngig'],
+    ['Bindungen in ATP?', 'N-glykosidisch, Ester, Phosphorsäureanhydrid (keine Peptidbindung)'],
+    ['Bausteine der DNA-Polymerase?', 'Desoxynukleosidtriphosphate (dATP, dTTP, dGTP, dCTP); 2 Phosphate werden abgespalten'],
+    ['Replikation semikonservativ – Beweis?', 'Meselson-Stahl (¹⁵N → ¹⁴N): je 1 alter + 1 neuer Strang'],
+    ['Topoisomerase?', 'Entwindet DNA, spaltet und bildet Phosphodiesterbindungen; bei Prokaryoten: Gyrase'],
+    ['Helikase?', 'Trennt die Wasserstoffbrücken → Replikationsgabel'],
+    ['Primer?', 'Kurzes RNA-Stück (Oligonukleotid) als Startpunkt für die DNA-Polymerase'],
+    ['Syntheserichtung der DNA-Polymerase?', '5′ → 3′ (Vorlage wird 3′ → 5′ gelesen)'],
+    ['Leitstrang / Folgestrang?', 'Kontinuierlich / in Okazaki-Fragmenten'],
+    ['Wer verbindet Okazaki-Fragmente, mit welcher Bindung?', 'DNA-Ligase, Phosphodiesterbindung'],
+    ['Telomere?', 'Repetitive Sequenzen ohne Erbinformation an Chromosomenenden; werden bei jeder Teilung kürzer'],
+    ['Telomerase?', 'RNA-abhängige DNA-Polymerase mit eigener RNA-Vorlage; Keimbahn, Knochenmark, Stammzellen, Tumoren'],
+    ['Warum keine Telomere bei Prokaryoten?', 'Ringförmiges Chromosom → kein Endverlust'],
+    ['Proofreading der DNA-Polymerase?', 'Exonuklease-Aktivität: falsches Nukleotid sofort herausschneiden'],
+    ['Excisionsreparatur?', 'Fehlerhaftes Stück wird herausgeschnitten und neu aufgefüllt'],
+    ['Mondscheinkrankheit?', 'Xeroderma pigmentosum: defekte Reparaturenzyme, Hautkrebs schon durch wenig UV']
+  ];
+  window.BQUIZ['b-molgen'] = [
+    // Kursaufgaben (eigene Formulierung)
+    { q: 'Worin unterscheiden sich ein Nukleosid und ein Nukleotid?', o: ['In der Zahl der Phosphatreste', 'In der Art der Base', 'Im Zucker (Ribose oder Desoxyribose)', 'In der Zahl der Wasserstoffbrücken', 'In der Zahl der Ringe'], a: 0, e: 'Nukleosid = Base + Zucker, Nukleotid = Base + Zucker + Phosphat.' },
+    { q: 'Welches Enzym beseitigt bei der Replikation die Verdrillung der DNA?', o: ['Topoisomerase', 'Helikase', 'Ligase', 'Primase', 'DNA-Polymerase'], a: 0, e: 'Die Topoisomerase entwindet, die Helikase trennt die Wasserstoffbrücken.' },
+    { q: 'Welche Bindung knüpft die DNA-Ligase?', o: ['Phosphodiesterbindung', 'Wasserstoffbrückenbindung', 'N-glykosidische Bindung', 'Peptidbindung', 'Ionenbindung'], a: 0, e: 'Die Ligase verbindet das Zucker-Phosphat-Rückgrat zweier Stücke.' },
+    { q: 'Welches Enzym verbindet die Okazaki-Fragmente am Folgestrang?', o: ['DNA-Ligase', 'DNA-Polymerase', 'Helikase', 'Topoisomerase', 'Primase'], a: 0, e: 'Die Polymerase kann ihr Stück nicht mit dem vorherigen verbinden, das macht die Ligase.' },
+    { q: 'Ein DNA-Doppelstrang aus 300 Basen hat 380 Wasserstoffbrücken. Wie viele A–T-Paare enthält er?', o: ['70', '80', '150', '40', '110'], a: 0, e: '150 Paare. G–C = 380 − 300 = 80, A–T = 150 − 80 = 70.', lvl: 2 },
+    { q: 'Wie viele Wasserstoffbrücken hat ein Doppelstrang mit 60 Basen, davon 12 G–C-Paare?', o: ['72', '84', '66', '150', '78'], a: 0, e: '30 Paare: 12 G–C (36) + 18 A–T (36) = 72.', lvl: 2 },
+    { q: 'Ein DNA-Doppelstrang hat 92 Wasserstoffbrücken, Adenin kommt 16-mal vor. Wie oft kommt Guanin vor?', o: ['20', '25', '30', '16', '10'], a: 0, e: '16 A–T-Paare = 32 H-Brücken. Rest 60 : 3 = 20 G–C-Paare → 20-mal Guanin.', lvl: 2 },
+    { q: 'Was befindet sich an den Enden eukaryotischer Chromosomen?', o: ['Kurze, sich wiederholende Sequenzen ohne Erbinformation', 'Die Centromere', 'Startcodons', 'Ringförmig geschlossene DNA', 'Die wichtigsten Gene'], a: 0, e: 'Telomere: repetitive Abschnitte, die bei jeder Teilung kürzer werden dürfen.' },
+    { q: 'Über welche Bindung ist eine Base an den Zucker des Nukleotids gebunden?', o: ['N-glykosidische Bindung', 'O-glykosidische Bindung', 'Esterbindung', 'Wasserstoffbrücke', 'Peptidbindung'], a: 0, e: 'Der Stickstoff der Base bindet an C1 des Zuckers.' },
+    { q: 'Welche Bindungsart kommt im ATP-Molekül nicht vor?', o: ['Peptidbindung', 'N-glykosidische Bindung', 'Esterbindung', 'Phosphorsäureanhydridbindung', 'Kovalente C–O-Bindung'], a: 0, e: 'ATP = Adenin (N-glykosidisch) + Ribose (Ester) + drei Phosphate (Anhydrid). Peptidbindungen gibt es nur zwischen Aminosäuren.' },
+    { q: 'Worin unterscheiden sich DNA und RNA nicht?', o: ['In der Bindung zwischen den Nukleotiden (Phosphodiester)', 'Im Zucker', 'In einer der Basen', 'In der Zahl der Stränge pro Molekül', 'In der Paarungspartnerin von Adenin'], a: 0, e: 'Beide haben ein Phosphodiester-Rückgrat. Ribose/Desoxyribose, U/T und Einzel-/Doppelstrang unterscheiden sich.' },
+    { q: 'Wodurch werden die beiden Einzelstränge der DNA zusammengehalten? (Wähle die passendste Antwort.)', o: ['Dipol-Dipol-Wechselwirkungen', 'Esterbindungen', 'N-glykosidische Bindungen', 'Kovalente Bindungen', 'Van-der-Waals-Kräfte'], a: 0, e: 'Es sind Wasserstoffbrücken. Sie sind eine besonders starke Form der Dipol-Dipol-Wechselwirkung. Wenn „Wasserstoffbrücken“ fehlt, ist das die richtige Antwort.', lvl: 2 },
+    // Textbook-Altfragen und eigenes Zusatzwissen
+    { q: 'Welche Bindung spaltet und knüpft die Topoisomerase?', o: ['Phosphodiesterbindung', 'Wasserstoffbrücke', 'N-glykosidische Bindung', 'Peptidbindung', 'Disulfidbrücke'], a: 0, e: 'Sie schneidet die DNA kurz durch, damit sie sich entspannt, und verbindet sie wieder.', alt: 1 },
+    { q: 'Was für ein Enzym ist die Telomerase?', o: ['Eine RNA-abhängige DNA-Polymerase', 'Eine DNA-abhängige RNA-Polymerase', 'Eine Ligase', 'Eine Helikase', 'Eine Exonuklease'], a: 0, e: 'Sie schreibt ihre eigene RNA-Vorlage in DNA um und hängt sie an die Chromosomenenden.', alt: 1 },
+    { q: 'Warum zeigen Bakterien keine Zellalterung durch kürzer werdende Telomere?', o: ['Ihr Chromosom ist ringförmig', 'Sie haben besonders viel Telomerase', 'Ihre DNA-Polymerase arbeitet 3′ → 5′', 'Sie replizieren ihre DNA nicht', 'Sie haben keine Okazaki-Fragmente'], a: 0, e: 'Ein Ring hat kein Ende, es geht nichts verloren.', alt: 1 },
+    { q: 'Wie nennt man die Fähigkeit der DNA-Polymerase, ein falsch eingebautes Nukleotid sofort zu entfernen?', o: ['Exonuklease-Aktivität (proofreading)', 'Ligase-Aktivität', 'Helikase-Aktivität', 'Excisionsreparatur durch die Primase', 'Transkription'], a: 0, e: 'Sie liest beim Bauen Korrektur und schneidet das letzte Nukleotid wieder ab.', alt: 1 },
+    { q: 'Wie viele Esterbindungen könnte ein Phosphat in der DNA theoretisch noch zusätzlich eingehen?', o: ['1', '0', '2', '3', '4'], a: 0, e: 'Phosphorsäure hat 3 OH-Gruppen. In der DNA sind 2 verestert (Phosphodiester). 3 − 2 = 1.', alt: 1 },
+    { q: 'In welche Richtung synthetisiert die DNA-Polymerase den neuen Strang?', o: ['Vom 5′- zum 3′-Ende', 'Vom 3′- zum 5′-Ende', 'In beide Richtungen', 'Am Leitstrang 5′ → 3′, am Folgestrang 3′ → 5′', 'Von der Mitte zu beiden Enden'], a: 0, e: 'Immer 5′ → 3′. Darum braucht der Folgestrang Okazaki-Fragmente.' },
+    { q: 'Was ist ein Primer bei der Replikation?', o: ['Ein kurzes RNA-Stück, an dem die DNA-Polymerase ansetzt', 'Ein Enzym, das die Stränge trennt', 'Das Ende eines Chromosoms', 'Ein fertiges Okazaki-Fragment', 'Ein Protein, das die DNA verpackt'], a: 0, e: 'Die DNA-Polymerase kann nicht frei beginnen. Die Primase setzt ein Oligonukleotid aus RNA.' },
+    { q: 'Ein DNA-Doppelstrang enthält 30 % Adenin. Wie hoch ist der Anteil an Cytosin?', o: ['20 %', '30 %', '40 %', '70 %', '15 %'], a: 0, e: 'A = T = 30 % → zusammen 60 %. Rest 40 % auf G und C → je 20 %.' },
+    { q: 'Welche DNA lässt sich am schwersten durch Hitze in Einzelstränge trennen?', o: ['DNA mit dem höchsten G–C-Anteil', 'DNA mit dem höchsten A–T-Anteil', 'DNA mit den meisten Phosphatgruppen', 'Die kürzeste DNA', 'DNA mit viel Uracil'], a: 0, e: 'G–C hat 3 H-Brücken, A–T nur 2.' },
+    { q: 'Bakterien wachsen lange mit ¹⁵N und dann zwei Teilungen lang mit ¹⁴N. Welcher Anteil der DNA-Doppelstränge hat danach mittlere Dichte?', o: ['50 %', '100 %', '25 %', '0 %', '75 %'], a: 0, e: 'Semikonservativ: nach 1 Teilung 100 % hybrid, nach 2 Teilungen 2 von 4 = 50 %.', lvl: 2 },
+    { q: 'Welche Zellen bilden normalerweise keine aktive Telomerase?', o: ['Ausdifferenzierte Hautzellen', 'Vorläuferzellen von Spermien', 'Blutbildende Knochenmarkszellen', 'Embryonale Stammzellen', 'Viele Tumorzellen'], a: 0, e: 'Telomerase brauchen Zellen, die sich unbegrenzt teilen müssen.' },
+    { q: 'Welche Base ist eine Pyrimidinbase?', o: ['Thymin', 'Adenin', 'Guanin', 'Purin', 'Ribose'], a: 0, e: 'Pyrimidine (ein Ring): C, T, U. Purine (zwei Ringe): A, G.' }
+  ];
+})();

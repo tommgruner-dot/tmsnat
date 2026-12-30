@@ -2796,7 +2796,88 @@ BG.berat = () => {
   if (t === 5) return mc4('Beide Eltern sind Anlageträger einer autosomal-rezessiven Krankheit. Wie wahrscheinlich ist ein <b>gesundes</b> Kind ebenfalls Anlageträger?', '2/3 (≈ 67 %)', ['1/2 (50 %)', '1/4 (25 %)', '3/4 (75 %)', '1/3 (≈ 33 %)'], 'Kinder: AA, Aa, Aa, aa. Nur die 3 gesunden zählen: 2 von 3 sind Aa.', { lvl: 2 });
   return mc4('Zwei gesunde Eltern aus einer kleinen, abgeschieden lebenden Gemeinschaft haben 6 Kinder, davon 5 mit einer autosomal-rezessiven Krankheit. Warum sind so viele Kinder krank?', 'Zufall', ['Ein Elternteil ist homozygot krank', 'Mitochondriale Vererbung', 'Kodominanz', 'Die Eltern sind blutsverwandt, deshalb erkranken mehr Kinder'], 'Beide sind Aa, jedes Kind hat 1/4. Dass 5 von 6 krank sind, ist Zufall. Blutsverwandtschaft erklärt, warum beide Anlageträger sind, aber nicht, warum so viele Kinder krank sind. Ein homozygot kranker Elternteil wäre selbst krank.', { lvl: 2 });
 };
+// ===== Molekulargenetik Teil 1 (30.12.): DNA-Aufbau, Replikation, Reparatur =====
+BG.hbond = () => {
+  const t = rnd(0, 5);
+  const n = rnd(10, 90) * (t === 0 || t === 1 ? 1 : 1), gc = rnd(Math.ceil(n * .2), Math.floor(n * .8)), at = n - gc, H = 2 * at + 3 * gc;
+  const num = (r, w) => [String(r), w.filter(x => x > 0 && x !== r && Number.isInteger(x)).map(String)];
+  if (t === 0) { const [r, w] = num(H, [2 * n, 3 * n, 2 * gc + 3 * at, H + gc, H - at, 4 * n]); return mc4(`Ein DNA-Doppelstrang enthält ${at} A–T-Paare und ${gc} G–C-Paare. Wie viele Wasserstoffbrücken hat er?`, r, w, `A–T: ${at} · 2 = ${2 * at}. G–C: ${gc} · 3 = ${3 * gc}. Summe ${H}.`); }
+  if (t === 1) { const [r, w] = num(H, [2 * at + 3 * gc * 2, 4 * at + 3 * gc, 2 * (2 * n - gc) + 3 * gc, 3 * at + 2 * gc, 2 * n]); return mc4(`Wie viele Wasserstoffbrücken gibt es in einem DNA-Doppelstrang-Abschnitt mit ${gc} G–C-Paaren und insgesamt ${2 * n} Basen?`, r, w, `${2 * n} Basen = ${n} Paare (Falle: nicht ${2 * n} Paare). A–T = ${n} − ${gc} = ${at}. ${at} · 2 + ${gc} · 3 = ${H}.`, { lvl: 2 }); }
+  if (t === 2) { const askAT = Math.random() < .5, r0 = askAT ? at : gc; const [r, w] = num(r0, [askAT ? gc : at, n - r0 + 5, H - 2 * n * 2, Math.round(H / 5), 2 * n - H / 3 | 0, r0 * 2, Math.round(r0 / 2)]); return mc4(`Ein DNA-Abschnitt besteht aus ${2 * n} Basen und hat ${H} Wasserstoffbrücken. Wie viele ${askAT ? 'A–T' : 'G–C'}-Paare enthält er?`, r, w, `${2 * n} Basen = ${n} Paare. Wären alle A–T: ${2 * n} H-Brücken. Jedes G–C bringt 1 mehr: G–C = ${H} − ${2 * n} = ${gc}, A–T = ${n} − ${gc} = ${at}.`, { lvl: 2 }); }
+  if (t === 3) { const [r, w] = num(gc, [at, Math.round((H - at) / 3), Math.round(H / 3), gc * 2, n, Math.round((H - 2 * at) / 2)]); return mc4(`In einem DNA-Doppelstrang mit ${H} Wasserstoffbrückenbindungen kommt ${at}-mal die Base Adenin vor. Wie oft kommt Guanin vor?`, r, w, `${at} A → ${at} A–T-Paare = ${2 * at} H-Brücken. Rest ${H - 2 * at} : 3 = ${gc} G–C-Paare → ${gc}-mal Guanin.`, { lvl: 2 }); }
+  if (t === 4) { const a = pick([10, 15, 20, 22, 24, 26, 28, 30, 32, 35, 38, 40]), g = 50 - a, base = pick(['Cytosin', 'Guanin', 'Thymin']), r0 = base === 'Thymin' ? a : g; return mc4(`Ein DNA-Doppelstrang enthält ${a} % Adenin. Wie hoch ist der Anteil an ${base}?`, `${r0} %`, [a, g, 100 - a, 2 * g, 100 - 2 * a, g / 2].filter(x => x !== r0 && x > 0 && x <= 100).map(x => `${fmt(x)} %`), `Basenpaarung: A = T = ${a} %, also ${2 * a} % A+T. Rest ${100 - 2 * a} % teilen sich G und C: je ${g} %.`); }
+  const L = shuffle([['A', 'T'], ['G', 'C'], ['A', 'T'], ['G', 'C'], ['A', 'T'], ['G', 'C'], ['G', 'C'], ['A', 'T']]).slice(0, 3);
+  const seqs = [0, 1, 2, 3].map(() => { const k = rnd(10, 30); const g = rnd(0, k); return { k, g, s: `${k} Paare, davon ${g} G–C` }; });
+  const best = seqs.reduce((a, b) => b.g / b.k > a.g / a.k ? b : a); if (seqs.filter(x => x.g / x.k === best.g / best.k).length > 1) return BG.hbond();
+  return mc4('Welcher DNA-Doppelstrang hat am ehesten die höchste Schmelztemperatur (pro Länge)?', best.s, seqs.filter(x => x !== best).map(x => x.s), seqs.map(x => `${x.s}: G–C-Anteil ${Math.round(100 * x.g / x.k)} %`).join('<br>') + '<br>Mehr G–C (3 H-Brücken) → stabiler.', { lvl: 2 });
+};
+const DNA_C = { A: 'T', T: 'A', G: 'C', C: 'G' };
+BG.strand = () => {
+  const s = Array.from({ length: rnd(6, 8) }, () => pick('ATGC'.split(''))).join('');
+  const c = s.split('').map(b => DNA_C[b]).join(''), rc = c.split('').reverse().join('');
+  if (rc === c || s === c || new Set(s).size < 3) return BG.strand();
+  const t = rnd(0, 2);
+  if (t === 0) {
+    const r = `3′-${c}-5′`, w = [`5′-${c}-3′`, `3′-${c.replace(/T/g, 'U')}-5′`, `3′-${s}-5′`, `3′-${c.slice(0, 1) + { A: 'G', T: 'C', G: 'A', C: 'T' }[c[1]] + c.slice(2)}-5′`];
+    return mc4(`Ein DNA-Strang lautet 5′-${s}-3′. Wie lautet der komplementäre Strang?`, r, w, `A–T, G–C, antiparallel: unter 5′ steht 3′. Gleichwertig: 5′-${rc}-3′. Falle: „5′-${c}-3′“ hat die falsche Richtung.`, { lvl: 2 });
+  }
+  if (t === 1) {
+    const r = `5′-${rc}-3′`, w = [`5′-${c}-3′`, `5′-${s.split('').reverse().join('')}-3′`, `5′-${rc.replace(/T/g, 'U')}-3′`, `3′-${rc}-5′`].filter(x => x !== r);
+    return mc4(`Ein DNA-Strang lautet 5′-${s}-3′. Wie lautet der Gegenstrang, in 5′ → 3′-Richtung geschrieben?`, r, w, `Erst paaren: 3′-${c}-5′. Dann umdrehen, damit 5′ vorne steht: 5′-${rc}-3′.`, { lvl: 3 });
+  }
+  const r = `3′-${c.replace(/T/g, 'U')}-5′`, w = [`3′-${c}-5′`, `5′-${c.replace(/T/g, 'U')}-3′`, `3′-${s.replace(/T/g, 'U')}-5′`, `3′-${c.replace(/A/g, 'U')}-5′`].filter(x => x !== r);
+  return mc4(`An dem DNA-Strang 5′-${s}-3′ wird eine komplementäre RNA gebildet. Wie lautet sie?`, r, w, `In der RNA paart A mit U (statt T). Antiparallel: 3′-${c.replace(/T/g, 'U')}-5′.`, { lvl: 2 });
+};
+const REP_ENZ = [
+  ['Topoisomerase', 'entwindet die DNA (spaltet und knüpft dabei Phosphodiesterbindungen)'],
+  ['Helikase', 'trennt die Wasserstoffbrücken zwischen den Einzelsträngen'],
+  ['Primase', 'setzt einen kurzen RNA-Primer als Startstück'],
+  ['DNA-Polymerase', 'baut den neuen Strang in 5′ → 3′-Richtung'],
+  ['DNA-Ligase', 'verbindet die Okazaki-Fragmente'],
+  ['Telomerase', 'verlängert die Chromosomenenden mit eigener RNA-Vorlage'],
+  ['Gyrase', 'entwindet bei Prokaryoten die DNA (eine Topoisomerase)']
+];
+BG.repEnz = () => {
+  const t = rnd(0, 3);
+  if (t <= 1) { const S = shuffle(REP_ENZ.filter(x => x[0] !== 'Gyrase')).slice(0, 5), [n, f] = S[0];
+    return t === 0 ? mc4(`Welches Enzym ${f}?`, n, S.slice(1).map(x => x[0]), REP_ENZ.map(x => `<b>${x[0]}</b>: ${x[1]}`).join('<br>'))
+      : mc4(`Was ist die Aufgabe der ${n}?`, f[0].toUpperCase() + f.slice(1), S.slice(1).map(x => x[1][0].toUpperCase() + x[1].slice(1)), REP_ENZ.map(x => `<b>${x[0]}</b>: ${x[1]}`).join('<br>')); }
+  if (t === 2) { const S = pick([
+    ['Welche Bindung spaltet die Helikase?', 'Wasserstoffbrücken', ['Phosphodiesterbindungen', 'N-glykosidische Bindungen', 'Peptidbindungen', 'Esterbindungen zwischen Zucker und Base'], 'Die Helikase trennt nur die Basenpaare, das Rückgrat bleibt heil.'],
+    ['Welche Bindung knüpft die DNA-Ligase?', 'Phosphodiesterbindungen', ['Wasserstoffbrücken', 'N-glykosidische Bindungen', 'Peptidbindungen', 'Disulfidbrücken'], 'Sie schließt das Zucker-Phosphat-Rückgrat zwischen zwei Stücken.'],
+    ['Welche Bindung spaltet und knüpft die Topoisomerase?', 'Phosphodiesterbindungen', ['Wasserstoffbrücken', 'N-glykosidische Bindungen', 'Ionenbindungen', 'Peptidbindungen'], 'Sie schneidet kurz, die DNA entspannt sich, dann verbindet sie wieder (Altfrage).'],
+    ['Welche Bindung knüpft die DNA-Polymerase beim Einbau eines Nukleotids in den Strang?', 'Phosphodiesterbindungen', ['Wasserstoffbrücken', 'N-glykosidische Bindungen', 'Peptidbindungen', 'Phosphorsäureanhydridbindungen'], 'Sie hängt das Nukleotid an das 3′-OH des Strangs. Die H-Brücken zur Vorlage bilden sich von selbst.']
+  ]); return mc4(S[0], S[1], S[2], S[3]); }
+  const S = pick([
+    ['Warum entstehen am Folgestrang Okazaki-Fragmente?', 'Die DNA-Polymerase kann nur in 5′ → 3′-Richtung bauen', ['Die Helikase arbeitet dort langsamer', 'Am Folgestrang fehlen Nukleotide', 'Die Ligase schneidet den Strang', 'Der Folgestrang ist aus RNA'], 'Am Folgestrang läuft sie entgegen der Gabel und muss immer neu ansetzen.'],
+    ['Warum wird die DNA bei jeder Replikation am Ende etwas kürzer?', 'Für den letzten RNA-Primer fehlt am Ende ein Startstück zum Auffüllen', ['Die Ligase entfernt die Enden', 'Die Helikase zerstört die Enden', 'Die Topoisomerase schneidet die Enden ab', 'Die Polymerase arbeitet 3′ → 5′'], 'Die Polymerase braucht immer ein vorheriges Stück. Darum gibt es Telomere.'],
+    ['Woraus besteht der Primer, an dem die DNA-Polymerase startet?', 'Aus RNA', ['Aus Protein', 'Aus DNA mit Uracil', 'Aus Histonen', 'Aus einem Okazaki-Fragment'], 'Ein kurzes RNA-Oligonukleotid von der Primase. Es wird später durch DNA ersetzt.'],
+    ['In welcher Form liegen die Bausteine für die DNA-Polymerase vor?', 'Als Desoxynukleosidtriphosphate (z. B. dATP)', ['Als Nukleoside', 'Als Monophosphate', 'Als freie Basen', 'Als Ribonukleotide'], 'Zwei Phosphate werden abgespalten, die Energie treibt die Synthese an.']
+  ]); return mc4(S[0], S[1], S[2], S[3], { lvl: 2 });
+};
+const NUC = [['Adenin', 'Adenosin', 'Purin'], ['Guanin', 'Guanosin', 'Purin'], ['Cytosin', 'Cytidin', 'Pyrimidin'], ['Thymin', 'Thymidin', 'Pyrimidin'], ['Uracil', 'Uridin', 'Pyrimidin']];
+BG.nukName = () => {
+  const t = rnd(0, 3), [b, ns, cls] = pick(NUC);
+  if (t === 0) return mc4(`Wie heißt das Nukleosid aus ${b} und Ribose?`, ns, NUC.filter(x => x[0] !== b).map(x => x[1]).concat([b + 'phosphat']), NUC.map(x => `${x[0]} → ${x[1]}`).join('<br>'));
+  if (t === 1) { const purin = Math.random() < .5, R = NUC.filter(x => x[2] === (purin ? 'Purin' : 'Pyrimidin')), W = NUC.filter(x => x[2] !== (purin ? 'Purin' : 'Pyrimidin'));
+    return mc4(`Welche Base ist eine ${purin ? 'Purinbase (zwei Ringe)' : 'Pyrimidinbase (ein Ring)'}?`, pick(R)[0], W.map(x => x[0]).concat(['Ribose', 'Desoxyribose']), 'Pyrimidine (ein Ring): C, T, U. Purine (zwei Ringe): A, G.'); }
+  if (t === 2) { const S = pick([[`Desoxy${ns.toLowerCase()}triphosphat`, 'Ein Nukleotid'], [`${ns}monophosphat`, 'Ein Nukleotid'], [ns, 'Ein Nukleosid'], [`Desoxy${ns.toLowerCase()}`, 'Ein Nukleosid'], [b, 'Eine Base']]);
+    return mc4(`Was ist ${S[0]}?`, S[1], ['Ein Nukleotid', 'Ein Nukleosid', 'Eine Base', 'Ein Zucker', 'Ein Polynukleotid'].filter(x => x !== S[1]), 'Base + Zucker = Nukleosid (-osin, -idin). Mit Phosphat = Nukleotid (-phosphat).'); }
+  const S = pick([
+    ['Welche Bindung verbindet Base und Zucker?', 'N-glykosidische Bindung', ['Esterbindung', 'Phosphodiesterbindung', 'Wasserstoffbrücke', 'O-glykosidische Bindung']],
+    ['Welche Bindung verbindet zwei Nukleotide im selben Strang?', 'Phosphodiesterbindung', ['N-glykosidische Bindung', 'Wasserstoffbrücke', 'Peptidbindung', 'Glykosidische Bindung zwischen zwei Zuckern']],
+    ['Welche Bindung verbindet die Basen der beiden Stränge?', 'Wasserstoffbrücken', ['Phosphodiesterbindungen', 'N-glykosidische Bindungen', 'Kovalente Bindungen', 'Ionenbindungen']],
+    ['An welchen C-Atomen der Desoxyribose hängen die Phosphatgruppen im Strang?', 'Am 3. und am 5. C-Atom', ['Am 1. und am 2. C-Atom', 'Am 2. und am 5. C-Atom', 'Nur am 1. C-Atom', 'Am 1. und am 4. C-Atom']],
+    ['Was fehlt der Desoxyribose im Vergleich zur Ribose?', 'Das Sauerstoffatom am 2. C-Atom', ['Das 5. C-Atom', 'Die Phosphatgruppe', 'Ein Stickstoffatom', 'Das Sauerstoffatom am 3. C-Atom']]
+  ]); return mc4(S[0], S[1], S[2], 'Base–Zucker: N-glykosidisch. Zucker–Phosphat–Zucker (C3/C5): Phosphodiester. Basenpaare: Wasserstoffbrücken. Desoxyribose: am C2 kein O.');
+};
+BG.meselson = () => {
+  const n = rnd(1, 4), hy = 2 / 2 ** n, ask = Math.random() < .6 ? 'mittlere' : 'leichte', r0 = ask === 'mittlere' ? hy : 1 - hy;
+  const P = x => `${fmt(Math.round(x * 1000) / 10)} %`;
+  return mc4(`Bakterien wachsen lange in einem Medium mit schwerem Stickstoff (¹⁵N) und werden dann in ein Medium mit leichtem Stickstoff (¹⁴N) gebracht. Welcher Anteil der DNA-Doppelstränge hat nach ${n} Teilung${n > 1 ? 'en' : ''} ${ask} Dichte?`, P(r0), [0, .25, .5, .75, 1, .125, .875].filter(x => Math.abs(x - r0) > 1e-9).map(P), `Semikonservativ: Die 2 alten ¹⁵N-Stränge bleiben erhalten und stecken immer in genau 2 Hybrid-Doppelsträngen. Nach ${n} Teilung${n > 1 ? 'en' : ''}: ${2 ** n} Doppelstränge, davon 2 mittel (${P(hy)}), der Rest leicht (${P(1 - hy)}). Schwer: 0 %.`, { lvl: 2 });
+};
 const BSOURCES = {
+  'b-molgen': [{ label: 'Kurs: DNA-Aufbau & Replikation', gen: fromQuiz(BQUIZ['b-molgen'].slice(0, 12)), alt: 1 }, { label: 'Wasserstoffbrücken & Basen zählen', gen: BG.hbond }, { label: 'Komplementärstrang', gen: BG.strand }, { label: 'Enzyme der Replikation', gen: BG.repEnz }, { label: 'Nukleotid, Nukleosid, Bindungen', gen: BG.nukName }, { label: 'Meselson-Stahl', gen: BG.meselson, alt: 1 }, { label: 'Wissensfragen', gen: BQ('b-molgen') }, { label: 'Altfragen-Wissen', gen: BQA('b-molgen'), alt: 1, hide: 1 }],
   'b-genetik': [{ label: 'Mendel: eine Eigenschaft', gen: BG.mono }, { label: 'Zwei Merkmale (9 : 3 : 3 : 1)', gen: BG.dihy, alt: 1 }, { label: 'Penetranz', gen: BG.pene }, { label: 'Stammbaum: Erbgang erkennen', gen: BG.pedi }, { label: 'Stammbaum: Risiko für „?“', gen: BG.pedRisk, alt: 1 }, { label: 'X-chromosomal & mitochondrial', gen: BG.xmito }, { label: 'Blutgruppen & Rhesus', gen: BG.blood }, { label: 'Genetische Beratung', gen: BG.berat, alt: 1 }, { label: 'Hardy-Weinberg', gen: BG.hw, alt: 1 }, { label: 'Kurs: Erbgänge, Blut, Beratung', gen: fromQuiz(BQUIZ['b-genetik'].slice(window.BQ_GEN2 || 0)), alt: 1 }, { label: 'Wissensfragen', gen: BQ('b-genetik') }, { label: 'Altfragen-Wissen', gen: BQA('b-genetik'), alt: 1, hide: 1 }],
   'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
   'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],
