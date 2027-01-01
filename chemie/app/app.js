@@ -2876,8 +2876,93 @@ BG.meselson = () => {
   const P = x => `${fmt(Math.round(x * 1000) / 10)} %`;
   return mc4(`Bakterien wachsen lange in einem Medium mit schwerem Stickstoff (¹⁵N) und werden dann in ein Medium mit leichtem Stickstoff (¹⁴N) gebracht. Welcher Anteil der DNA-Doppelstränge hat nach ${n} Teilung${n > 1 ? 'en' : ''} ${ask} Dichte?`, P(r0), [0, .25, .5, .75, 1, .125, .875].filter(x => Math.abs(x - r0) > 1e-9).map(P), `Semikonservativ: Die 2 alten ¹⁵N-Stränge bleiben erhalten und stecken immer in genau 2 Hybrid-Doppelsträngen. Nach ${n} Teilung${n > 1 ? 'en' : ''}: ${2 ** n} Doppelstränge, davon 2 mittel (${P(hy)}), der Rest leicht (${P(1 - hy)}). Schwer: 0 %.`, { lvl: 2 });
 };
+// ===== Molekulargenetik Teil 2 (01.01.): Genom, Chromatin, Proteinbiosynthese =====
+const CODE = (() => { const b = 'UCAG', aa = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG', o = {}; let k = 0; for (const x of b) for (const y of b) for (const z of b) o[x + y + z] = aa[k++]; return o; })();
+const AA3 = { F: 'Phe', L: 'Leu', S: 'Ser', Y: 'Tyr', C: 'Cys', W: 'Trp', P: 'Pro', H: 'His', Q: 'Gln', R: 'Arg', I: 'Ile', M: 'Met', T: 'Thr', N: 'Asn', K: 'Lys', V: 'Val', A: 'Ala', D: 'Asp', E: 'Glu', G: 'Gly', '*': 'Stopp' };
+const SENSE_CODONS = Object.keys(CODE).filter(c => CODE[c] !== '*' && c !== 'AUG');
+const trans = m => { const r = []; for (let i = 0; i + 3 <= m.length; i += 3) { const a = CODE[m.slice(i, i + 3)]; if (a === '*') break; r.push(AA3[a]); } return r.join('-'); };
+const codeTab = cods => `<div class="muted" style="font-size:.9em">Ausschnitt aus der Codesonne: ${[...new Set(cods)].sort().map(c => `${c} = ${AA3[CODE[c]]}`).join(', ')}</div>`;
+BG.code = () => {
+  const t = rnd(0, 4), n = rnd(3, 4);
+  const cod = ['AUG'].concat(Array.from({ length: n - 1 }, () => pick(SENSE_CODONS)));
+  const m = cod.join(''), right = trans(m);
+  const shuffleAA = () => shuffle(right.split('-')).join('-');
+  if (t === 0) {
+    const w = [right.split('-').reverse().join('-'), trans('AUG' + m.slice(4) + 'A'), shuffleAA(), trans(m.replace(/^AUG/, 'AUG').slice(0, -3) + pick(SENSE_CODONS))];
+    return mc4(`Eine mRNA lautet 5′-${m}-3′. Welche Aminosäurekette entsteht?` + codeTab(cod.concat(w.length ? [] : [])), right, w, `In Tripletts von 5′ nach 3′ lesen: ${cod.join(' ')} = ${right}.`, { lvl: 2 });
+  }
+  if (t === 1) {
+    const dna = m.split('').map(b => ({ A: 'T', U: 'A', G: 'C', C: 'G' })[b]).join('');
+    const wrongM = dna.replace(/T/g, 'U'), w = [trans(wrongM.length % 3 ? wrongM : wrongM) || 'Keine Aminosäure (kein Startcodon)', right.split('-').reverse().join('-'), shuffleAA(), trans(m.slice(0, -3) + pick(SENSE_CODONS))];
+    const extra = []; for (let i = 0; i + 3 <= wrongM.length; i += 3) extra.push(wrongM.slice(i, i + 3));
+    return mc4(`Der codogene Strang (Matrizenstrang) eines Gens lautet 3′-${dna}-5′. Welche Aminosäurekette entsteht?` + codeTab(cod.concat(extra.filter(c => CODE[c] !== '*'))), right, w, `mRNA ist komplementär zum codogenen Strang (U statt T): 5′-${m}-3′ → ${cod.join(' ')} = ${right}. Falle: den codogenen Strang direkt übersetzen.`, { lvl: 3 });
+  }
+  if (t === 2) {
+    const pos = rnd(4, 5), mm = m.slice(0, pos) + m.slice(pos + 1) + 'A', c2 = []; for (let i = 0; i + 3 <= mm.length; i += 3) c2.push(mm.slice(i, i + 3));
+    const r2 = trans(mm); if (r2 === right || !r2) return BG.code();
+    return mc4(`Eine mRNA lautet 5′-${m}-3′. Durch eine Mutation geht die ${pos + 1}. Base verloren (danach folgt ein A). Welche Aminosäurekette entsteht jetzt?` + codeTab(cod.concat(c2.filter(c => CODE[c] !== '*'))), r2, [right, right.split('-').slice(0, -1).join('-'), shuffleAA(), 'Met'].filter(x => x !== r2), `Ohne Komma verschiebt sich das Leseraster: ${c2.join(' ')} = ${r2}${c2.some(c => CODE[c] === '*') ? ' (Stoppcodon beendet die Kette)' : ''}.`, { lvl: 3 });
+  }
+  if (t === 3) {
+    const c = pick(SENSE_CODONS), ac = c.split('').map(b => ({ A: 'U', U: 'A', G: 'C', C: 'G' })[b]).join('');
+    const r = `5′-${c}-3′ (${AA3[CODE[c]]})`;
+    const w = [`5′-${ac}-3′`, `5′-${ac.split('').reverse().join('')}-3′`, `5′-${c.split('').reverse().join('')}-3′`].filter(x => !x.includes(c)).map(x => { const cc = x.slice(3, 6); return CODE[cc] ? `${x} (${AA3[CODE[cc]]})` : x; });
+    if (w.length < 3) return BG.code();
+    return mc4(`Eine tRNA hat das Anticodon 3′-${ac}-5′. Welches Codon erkennt sie, welche Aminosäure bringt sie?` + codeTab([c].concat(w.map(x => x.slice(3, 6)).filter(x => CODE[x]))), r, w.concat([`5′-${c}-3′ (${AA3[CODE[pick(SENSE_CODONS)]]})`]).filter(x => x !== r), `Anticodon und Codon sind komplementär und antiparallel: 3′-${ac}-5′ paart mit 5′-${c}-3′ = ${AA3[CODE[c]]}.`, { lvl: 2 });
+  }
+  const S = pick([
+    () => { const k = rnd(50, 400); return [`Ein Protein besteht aus ${k} Aminosäuren. Wie viele Nukleotide hat der codierende Teil der reifen mRNA mindestens (mit Stoppcodon)?`, String(3 * k + 3), [String(3 * k), String(k), String(2 * k), String(3 * k + 1), String(6 * k)], `${k} · 3 = ${3 * k}, plus 3 für das Stoppcodon = ${3 * k + 3}. (Das Startcodon ist schon Met, die 1. Aminosäure.)`]; },
+    () => { const k = rnd(30, 300) * 3; return [`Der codierende Teil einer mRNA hat ${k + 3} Nukleotide (inklusive Stoppcodon). Aus wie vielen Aminosäuren besteht das Polypeptid?`, String(k / 3), [String(k / 3 + 1), String(k + 3), String((k + 3) / 2), String(k / 3 - 1)], `${k + 3} : 3 = ${(k + 3) / 3} Codons, das letzte ist Stopp → ${k / 3} Aminosäuren.`]; },
+    () => ['Warum reicht ein Zweier-Code (Dubletts) nicht für die Aminosäuren?', 'Er ergibt nur 4² = 16 Kombinationen, es gibt aber 20 Aminosäuren', ['Er ergibt 64 Kombinationen, zu viele', 'Die Ribosomen können nur 3 Basen lesen, weil die tRNA 3 Arme hat', 'Dubletts würden sich überlappen', 'Es gibt nur 4 Aminosäuren'], '4 Basen: Dublett 16 < 20, Triplett 64 ≥ 20 (daher degeneriert).'],
+    () => { const e = rnd(3, 6), el = Array.from({ length: e }, () => rnd(40, 200)), il = Array.from({ length: e - 1 }, () => rnd(100, 900)), s = el.reduce((a, b) => a + b, 0), si = il.reduce((a, b) => a + b, 0); return [`Ein Gen hat ${e} Exons mit zusammen ${s} Basenpaaren und ${e - 1} Introns mit zusammen ${si} Basenpaaren. Wie lang ist die reife mRNA ohne Cap und Poly(A)-Schwanz?`, `${s} Nukleotide`, [`${s + si} Nukleotide`, `${si} Nukleotide`, `${2 * s} Nukleotide`, `${s + si + 200} Nukleotide`], `Beim Spleißen fallen die Introns weg: nur die Exons bleiben (${s}).`]; }
+  ])();
+  return mc4(S[0], S[1], S[2], S[3], { lvl: 2 });
+};
+BG.pbs = () => {
+  const t = rnd(0, 2);
+  if (t === 0) { const S = pick([
+    ['Wo findet die Transkription bei Eukaryoten statt?', 'Im Zellkern', ['Im Zytoplasma', 'An den Ribosomen', 'Am Golgi-Apparat', 'In den Lysosomen']],
+    ['Wo findet die Translation statt?', 'An den Ribosomen', ['Im Zellkern', 'Im Nukleolus', 'Am Promotor', 'Im Spleißosom']],
+    ['Welches Enzym führt die Transkription durch?', 'RNA-Polymerase', ['DNA-Polymerase', 'Reverse Transkriptase', 'Ligase', 'Helikase allein']],
+    ['Woran setzt die RNA-Polymerase an?', 'Am Promotor', ['Am Startcodon AUG', 'Am Poly(A)-Schwanz', 'Am RNA-Primer', 'Am Telomer']],
+    ['An welches Ende der mRNA kommt die Kappe (Cap)?', 'An das 5′-Ende', ['An das 3′-Ende', 'An beide Enden', 'In die Mitte', 'An das 5′-Ende der DNA']],
+    ['An welches Ende der mRNA kommt der Poly(A)-Schwanz?', 'An das 3′-Ende', ['An das 5′-Ende', 'An das 3′-Ende der DNA', 'An beide Enden', 'An das Startcodon']],
+    ['Was wird beim Spleißen entfernt?', 'Introns', ['Exons', 'Der Promotor', 'Das Startcodon', 'Die Kappe']],
+    ['Was ist die hnRNA?', 'Die unreife prä-mRNA im Zellkern', ['Die reife mRNA im Zytoplasma', 'Die RNA der Ribosomen', 'Die tRNA', 'Die RNA des Spleißosoms']],
+    ['Welche RNA bringt die Aminosäuren zum Ribosom?', 'tRNA', ['mRNA', 'rRNA', 'snRNA', 'hnRNA']],
+    ['Welche Aminosäure codiert das Startcodon AUG?', 'Methionin', ['Glycin', 'Tryptophan', 'Cystein', 'Serin']],
+    ['In welche Richtung liest das Ribosom die mRNA?', 'Von 5′ nach 3′', ['Von 3′ nach 5′', 'In beide Richtungen', 'Vom Stopp- zum Startcodon', 'Vom Poly(A)-Schwanz zur Kappe']],
+    ['Welche Modifikation fehlt bei Prokaryoten?', 'Das Spleißen (auch Cap und Poly(A))', ['Die Transkription', 'Die Translation', 'Die Peptidbindung', 'Das Startcodon']]
+  ]); return mc4(S[0], S[1], S[2], 'Transkription: Kern, RNA-Polymerase, Promotor. Reifung: Cap 5′, Poly(A) 3′, Introns raus. Translation: Ribosom, tRNA, 5′ → 3′, Start AUG = Met.'); }
+  if (t === 1) { const P = [['universell', 'Für fast alle Lebewesen gelten dieselben Codons'], ['degeneriert', 'Mehrere Codons stehen für dieselbe Aminosäure'], ['nicht überlappend', 'Jede Base gehört zu genau einem Codon'], ['kommafrei', 'Zwischen den Codons gibt es keine Trennzeichen'], ['ein Triplett-Code', 'Drei Basen stehen für eine Aminosäure']];
+    const [k, d] = pick(P); return Math.random() < .5 ? mc4(`Welche Eigenschaft des genetischen Codes beschreibt dieser Satz? „${d}.“`, k, P.filter(x => x[0] !== k).map(x => x[0]), P.map(x => `<b>${x[0]}</b>: ${x[1]}`).join('<br>'))
+      : mc4(`Was bedeutet: Der genetische Code ist ${k}?`, d, P.filter(x => x[0] !== k).map(x => x[1]), P.map(x => `<b>${x[0]}</b>: ${x[1]}`).join('<br>')); }
+  const S = pick([
+    ['Warum bleibt die DNA im Zellkern und wird eine mRNA-Kopie gebildet?', 'Die DNA bleibt geschützt, die Kopie wandert zu den Ribosomen', ['Die DNA ist zu kurz für die Ribosomen', 'Ribosomen gibt es nur im Zellkern', 'Die mRNA ist doppelsträngig und stabiler', 'Die DNA enthält Uracil'], 'Die Ribosomen können die DNA nicht direkt lesen.'],
+    ['Eine Punktmutation ändert die dritte Base eines Codons, das Protein bleibt gleich. Welche Eigenschaft des Codes erklärt das?', 'Er ist degeneriert', ['Er ist universell', 'Er ist kommafrei', 'Er ist nicht überlappend', 'Er ist ein Triplett-Code'], 'Stille Mutation: oft ist die 3. Base egal.'],
+    ['Warum verändert der Verlust einer einzigen Base oft das ganze folgende Protein?', 'Der Code ist kommafrei, das Leseraster verschiebt sich', ['Der Code ist degeneriert', 'Der Code ist universell', 'Das Ribosom liest 3′ → 5′', 'Die tRNA hat dann kein Anticodon'], 'Leserastermutation: alle folgenden Tripletts ändern sich.'],
+    ['Was unterscheidet Transkription und Translation grundsätzlich?', 'Transkription schreibt ab (DNA → RNA), Translation übersetzt (Triplett → Aminosäure)', ['Beide übersetzen in Aminosäuren', 'Transkription am Ribosom, Translation im Kern', 'Translation braucht keine RNA', 'Transkription braucht tRNA'], 'Bei der Transkription bleibt es bei Basen, bei der Translation wird übersetzt.'],
+    ['Wie entsteht aus einer Kette von Aminosäuren ein funktionsfähiges Protein?', 'Durch Faltung und ggf. posttranslationale Modifikation', ['Durch Spleißen', 'Durch Anhängen eines Poly(A)-Schwanzes', 'Durch Transkription', 'Durch Bildung von Histonen'], 'Nach dem Stoppcodon wird das Polypeptid frei, faltet sich und kann noch verändert werden (z. B. geschnitten).'],
+    ['Warum kann eine mRNA nicht ewig in der Zelle bleiben?', 'Sie wird von Enzymen (Exonukleasen) abgebaut, damit die Proteinmenge steuerbar bleibt', ['Sie wird in DNA zurückgeschrieben', 'Sie wird vom Ribosom verbraucht', 'Sie diffundiert aus der Zelle', 'Sie wird zu Histonen'], 'Der Poly(A)-Schwanz verzögert den Abbau.']
+  ]); return mc4(S[0], S[1], S[2], S[3], { lvl: 2 });
+};
+BG.chromatin = () => {
+  const S = pick([
+    ['Was ist ein Nukleosom?', 'Acht Histone mit umwickelter DNA', ['Ein Nukleotid ohne Phosphat', 'Die DNA zwischen zwei Histonen', 'Ein Ribosom im Zellkern', 'Ein kondensiertes X-Chromosom']],
+    ['Warum binden Histone die DNA?', 'Histone sind positiv, die DNA wegen der Phosphatgruppen negativ geladen', ['Über kovalente Bindungen', 'Über Peptidbindungen', 'Beide sind negativ geladen', 'Über Basenpaarung']],
+    ['Welche Aussage zu Heterochromatin stimmt?', 'Es ist dicht gepackt und die Gene sind inaktiv', ['Es ist locker und gut ablesbar', 'Es kommt vor allem in der Interphase vor', 'Es entsteht durch Acetylierung', 'Man kann es nicht im Mikroskop sehen']],
+    ['Was bewirkt die Acetylierung von Histonen meist?', 'Die DNA wird lockerer und das Gen aktiver', ['Die DNA wird dichter und das Gen stumm', 'Die Basenfolge ändert sich', 'Die DNA wird abgebaut', 'Die Histone werden positiver']],
+    ['Wann sind Chromosomen im Lichtmikroskop am besten zu sehen?', 'In der Metaphase der Mitose', ['In der G1-Phase', 'In der S-Phase', 'In der Interphase allgemein', 'Nach der Zytokinese']],
+    ['Welche Organismen haben Histone?', 'Eukaryoten, z. B. Hefe', ['Bakterien', 'Archaeen', 'Mitochondrien', 'Plastiden']],
+    ['Was versteht man unter Epigenetik?', 'Vererbbare Änderungen der Genaktivität ohne Änderung der Basenfolge', ['Änderungen der Basenfolge durch Mutagene', 'Die Lehre von den Chromosomenzahlen', 'Das Spleißen der mRNA', 'Die Übertragung von Genen zwischen Bakterien']],
+    ['Wie groß ist etwa der nicht codierende Anteil der menschlichen DNA?', 'Etwa 95 %', ['Etwa 5 %', 'Etwa 50 %', 'Etwa 20 %', '0 %']],
+    ['Wie viele Autosomen hat eine menschliche Körperzelle?', '44', ['46', '22', '23', '2']],
+    ['Was ist ein Barr-Körperchen?', 'Ein inaktiviertes X-Chromosom bei Frauen', ['Das Y-Chromosom bei Männern', 'Ein Nukleolus', 'Ein Histon-Oktamer', 'Ein Teil des Spleißosoms']],
+    ['Was codiert ein Gen in der Regel?', 'Ein Polypeptid', ['Ein ganzes Chromosom', 'Alle Proteine einer Zelle', 'Nur eine Aminosäure', 'Ein Histon-Oktamer']]
+  ]);
+  return mc4(S[0], S[1], S[2], 'Nukleosom = 8 Histone + DNA. Histone positiv (basisch), DNA negativ. Euchromatin locker/aktiv, Heterochromatin dicht/inaktiv/sichtbar. Acetylierung lockert.');
+};
 const BSOURCES = {
-  'b-molgen': [{ label: 'Kurs: DNA-Aufbau & Replikation', gen: fromQuiz(BQUIZ['b-molgen'].slice(0, 12)), alt: 1 }, { label: 'Wasserstoffbrücken & Basen zählen', gen: BG.hbond }, { label: 'Komplementärstrang', gen: BG.strand }, { label: 'Enzyme der Replikation', gen: BG.repEnz }, { label: 'Nukleotid, Nukleosid, Bindungen', gen: BG.nukName }, { label: 'Meselson-Stahl', gen: BG.meselson, alt: 1 }, { label: 'Wissensfragen', gen: BQ('b-molgen') }, { label: 'Altfragen-Wissen', gen: BQA('b-molgen'), alt: 1, hide: 1 }],
+  'b-molgen': [{ label: 'Kurs: DNA-Aufbau & Replikation', gen: fromQuiz(BQUIZ['b-molgen'].slice(0, 12)), alt: 1 }, { label: 'Wasserstoffbrücken & Basen zählen', gen: BG.hbond }, { label: 'Komplementärstrang', gen: BG.strand }, { label: 'Enzyme der Replikation', gen: BG.repEnz }, { label: 'Nukleotid, Nukleosid, Bindungen', gen: BG.nukName }, { label: 'Meselson-Stahl', gen: BG.meselson, alt: 1 }, { label: 'Kurs: Genom & Proteinbiosynthese', gen: fromQuiz(BQUIZ['b-molgen'].slice(window.BQ_MOL2, window.BQ_MOL2 + 8)), alt: 1 }, { label: 'Genetischer Code anwenden', gen: BG.code, alt: 1 }, { label: 'Transkription, Reifung, Translation', gen: BG.pbs }, { label: 'Chromatin & Genom', gen: BG.chromatin }, { label: 'Wissensfragen', gen: BQ('b-molgen') }, { label: 'Altfragen-Wissen', gen: BQA('b-molgen'), alt: 1, hide: 1 }],
   'b-genetik': [{ label: 'Mendel: eine Eigenschaft', gen: BG.mono }, { label: 'Zwei Merkmale (9 : 3 : 3 : 1)', gen: BG.dihy, alt: 1 }, { label: 'Penetranz', gen: BG.pene }, { label: 'Stammbaum: Erbgang erkennen', gen: BG.pedi }, { label: 'Stammbaum: Risiko für „?“', gen: BG.pedRisk, alt: 1 }, { label: 'X-chromosomal & mitochondrial', gen: BG.xmito }, { label: 'Blutgruppen & Rhesus', gen: BG.blood }, { label: 'Genetische Beratung', gen: BG.berat, alt: 1 }, { label: 'Hardy-Weinberg', gen: BG.hw, alt: 1 }, { label: 'Kurs: Erbgänge, Blut, Beratung', gen: fromQuiz(BQUIZ['b-genetik'].slice(window.BQ_GEN2 || 0)), alt: 1 }, { label: 'Wissensfragen', gen: BQ('b-genetik') }, { label: 'Altfragen-Wissen', gen: BQA('b-genetik'), alt: 1, hide: 1 }],
   'b-zelle': [{ label: 'Kurs: Cytologie-Altfragen', gen: fromQuiz(BQUIZ['b-zelle'].slice(17)), alt: 1 }, { label: 'Pro- oder Eukaryot?', gen: BG.proEu }, { label: 'Organell und Aufgabe', gen: BG.organelle }, { label: 'Wissensfragen', gen: BQ('b-zelle') }, { label: 'Altfragen-Wissen', gen: BQA('b-zelle'), alt: 1 }],
   'b-teilung': [{ label: 'Kurs: Zellteilung', gen: fromQuiz(BQUIZ['b-teilung'].slice(12)), alt: 1 }, { label: 'Chromosomenausstattung', gen: BG.chromSet }, { label: 'Chromosomen & Chromatiden zählen', gen: BG.ploidy, alt: 1 }, { label: 'n und C', gen: BG.nC }, { label: 'Phase erkennen', gen: BG.phase }, { label: 'Kombinationen 2ⁿ', gen: BG.combos }, { label: 'Wissensfragen', gen: BQ('b-teilung') }, { label: 'Altfragen-Wissen', gen: BQA('b-teilung'), alt: 1, hide: 1 }],

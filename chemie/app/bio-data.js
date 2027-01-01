@@ -868,3 +868,111 @@ window.BQUIZ['b-genetik'] = [
     { q: 'Welche Base ist eine Pyrimidinbase?', o: ['Thymin', 'Adenin', 'Guanin', 'Purin', 'Ribose'], a: 0, e: 'Pyrimidine (ein Ring): C, T, U. Purine (zwei Ringe): A, G.' }
   ];
 })();
+
+// ===== Tag 9 (01.01.): Molekulargenetik Teil 2 (Genom, Chromatin, Proteinbiosynthese) =====
+(() => {
+  const T = window.THEORY['b-molgen'], i = T.findIndex(s => s[0] === 'Kommt noch');
+  const NEW = [
+    ['Genom und Gene', `<ul><li><b>Genom</b>: gesamte Erbinformation einer Zelle. Genau genommen „Kern-Genom“, denn Mitochondrien haben eigene DNA.</li>
+      <li><b>Gen</b>: DNA-Abschnitt für ein Merkmal (auch „innere“ wie Blutgruppe oder ein Enzym). Merke: <b>ein Gen codiert meist ein Polypeptid</b>. Polypeptide können Proteine sein, Proteine können Enzyme sein.</li>
+      <li>Viele Erbkrankheiten = verändertes Gen → Enzymdefekt.</li>
+      <li>Ein Gen besteht aus <b>Exons</b> (codierend) und <b>Introns</b> (nicht codierend).</li>
+      <li>Ca. <b>95 %</b> der menschlichen DNA ist nicht codierend, bei Prokaryoten nur 5–20 %. Nicht codierende DNA kann trotzdem das Ablesen steuern.</li></ul>`],
+    ['Verpackung: Histone, Nukleosom, Chromatin', `<ul><li>Die DNA wickelt sich um <b>Histone</b>. <b>Nukleosom</b> = Histon-<b>Oktamer</b> (8 Histone) + umwickelte DNA. Dazwischen liegt Linker-DNA.</li>
+      <li>Histone enthalten viele <b>basische</b> Aminosäuren (Lysin, Arginin) → <b>positiv</b> geladen. DNA ist wegen der Phosphatgruppen <b>negativ</b>. Sie ziehen sich an, sind aber <b>nicht kovalent</b> gebunden.</li>
+      <li><b>Chromatin</b> = DNA + Proteine. Am dichtesten gepackt: <b>Chromosom</b>.</li>
+      <li>Altfrage: Histone gibt es nur bei <b>Eukaryoten</b>, also z. B. in <b>Hefe</b> (ein Pilz). Nicht bei Bakterien, Archaeen, in Mitochondrien oder Plastiden (stammen von Prokaryoten ab).</li></ul>`],
+    ['Euchromatin, Heterochromatin, Epigenetik', `<table class="tbl"><tr><th></th><th>Euchromatin</th><th>Heterochromatin</th></tr>
+      <tr><td>Packung</td><td>locker</td><td>dicht, kondensiert</td></tr>
+      <tr><td>Gene</td><td>ablesbar, aktiv</td><td>nicht ablesbar, inaktiv</td></tr>
+      <tr><td>Wann</td><td>Interphase</td><td>Mitose (maximal kondensiert)</td></tr></table>
+      <ul><li>Im Lichtmikroskop sieht man nur Heterochromatin → Chromosomen nur während der Teilung sichtbar, am besten in der <b>Metaphase</b>.</li>
+      <li><b>Acetylierung</b> von Lysin der Histone neutralisiert deren positive Ladung → DNA lockerer → Gen <b>aktiver</b> (Altfrage: Auflockerung des Euchromatins beruht auf Acetylierung basischer Aminosäuren der Histone). Umkehrbar.</li>
+      <li>Methylierung kann aktivieren oder hemmen, kaum Prüfungsthema.</li>
+      <li><b>Epigenetik</b>: Information „über“ der Basenfolge (im Chromatin). Verändert die Genaktivität und kann an Tochterzellen weitergegeben werden.</li></ul>`],
+    ['Karyogramm und Barr-Körperchen', `<ul><li>Karyogramm: geordnete Chromosomen, meist aus der Metaphase. Mensch: <b>46</b> Chromosomen = 23 Paare; je ein Chromosom von Mutter und Vater, gleiche Gene, evtl. verschiedene Allele.</li>
+      <li>44 <b>Autosomen</b> (22 Paare) + 2 <b>Gonosomen</b> (XX, XY). Im Karyogramm liegt jedes als Zwei-Chromatid-Chromosom vor.</li>
+      <li>Sichtbar: <b>numerische</b> Abweichungen (Trisomie, Monosomie) und grobe <b>strukturelle</b> (Stücke fehlen oder hängen woanders). Nicht sichtbar: Veränderungen einzelner Basen (Punkt-, Leserastermutation).</li>
+      <li>Bei Frauen wird in jeder Zelle zufällig ein X weitgehend inaktiviert und kondensiert: <b>Barr-Körperchen</b>.</li></ul>`],
+    ['Transkription', `<ul><li>Proteine entstehen an den Ribosomen. Die DNA bleibt geschützt im Kern, deshalb wird eine Kopie gemacht: <b>Transkription</b> (DNA → RNA) im <b>Zellkern</b>.</li>
+      <li>Enzym: <b>RNA-Polymerase</b>. Sie setzt am <b>Promotor</b> an (Startsequenz) und baut die RNA <b>5′ → 3′</b>. Sie braucht keinen Primer.</li>
+      <li>Vorlage ist der <b>Antisense-Strang</b> (= Matrizenstrang, codogener Strang). Die RNA ist komplementär zu ihm und gleicht dem <b>Sense-Strang</b>, nur mit U statt T.</li>
+      <li>Produkt: <b>mRNA</b> (Boten-RNA), einzelsträngig.</li></ul>`],
+    ['mRNA-Reifung', `<p>Die unreife <b>prä-mRNA</b> (auch <b>hnRNA</b> = heterogene nukleäre RNA: enthält noch Introns, liegt noch im <b>Kern</b>) wird verändert, bevor sie den Kern verlässt:</p>
+      <ul><li><b>Spleißen</b>: Introns herausschneiden, im <b>Spleißosom</b> (Proteine + snRNA). Eselsbrücke: Introns sind „introvertiert“, stumm.</li>
+      <li><b>Poly(A)-Schwanz</b> am <b>3′-Ende</b>: viele Adenin-Nukleotide. Exonukleasen knabbern erst ihn ab → je länger, desto länger hält die mRNA.</li>
+      <li><b>Cap (Kappe)</b> am <b>5′-Ende</b>: modifiziertes Guanin-Nukleotid, Schutz vor Abbau und Erkennung durch das Ribosom. Entsteht meist schon während der Transkription.</li>
+      <li><b>Prokaryoten</b>: keine Modifikation, kein Spleißen; Translation schon während der Transkription.</li></ul>`],
+    ['Der genetische Code', `<ul><li><b>Codon</b> = Basentriplett der mRNA. 4³ = <b>64</b> Codons für <b>20</b> proteinogene Aminosäuren.</li>
+      <li>Start: <b>AUG</b> = <b>Methionin</b> (erste Aminosäure jedes Proteins). Stoppcodons (UAA, UAG, UGA) beenden die Translation.</li>
+      <li><b>Codesonne</b>: von innen nach außen lesen = 5′ → 3′.</li></ul>
+      <table class="tbl"><tr><th>Eigenschaft</th><th>Bedeutung</th></tr>
+      <tr><td><b>universell</b></td><td>für (fast) alle Lebewesen gleich → Gene lassen sich übertragen</td></tr>
+      <tr><td><b>degeneriert</b> (redundant)</td><td>mehrere Codons für eine Aminosäure, oft ist die 3. Base egal → manche Mutationen bleiben <b>stumm</b></td></tr>
+      <tr><td><b>nicht überlappend</b></td><td>jede Base gehört zu genau einem Codon</td></tr>
+      <tr><td><b>kommafrei</b></td><td>keine Trennzeichen → Verlust oder Einschub einer Base verschiebt das Leseraster</td></tr></table>
+      <p class="muted">Beispiel: AUG GUU CUA CGU = Met-Val-Leu-Arg. Zweites G weg: AUG UUC UAC GU… = Met-Phe-Tyr… Selenocystein (21. Aminosäure) nur am Rand.</p>`],
+    ['Translation', `<ul><li>Am <b>Ribosom</b> (im Zytoplasma bzw. am rauen ER): Basenfolge → Aminosäurefolge.</li>
+      <li>Das Ribosom (2 Untereinheiten) läuft die mRNA von <b>5′ nach 3′</b> entlang und beginnt am Startcodon AUG.</li>
+      <li><b>tRNA</b> bringt die Aminosäure. Ihr <b>Anticodon</b> ist komplementär zum Codon: Codon AAA (Lysin) ↔ Anticodon UUU. Form: „Kleeblatt“.</li>
+      <li>Die Aminosäuren werden über <b>Peptidbindungen</b> verknüpft, vom <b>Amino- zum Carboxy-Ende</b> (N → C), bis ein Stoppcodon kommt.</li>
+      <li>Danach: Faltung zum Protein, evtl. <b>posttranslationale Modifikation</b> (z. B. Schneiden). Eine mRNA kann mehrfach gelesen werden, bis sie abgebaut ist.</li>
+      <li>A-, P-, E-Stelle des Ribosoms: zu detailliert für den TMS.</li></ul>
+      <p><b>Transkription</b> = abschreiben (DNA → RNA, Kern). <b>Translation</b> = übersetzen (Triplett → Aminosäure, Ribosom).</p>`]
+  ];
+  T.splice(i, 1, ...NEW, ['Kommt noch', `<p>Fülle ich, sobald du die Textbook-Teile schickst: Konjugation, Mutationen.</p>`]);
+  window.BCARDS['b-molgen'].push(
+    ['Genom?', 'Gesamte Erbinformation einer Zelle (Kern-Genom; Mitochondrien haben eigene DNA)'],
+    ['Ein Gen codiert meist …', 'ein Polypeptid'],
+    ['Exon / Intron?', 'codierend / nicht codierend (wird herausgespleißt)'],
+    ['Anteil nicht codierender DNA Mensch / Prokaryoten?', 'ca. 95 % / 5–20 %'],
+    ['Nukleosom?', 'Histon-Oktamer (8 Histone) + umwickelte DNA'],
+    ['Ladung der Histone und warum?', 'positiv: viele basische Aminosäuren (Lysin, Arginin); binden die negative DNA nicht kovalent'],
+    ['In welcher DNA gibt es Histone?', 'Nur bei Eukaryoten, z. B. Hefe; nicht in Bakterien, Archaeen, Mitochondrien, Plastiden'],
+    ['Euchromatin / Heterochromatin?', 'locker, aktiv, Interphase / dicht, inaktiv, Mitose, im Mikroskop sichtbar'],
+    ['Wodurch wird Euchromatin aufgelockert?', 'Acetylierung basischer Aminosäuren (Lysin) der Histone → Ladung neutralisiert'],
+    ['Epigenetik?', 'Information außerhalb der Basenfolge (Chromatin-Veränderungen), an Tochterzellen vererbbar'],
+    ['Barr-Körperchen?', 'Inaktiviertes, kondensiertes X-Chromosom in Zellen der Frau'],
+    ['Was zeigt ein Karyogramm nicht?', 'Veränderungen einzelner Basen (Punkt-, Leserastermutation)'],
+    ['Transkription: Ort, Enzym, Startstelle?', 'Zellkern, RNA-Polymerase, Promotor'],
+    ['Vorlage der Transkription?', 'Antisense-Strang (= Matrizen-/codogener Strang); mRNA gleicht dem Sense-Strang (U statt T)'],
+    ['hnRNA?', 'Unreife prä-mRNA im Kern, enthält noch Introns'],
+    ['Spleißen?', 'Introns herausschneiden, im Spleißosom (Proteine + snRNA)'],
+    ['Cap / Poly(A)-Schwanz: welches Ende, wozu?', 'Cap 5′ (Schutz, Ribosom-Erkennung) / Poly(A) 3′ (verzögert Abbau)'],
+    ['mRNA-Reifung bei Prokaryoten?', 'Keine: kein Spleißen, Translation schon während der Transkription'],
+    ['Wie viele Codons? Wie viele Aminosäuren?', '64 (4³) / 20 proteinogene'],
+    ['Startcodon?', 'AUG = Methionin'],
+    ['Stoppcodons?', 'UAA, UAG, UGA'],
+    ['Genetischer Code ist …', 'universell, degeneriert, nicht überlappend, kommafrei'],
+    ['Folge der Degeneration?', 'Manche Punktmutationen bleiben stumm (oft 3. Base egal)'],
+    ['Folge von kommafrei?', 'Basenverlust/-einschub verschiebt das Leseraster'],
+    ['Anticodon?', 'Triplett der tRNA, komplementär zum Codon der mRNA'],
+    ['Syntheserichtung Peptid?', 'Vom Amino- zum Carboxy-Ende (N → C); Peptidbindungen am Ribosom'],
+    ['Transkription vs. Translation?', 'Abschreiben DNA → RNA im Kern / Übersetzen Triplett → Aminosäure am Ribosom']
+  );
+  const Q = window.BQUIZ['b-molgen']; window.BQ_MOL2 = Q.length;
+  Q.push(
+    // Kursaufgaben (eigene Formulierung)
+    { q: 'Welche Veränderung erkennt man im Karyogramm am schlechtesten?', o: ['Eine Leserastermutation (eine Base fehlt)', 'Eine Trisomie', 'Eine Monosomie', 'Eine Translokation eines großen Stücks', 'Ein fehlendes X-Chromosom'], a: 0, e: 'Das Karyogramm zeigt Zahl und grobe Form der Chromosomen. Einzelne Basen sieht man nicht. Tipp: Auch eine balancierte Translokation ist schwer zu sehen, eine einzelne Base aber gar nicht.' },
+    { q: 'Welche Aussage ist richtig?', o: ['Der Poly(A)-Schwanz sitzt am 3′-Ende der mRNA', 'Die Kappe sitzt am 3′-Ende der mRNA', 'DNA wird vom 3′- zum 5′-Ende synthetisiert', 'Peptide werden vom Carboxy- zum Amino-Ende synthetisiert', 'Der Poly(A)-Schwanz sitzt am 3′-Ende der DNA'], a: 0, e: 'Cap 5′, Poly(A) 3′ (beides an der mRNA, nicht an der DNA). DNA und RNA: 5′ → 3′. Peptide: N → C.' },
+    { q: 'Welche Folge hat es, dass der genetische Code degeneriert ist?', o: ['Manche Punktmutationen verändern das Protein nicht', 'Leserastermutationen sind besonders schwer', 'Alle Lebewesen nutzen denselben Code', 'Der Code ist weitgehend funktionslos geworden', 'Die erste Base eines Codons ist meist egal'], a: 0, e: 'Mehrere Codons für eine Aminosäure, oft ist die dritte (nicht die erste) Base egal. „Gleicher Code überall“ heißt universell.' },
+    { q: 'Wo kommt die hnRNA vor?', o: ['Im Zellkern', 'Im Zytoplasma', 'An den Ribosomen', 'In prokaryotischen Ribosomen', 'In den Mitochondrien'], a: 0, e: 'hnRNA = unreife prä-mRNA mit Introns, „nukleär“ = im Kern.' },
+    { q: 'Wie viele verschiedene Codons sind in der mRNA möglich?', o: ['64', '20', '61', '12', '4'], a: 0, e: '4 Basen, 3 Positionen: 4³ = 64 (61 für Aminosäuren, 3 Stopp).' },
+    { q: 'Welche Aminosäure steht am Anfang jeder Proteinbiosynthese?', o: ['Methionin', 'Glycin', 'Tryptophan', 'Alanin', 'Lysin'], a: 0, e: 'Startcodon AUG = Methionin.' },
+    { q: 'Was kennzeichnet die Proteine der Nukleosomen?', o: ['Viele basische Aminosäuren, daher positive Ladung', 'Viele saure Aminosäuren, daher negative Ladung', 'Kovalente Bindung an die DNA', 'Sie kommen vor allem bei Bakterien vor', 'Sie bestehen aus RNA'], a: 0, e: 'Histone: Lysin und Arginin → positiv. Sie halten die negative DNA ohne kovalente Bindung.' },
+    { q: 'Wodurch wird Euchromatin gegenüber Heterochromatin aufgelockert?', o: ['Acetylierung von Histonen', 'Phosphorylierung der Basen', 'Methylierung der Basen', 'Deacetylierung von Histonen', 'Bildung zusätzlicher Wasserstoffbrücken'], a: 0, e: 'Acetylgruppen neutralisieren die positive Ladung von Lysin → DNA haftet weniger fest → lockerer, aktiver.' },
+    // Textbook und Zusatzwissen
+    { q: 'In welcher DNA findet man Histone?', o: ['In der DNA von Hefe', 'In der DNA von Bakterien', 'In der DNA von Archaeen', 'In mitochondrialer DNA', 'In der DNA von Plastiden'], a: 0, e: 'Histone nur bei Eukaryoten. Hefe ist ein Pilz (Eukaryot). Mitochondrien und Plastiden stammen von Prokaryoten ab.', alt: 1 },
+    { q: 'Welche Aussage zu Euchromatin trifft zu?', o: ['Die Gene sind gut ablesbar', 'Es ist maximal kondensiert', 'Man sieht es in der Metaphase im Lichtmikroskop', 'Es ist typisch für die Mitose', 'Es ist das inaktive X-Chromosom'], a: 0, e: 'Euchromatin = locker, aktiv, Interphase. Kondensiert und sichtbar ist Heterochromatin.' },
+    { q: 'Was ist ein Barr-Körperchen?', o: ['Ein inaktiviertes X-Chromosom in Zellen der Frau', 'Das Y-Chromosom', 'Ein Nukleosom', 'Ein Spleißosom', 'Ein Teil des Ribosoms'], a: 0, e: 'Zufällig wird in jeder Zelle eines der beiden X kondensiert und stillgelegt.' },
+    { q: 'Welches Enzym schreibt die DNA in mRNA um, und wo setzt es an?', o: ['RNA-Polymerase am Promotor', 'DNA-Polymerase am Primer', 'RNA-Polymerase am Startcodon', 'Ribosom am Promotor', 'Reverse Transkriptase am Poly(A)-Schwanz'], a: 0, e: 'Der Promotor ist die Startsequenz auf der DNA. Das Startcodon AUG gilt erst bei der Translation.' },
+    { q: 'Die mRNA hat dieselbe Basenfolge wie …', o: ['der Sense-Strang (mit U statt T)', 'der Antisense-Strang', 'der codogene Strang', 'der Matrizenstrang', 'die tRNA'], a: 0, e: 'Abgelesen wird der Antisense- (= Matrizen-, codogene) Strang. Die mRNA ist komplementär dazu und gleicht daher dem Sense-Strang.', lvl: 2 },
+    { q: 'Was passiert beim Spleißen?', o: ['Introns werden aus der prä-mRNA herausgeschnitten', 'Exons werden herausgeschnitten', 'Ein Poly(A)-Schwanz wird angehängt', 'Die mRNA wird in Aminosäuren übersetzt', 'Die DNA wird verdoppelt'], a: 0, e: 'Im Spleißosom (Proteine + snRNA). Übrig bleiben die Exons.' },
+    { q: 'Wozu dient der Poly(A)-Schwanz der mRNA?', o: ['Er verzögert den Abbau der mRNA', 'Er ist das Startsignal für die RNA-Polymerase', 'Er codiert für Lysin am Proteinende', 'Er verbindet Exons', 'Er bindet die Histone'], a: 0, e: 'Exonukleasen bauen erst den Schwanz ab. Je länger, desto länger kann die mRNA translatiert werden.' },
+    { q: 'Warum gibt es bei Bakterien kein Spleißen?', o: ['Ihre Gene haben praktisch keine Introns, die mRNA wird sofort translatiert', 'Sie haben keine RNA-Polymerase', 'Ihre mRNA liegt im Zellkern', 'Sie nutzen einen anderen genetischen Code', 'Ihre Ribosomen lesen DNA direkt'], a: 0, e: 'Bei Prokaryoten läuft die Translation schon während der Transkription, ohne Cap, Poly(A) und Spleißen.' },
+    { q: 'Was bedeutet „der genetische Code ist kommafrei“?', o: ['Zwischen den Codons gibt es keine Trennzeichen', 'Jede Base gehört zu zwei Codons', 'Es gibt keine Stoppcodons', 'Der Code ist bei allen Lebewesen gleich', 'Mehrere Codons stehen für eine Aminosäure'], a: 0, e: 'Deshalb verschiebt ein Basenverlust das ganze Leseraster.' },
+    { q: 'Ein Gen wird von einem Menschen in ein Bakterium übertragen. Warum kann das Bakterium das richtige Protein bilden (wenn man die Introns vorher entfernt)?', o: ['Der genetische Code ist universell', 'Der genetische Code ist degeneriert', 'Der genetische Code ist nicht überlappend', 'Bakterien haben Histone', 'Bakterien spleißen besonders gut'], a: 0, e: 'Universell = dieselben Codons für dieselben Aminosäuren. Spleißen können Bakterien nicht, daher Introns vorher entfernen.', lvl: 2 },
+    { q: 'Eine tRNA trägt das Anticodon 3′-UAC-5′. Welches Codon der mRNA erkennt sie?', o: ['5′-AUG-3′', '5′-UAC-3′', '5′-CAU-3′', '5′-GUA-3′', '5′-ATG-3′'], a: 0, e: 'Komplementär und antiparallel: U–A, A–U, C–G → 5′-AUG-3′ (Start, Methionin).', lvl: 2 },
+    { q: 'Welche Bindung knüpft das Ribosom zwischen den Aminosäuren?', o: ['Peptidbindung', 'Phosphodiesterbindung', 'Wasserstoffbrücke', 'N-glykosidische Bindung', 'Disulfidbrücke'], a: 0, e: 'Die Carboxygruppe der einen reagiert mit der Aminogruppe der nächsten Aminosäure.' }
+  );
+})();
