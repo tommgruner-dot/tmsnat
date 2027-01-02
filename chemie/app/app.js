@@ -4461,6 +4461,10 @@ function chapter(id) {
     byCh.push({ label: 'Altfragen Biologie', gen: () => { const s = srPick(alts, x => x.ch + '|' + x.label); const q = s.gen(); q.alt = 1; q.ch = s.ch; q._k = s.ch + '|' + s.label; return q; }, alt: 1, hide: 1, ch: 'b-mix' });
     practice($('#pm'), byCh, 'b-mix'); return;
   }
+  if (id === 'm-tmsnat') {
+    view.innerHTML = headerHTML + '<p style="max-width:65ch">Quanti-Aufgaben im Stil der offiziellen TMSnat-Lernplattform, in eigenen Worten und mit neuen Zahlen. Falsche kommen nach ein paar Minuten wieder. Stell oben rechts den Timer ein: im Test hast du 2,5 Minuten pro Aufgabe.</p><div id="pm"></div>';
+    practice($('#pm'), [MSOURCES['m-quantitext'][0]].map(s => ({ label: s.label, gen: srGen('m-tmsnat', [s]), ch: 'm-tmsnat' })), 'm-tmsnat'); return;
+  }
   if (id === 'm-mix') {
     view.innerHTML = headerHTML + '<p style="max-width:65ch">Quanti- und AP-Aufgaben aus allen Kapiteln durcheinander, wie im Test. Stell oben rechts den Timer ein und übe unter Zeitdruck.</p><div id="pm"></div>';
     const byCh = Object.keys(MSOURCES).filter(ch => ch !== 'm-strategie').map(ch => ({ label: chInfo(ch).name, gen: srGen(ch, MSOURCES[ch]), ch }));

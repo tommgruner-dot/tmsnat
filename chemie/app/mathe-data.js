@@ -1,12 +1,13 @@
 // Quantitative & formale Probleme + Arithmetisches Problemlösen (eigene Formulierungen, nach den Kurs-Einführungen)
 window.MCHAPTERS = [
-  { id: 'm-strategie', sym: 'St', nr: 1, name: 'So gehst du vor', short: 'Ablauf, Zeit, Überschlagen', color: 'var(--c5)' },
-  { id: 'm-formel', sym: 'Fo', nr: 2, name: 'Formeln verstehen & verändern', short: 'Quanti: Faktoren, Umstellen, Einsetzen', color: 'var(--c2)' },
-  { id: 'm-quantitext', sym: 'Qt', nr: 3, name: 'Quanti-Textaufgaben', short: 'Medizin-Kontext, Zehnerpotenzen, Einheiten', color: 'var(--c4)' },
-  { id: 'm-prozent', sym: '%', nr: 4, name: 'Prozent & Anteile', short: 'AP: Grundwert, rückwärts, Anteil vom Rest', color: 'var(--c1)' },
-  { id: 'm-prop', sym: 'Pr', nr: 5, name: 'Proportionalität & Dreisatz', short: 'AP: direkt, umgekehrt, Arbeitsaufgaben', color: 'var(--c3)' },
-  { id: 'm-komb', sym: 'Wk', nr: 6, name: 'Wahrscheinlichkeit & Kombinatorik', short: 'AP: UND/ODER, Gegenereignis, Anordnungen', color: 'var(--c2)' },
-  { id: 'm-mix', sym: 'Mx', nr: 7, name: 'Testmodus: alles gemischt', short: 'Quanti und AP durcheinander', color: 'var(--c5)' }
+  { id: 'm-tmsnat', sym: '★', nr: 1, name: 'Originalstil TMSnat', short: 'Quanti wie auf der offiziellen Plattform, eigene Zahlen', color: 'var(--c1)' },
+  { id: 'm-strategie', sym: 'St', nr: 2, name: 'So gehst du vor', short: 'Ablauf, Zeit, Überschlagen', color: 'var(--c5)' },
+  { id: 'm-formel', sym: 'Fo', nr: 3, name: 'Formeln verstehen & verändern', short: 'Quanti: Faktoren, Umstellen, Einsetzen', color: 'var(--c2)' },
+  { id: 'm-quantitext', sym: 'Qt', nr: 4, name: 'Quanti-Textaufgaben', short: 'Medizin-Kontext, Zehnerpotenzen, Einheiten', color: 'var(--c4)' },
+  { id: 'm-prozent', sym: '%', nr: 5, name: 'Prozent & Anteile', short: 'AP: Grundwert, rückwärts, Anteil vom Rest', color: 'var(--c1)' },
+  { id: 'm-prop', sym: 'Pr', nr: 6, name: 'Proportionalität & Dreisatz', short: 'AP: direkt, umgekehrt, Arbeitsaufgaben', color: 'var(--c3)' },
+  { id: 'm-komb', sym: 'Wk', nr: 7, name: 'Wahrscheinlichkeit & Kombinatorik', short: 'AP: UND/ODER, Gegenereignis, Anordnungen', color: 'var(--c2)' },
+  { id: 'm-mix', sym: 'Mx', nr: 8, name: 'Testmodus: alles gemischt', short: 'Quanti und AP durcheinander', color: 'var(--c5)' }
 ];
 
 Object.assign(window.THEORY, {
@@ -99,7 +100,8 @@ Object.assign(window.THEORY, {
       <tr><td>Jeder mit jedem einmal</td><td>n · (n−1) / 2</td><td>8 Gäste stoßen an: 28-mal</td></tr></table>
       <p>Prüffrage: Ist (A, B) etwas anderes als (B, A)? Ja → Reihenfolge zählt.</p>`]
   ],
-  'm-mix': []
+  'm-mix': [],
+  'm-tmsnat': []
 });
 
 window.MCARDS = ({
