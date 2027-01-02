@@ -36,7 +36,7 @@ function addStat(ch, ok, alt) {
   const s = stats[ch] || (stats[ch] = { r: 0, n: 0 }); s.n++; if (ok) s.r++;
   if (alt) { const x = stats._alt || (stats._alt = { r: 0, n: 0 }); x.n++; if (ok) x.r++; }
   store.set('stats', stats);
-  if (typeof TIME !== 'undefined') { const d = TIME.days[dayStr()] || (TIME.days[dayStr()] = { c: 0, m: 0 }); d.q = (d.q || 0) + 1; if (ok) d.qr = (d.qr || 0) + 1; store.set('time', TIME); }
+  if (typeof TIME !== 'undefined') { const d = TIME.days[dayStr()] || (TIME.days[dayStr()] = { c: 0, m: 0 }); d.q = (d.q || 0) + 1; if (ok) d.qr = (d.qr || 0) + 1; if (ch === 'm-tmsnat') { d.ts = (d.ts || 0) + 1; if (ok) d.tsr = (d.tsr || 0) + 1; } store.set('time', TIME); }
   const pe = document.getElementById('tmprog'); if (pe) pe.innerHTML = tmProg();
 }
 
@@ -408,11 +408,11 @@ function kartenView() {
   };
 }
 
-// Countdown pro Aufgabe wie im TMSnat (60 min für 40 Fragen ≈ 1:30)
+// Countdown pro Aufgabe wie im TMSnat (Natwiss 60 min für 40 Fragen ≈ 1:30, Quanti 2:30)
 const Q_TIME = 90; let cdT = null, cdStart = 0;
 const mmss = sec => { sec = Math.round(sec); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 function practice(el, sources, chap) {
-  const QT = /^n-/.test(chap) ? 150 : Q_TIME;
+  const QT = /^(n-|m-tmsnat|m-formel|m-quantitext)/.test(chap) ? 150 : Q_TIME; // Quanti: 50 min für 20 Aufgaben = 2:30
   let cur = null, srcIdx = -1, done = false, streak = 0, ast = {};
   el.innerHTML = `<div class="chips"></div><div class="qwrap"></div>`;
   const chips = $('.chips', el), wrap = $('.qwrap', el);
@@ -3981,7 +3981,7 @@ function mergeAll(remote) {
   const st = Object.assign({}, stats); for (const [k, v] of Object.entries(remote.stats || {})) if (!st[k] || (v.n || 0) > (st[k].n || 0)) st[k] = v; stats = st;
   const rr = remote.rt || {}, mods = Object.assign({}, RTS.mods); for (const [k, v] of Object.entries(rr.mods || {})) if (!mods[k] || (v.seen || 0) > (mods[k].seen || 0)) mods[k] = v;
   RTS = { mods, days: mergeMax(RTS.days, rr.days, ['min', 'n', 'r']) };
-  const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
+  const rt = remote.time || {}; TIME = { days: mergeMax(TIME.days, rt.days, ['c', 'm', 'q', 'qr', 'ts', 'tsr']), goal: TIME.goalSet ? TIME.goal : (rt.goal || TIME.goal), block: TIME.blockSet ? TIME.block : (rt.block || TIME.block) };
   const mrg = (a, b) => { const o = Object.assign({}, a); for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.n || 0) > (o[k].n || 0)) o[k] = v; return o; };
   SRS = mrg(SRS, remote.srs); CSR = mrg(CSR, remote.csr); store.set('srs', SRS); store.set('csr', CSR);
   if (remote.plan && remote.plan.days) { const pd = Object.assign({}, remote.plan.days); for (const [k, v] of Object.entries(DPLAN.days)) { const o = Object.assign({}, pd[k] || {}); for (const [i, x] of Object.entries(v)) o[i] = Math.max(o[i] || 0, x || 0); pd[k] = o; } DPLAN = { days: pd }; store.set('plan', DPLAN); }
@@ -4112,6 +4112,7 @@ function standHTML() {
 // ================= Seiten =================
 // ================= Tagesplan „Heute“ (Naturwissenschaften, Rechnen, Quanti/AP) =================
 let DPLAN = store.get('plan', { days: {} });
+const TMSQ_GOAL = 6;
 const planSave = () => { const keep = Object.keys(DPLAN.days).sort().slice(-60); DPLAN.days = Object.fromEntries(keep.map(k => [k, DPLAN.days[k]])); store.set('plan', DPLAN); };
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 function planPhase(d = dayStr()) { const m = +d.slice(5, 7), y = +d.slice(0, 4); if (y < 2027 || m <= 2) return ['grund', 'Grundlagen (bis Februar)']; if (m <= 4) return ['tempo', 'Tempo (März–April)']; return ['sim', 'Simulation (ab Mai)']; }
@@ -4121,7 +4122,8 @@ function planToday() {
   items.push({ id: 'rt', t: 'Rechentrainer', min: 15, href: '#rechentrainer', note: 'Kopfrechnen, Formeln, fällige Module', auto: rtDone });
   items.push({ id: 'nat', t: 'Naturwissenschaften: Tagesmix', min: 30, href: '#tagesmix', note: `${Math.min(tm.q, TM_GOAL)} / ${TM_GOAL} Aufgaben, Schwächen kommen öfter`, auto: tm.q >= TM_GOAL });
   if (due) items.push({ id: 'karten', t: 'Merkkarten', min: Math.min(15, Math.ceil(due / 4)), href: '#karten', note: `${due} Karten fällig`, auto: false });
-  items.push({ id: 'qap', t: 'Quanti & AP', min: 15, href: '#m-mix', note: '10 gemischte Aufgaben mit Timer' });
+  { const ts = (TIME.days[d] || {}).ts || 0; items.unshift({ id: 'tmsq', t: 'Quanti: Originalstil TMSnat', min: 15, href: '#m-tmsnat', note: `${Math.min(ts, TMSQ_GOAL)} / ${TMSQ_GOAL} Aufgaben, 2:30 pro Aufgabe wie im Test`, auto: ts >= TMSQ_GOAL }); }
+  items.push({ id: 'qap', t: 'Quanti & AP: Testmodus', min: 10, href: '#m-mix', note: 'gemischte Quanti- und AP-Aufgaben mit Timer' });
   { const L = FL_LV[FLS.lvl]; items.push({ id: 'fakten', t: 'Fakten lernen', min: L[1] + 5, href: '#fakten', note: FLR ? 'Runde läuft: ' + ({ learn: 'Einprägen', wait: 'Ablenkung', quiz: 'Abfrage' })[FLR.phase] : `${L[0]} Personen, ${L[1]} min einprägen, ${L[2]} min Pause mit Rechentrainer, dann Abfrage`, auto: FLS.hist.some(h => !h.early && dayStr(new Date(h.ts)) === d) }); }
   if (w === 0) items.push({ id: 'week', t: 'Wochenrückblick', min: 20, href: '#statistik', note: 'Statistik anschauen: Welche Kapitel sind noch schwach?' });
   const man = DPLAN.days[d] || {};
@@ -4134,7 +4136,7 @@ function planBlock() {
   return `<section class="today" aria-label="Plan für heute"><div class="tdh"><div><h2>Heute</h2><p>${WD[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. · Phase: ${ph}</p></div><div class="tdc"><b>${n} / ${items.length}</b><span>${mins ? 'noch ca. ' + mins + ' min' : 'alles geschafft'}</span></div></div>
     <div class="tdbar" aria-hidden="true"><i style="width:${items.length ? n / items.length * 100 : 0}%"></i></div>
     <ul class="tdl">${items.map(it => `<li class="${it.done ? 'done' : ''}"><button type="button" class="tck" data-pl="${it.id}" aria-pressed="${it.done}" ${it.auto ? 'disabled title="Wird automatisch abgehakt"' : ''} aria-label="${it.t} ${it.done ? 'erledigt' : 'offen'}">${it.done ? '✓' : ''}</button><div><b>${it.t}</b> <span class="tmin">${it.min} min</span><br><span class="tnote">${it.note}</span></div>${it.href ? `<a class="tgo" href="${it.href}">${it.link || 'Los'} →</a>` : ''}</li>`).join('')}</ul>
-    <p class="tfoot">Grüne Haken bei Rechentrainer, Tagesmix und Fakten lernen setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
+    <p class="tfoot">Grüne Haken bei Originalstil TMSnat, Rechentrainer, Tagesmix und Fakten lernen setzt die Plattform selbst. Den Rest hakst du ab, wenn du ihn gemacht hast.</p></section>`;
 }
 function home() {
   $('#crumb').textContent = '';
